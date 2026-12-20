@@ -9,7 +9,7 @@
 html,body{margin:0;height:100%}
 body{font-family:'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',system-ui,sans-serif;font-size:14px;line-height:1.45;background:var(--bg);color:var(--tx)}
 body.dark{--bg:#0e1317;--pn:#171f25;--pn2:#1e2830;--ln:#2a3640;--tx:#e7edf1;--dim:#8d9ca8;--ac:#e2a53c;--ac-tx:#1a1305;--ok:#58b47c;--bad:#e06a5f;--in:#111920}
-body.light{--bg:#f1f3f5;--pn:#fff;--pn2:#f6f8f9;--ln:#d9dfe4;--tx:#1b242b;--dim:#62717d;--ac:#1f6f5c;--ac-tx:#fff;--ok:#1f8a52;--bad:#c5443a;--in:#fff}
+body.light{--bg:#f3f4f1;--pn:#fff;--pn2:#f5f6f2;--ln:#d8dcd2;--tx:#1c211a;--dim:#5f6658;--ac:#3d5a2a;--ac-tx:#fff;--ok:#1f8a52;--bad:#c5443a;--in:#fff}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:1px solid var(--ln);background:var(--pn2);border-radius:6px;padding:5px 10px}
 button:hover{border-color:var(--ac)}
@@ -29,16 +29,34 @@ td.l,th.l{text-align:left}
 .badge{display:inline-block;border:1px solid var(--ln);border-radius:10px;padding:0 8px;font-size:12px;color:var(--dim)}
 .tag{display:inline-block;background:var(--pn2);border:1px solid var(--ln);border-radius:5px;padding:2px 8px;margin:2px;white-space:nowrap}
 /* calendar */
-.cal{table-layout:fixed;height:100%}
-.cal th{padding:2px;font-size:12px;height:22px}
-.cal td{vertical-align:top;text-align:left;padding:2px 3px;overflow:hidden;cursor:pointer}
-.cal td:hover{background:var(--pn2)}
-.cal td.out{opacity:.35}
-.cal td.today{outline:2px solid var(--ac);outline-offset:-2px}
-.cal .dn{font-weight:700;font-size:12px}
-.cal .sun .dn,.cal th.sun{color:#e06a5f}.cal .sat .dn,.cal th.sat{color:#5a9be0}
-.cal .it{display:block;font-size:11px;line-height:1.35;border-radius:3px;padding:0 4px;margin-top:1px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cal .more{font-size:11px;color:var(--dim)}
+.cal{table-layout:fixed;height:100%;border-collapse:separate;border-spacing:3px}
+.cal th{border:0;background:none;padding:2px;font-size:13px;height:24px;color:var(--dim)}
+.cal td{border:1px solid var(--ln);border-radius:8px;background:var(--pn);vertical-align:top;text-align:left;padding:0;cursor:pointer;position:relative;overflow:hidden}
+.cal .cell{position:absolute;inset:0;overflow:hidden;padding:4px 5px;display:flex;flex-direction:column;gap:2px}
+.cal td:hover{border-color:var(--ac)}
+.cal td.out{opacity:.38}
+.cal td.sun{background:color-mix(in srgb,#e06a5f 5%,var(--pn))}.cal td.sat{background:color-mix(in srgb,#5a9be0 5%,var(--pn))}
+.cal td.today{border:2px solid var(--ac)}
+.cal .dn{font-weight:800;font-size:15px;line-height:1.2;align-self:flex-start;min-width:24px;text-align:center;border-radius:12px;padding:0 5px}
+.cal td.today .dn{background:var(--ac);color:var(--ac-tx)}
+.cal .sun .dn,.cal th.sun{color:#d9534a}.cal .sat .dn,.cal th.sat{color:#3f7fd0}.cal td.today .dn{color:var(--ac-tx)}
+.cal .it{display:block;flex:none;font-size:12px;line-height:1.4;border-radius:4px;padding:0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 13%,transparent);color:var(--tx)}
+.cal .it b{color:color-mix(in srgb,var(--c) 80%,var(--tx));font-weight:800}
+.cal .it.back{border-left-style:double;border-left-width:4px}
+.cal .it.solid{border-left:0;background:var(--c);color:#fff;font-weight:700}
+.cal .it.mid{border-left-color:transparent;background:none;color:var(--dim);font-size:11px}.cal .it.mid b{font-weight:400;color:var(--dim)}
+.cal .more{font-size:11px;color:var(--dim);padding-left:5px}
+.cal .grp{display:flex;gap:5px;align-items:flex-start;flex:none;border-radius:5px;background:color-mix(in srgb,var(--c) 11%,transparent);padding:2px 4px 2px 0;font-size:12.5px;line-height:1.4}
+.cal .grp>b{flex:none;background:var(--c);color:#fff;border-radius:4px;padding:0 5px;font-size:12px;font-weight:800}
+.cal .grp>div{min-width:0;flex:1}.cal .grp p{margin:0;word-break:keep-all;font-weight:600}
+.cal .grp i,.lgo,.lbk{font-style:normal;font-size:10.5px;font-weight:800;border-radius:3px;padding:0 3px;margin-right:4px;white-space:nowrap}
+.cal .grp i.go,.lgo{background:var(--tx);color:var(--pn)}
+.cal .grp i.bk,.lbk{border:1.5px solid var(--tx);color:var(--tx);padding:0 2px}
+.cal .grp p.midn{font-weight:400;color:var(--dim);font-size:11px}
+.cal .cell.clip::after{content:"더보기 ▾";position:absolute;left:0;right:0;bottom:0;text-align:right;padding:8px 6px 1px;font-size:11px;font-weight:700;color:var(--ac);background:linear-gradient(transparent,var(--pn) 55%)}
+.cal td.hasn .cell{bottom:21px}
+.cal .lvn{position:absolute;left:4px;bottom:3px;font-size:11px;line-height:16px;color:var(--dim);font-weight:700}.cal .lvn b{display:inline-block;min-width:18px;text-align:center;background:#3f8f5f;color:#fff;border-radius:9px;padding:0 5px;font-size:12px;font-weight:800}
+.callg{font-size:12px;font-weight:400;color:var(--dim);display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}.callg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-left:6px}
 /* modal */
 .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px}
 .modal{background:var(--pn);border:1px solid var(--ln);border-radius:10px;max-width:min(760px,100%);width:100%;max-height:100%;display:flex;flex-direction:column}
@@ -57,17 +75,31 @@ td.l,th.l{text-align:left}
 .bar>i{display:block;height:100%;background:var(--ac)}
 @media print{.noprint{display:none!important}body{background:#fff;color:#000}}
 
+/* 전역 계산기 */
+.cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px 18px;margin-top:8px}
+.crow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid var(--ln)}
+.crow small{display:block;color:var(--dim);font-size:12px}
+.cstep{display:flex;align-items:center;gap:4px;flex:none}.cstep button{width:34px;height:34px;font-size:18px;padding:0}.cstep output{width:24px;text-align:center;font-weight:700;font-size:16px}
+.cverdict{font-size:30px;font-weight:800;line-height:1.2;margin:2px 0}
+.cbar{display:flex;height:30px;border-radius:8px;overflow:hidden;margin:8px 0 4px}
+.cbar div{display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden}
+.cdates{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;margin-top:8px}
+.cdates div{background:var(--pn2);border:1px solid var(--ln);border-radius:8px;padding:6px 10px}.cdates b{display:block}.cdates span{font-size:12px;color:var(--dim)}
+.cwarn{background:rgba(228,87,46,.12);color:var(--bad);border-radius:8px;padding:7px 10px;font-size:13px;margin-top:6px}
+details>summary{cursor:pointer;color:var(--dim);padding:4px 0}
+
 body{overflow-y:auto}
 #hd{position:sticky;top:0;z-index:20;height:56px;display:flex;align-items:center;gap:16px;padding:0 16px;background:var(--pn);border-bottom:1px solid var(--ln)}
 #hd .unit{font-size:20px;font-weight:800;letter-spacing:.02em}
 #hd .clock{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--ac)}
+body.dark .nt.sel{color:#1a1305}
 #hd .tick{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:calc((100vh - 56px - 8px)/12 - 8px);gap:8px;padding:8px}
 .w{background:var(--pn);border:1px solid var(--ln);border-radius:8px;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
 .w-title{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--ln);font-weight:800;font-size:14px;flex:none}
 .w-title .sp{flex:1}
 .w-body{flex:1;min-height:0;overflow:auto;padding:8px 10px}
-#w-calendar .w-body{padding:4px}
+#w-calendar .w-body{padding:2px;overflow:hidden}
 .sec{margin-bottom:8px}.sec>h5{margin:0 0 2px;font-size:13px;display:flex;gap:6px;align-items:center}
 .sec>h5 b{color:var(--ac)}
 .item{padding:6px 0;border-bottom:1px solid var(--ln)}.item:last-child{border-bottom:0}
@@ -89,8 +121,8 @@ body{overflow-y:auto}
 .bd{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:16px}
 </style>
 </head>
-<body class="dark">
-<div id="hd"><span class="unit" id="unit"></span><span class="dim" id="date"></span><span class="tick" id="tick"></span><span class="clock" id="clock"></span></div>
+<body class="light">
+<div id="hd"><span class="unit" id="unit"></span><span class="dim" id="date"></span><span class="tick" id="tick"></span><button class="pri" data-act="tools">편의 기능</button><span class="clock" id="clock"></span></div>
 <div id="grid"></div>
 <div id="banners"></div>
 <style id="fxcss"></style>
@@ -127,12 +159,12 @@ const CC = (function () {
     duty: '금일 근무자', survey: '인원 종합', birthday: '금일 생일자', strength: '인원 현황', fill: '보직률',
     board: '인원 위치판', timetable: '일과 시간표', calc: '전역일 계산기', custom: '커스텀 (에디터)'
   };
+  const applyTheme = d => { document.body.className = d.theme === 'dark' ? 'dark' : 'light'; };
   const defLayout = () => [
-    { id: 'calendar', x: 0, y: 0, w: 5, h: 7 }, { id: 'today', x: 5, y: 0, w: 3, h: 4 }, { id: 'notice', x: 8, y: 0, w: 4, h: 4 },
-    { id: 'duty', x: 5, y: 4, w: 3, h: 5 }, { id: 'survey', x: 8, y: 4, w: 4, h: 5 },
-    { id: 'remark', x: 0, y: 7, w: 5, h: 5 }, { id: 'birthday', x: 5, y: 9, w: 3, h: 3 }, { id: 'strength', x: 8, y: 9, w: 4, h: 3 },
-    { id: 'board', x: 0, y: 12, w: 8, h: 7 }, { id: 'fill', x: 8, y: 12, w: 4, h: 3 }, { id: 'timetable', x: 8, y: 15, w: 4, h: 4 },
-    { id: 'calc', x: 0, y: 19, w: 6, h: 5 }, { id: 'custom', x: 6, y: 19, w: 6, h: 5 }
+    { id: 'calendar', x: 0, y: 0, w: 7, h: 8 }, { id: 'remark', x: 0, y: 8, w: 7, h: 4 }, { id: 'notice', x: 7, y: 0, w: 5, h: 2 },
+    { id: 'today', x: 7, y: 2, w: 2, h: 6 }, { id: 'duty', x: 9, y: 2, w: 3, h: 6 }, { id: 'survey', x: 7, y: 8, w: 3, h: 4 }, { id: 'birthday', x: 10, y: 8, w: 2, h: 4 },
+    { id: 'board', x: 0, y: 12, w: 8, h: 7 }, { id: 'strength', x: 8, y: 12, w: 4, h: 4 }, { id: 'fill', x: 8, y: 16, w: 4, h: 3 },
+    { id: 'calc', x: 0, y: 19, w: 8, h: 8 }, { id: 'timetable', x: 8, y: 19, w: 4, h: 5 }, { id: 'custom', x: 8, y: 24, w: 4, h: 3 }
   ].map(o => (o.on = true, o));
 
   function defaults() {
@@ -154,7 +186,8 @@ const CC = (function () {
         weekend: [['07:00', '07:30', '기상 · 아침점호'], ['07:30', '09:00', '아침식사'], ['09:00', '12:00', '개인정비 · 종교활동'], ['12:00', '13:00', '점심식사'], ['13:00', '17:30', '개인정비'], ['17:30', '18:30', '저녁식사'], ['18:30', '21:30', '개인정비'], ['21:30', '22:00', '저녁점호'], ['22:00', '07:00', '취침']]
       },
       checklist: ['당직 열쇠', '무전기', '당직 근무일지', 'CCTV 정상 작동', '행정반 시건'],
-      layout: defLayout(), scripts: []
+      layout: defLayout(), scripts: [], theme: 'light',
+      maker: { gap: 3, str: 30, b1: true, b2: true, other: true, hol: {}, per: {}, rest: {} }
     };
   }
 
@@ -186,17 +219,46 @@ const CC = (function () {
   const sendCmd = c => localStorage.setItem(CMD, JSON.stringify(Object.assign({ t: Date.now() }, c)));
 
   /* ---------- 인원 / 계산 ---------- */
-  function service(enlist, months, delay) {
-    delay = delay || [0, 0, 0]; months = months || 18; const e = pd(enlist);
-    const first = m => ymd(new Date(e.getFullYear(), e.getMonth() + m, 1));
-    const a = +delay[0] || 0, b = +delay[1] || 0, c = +delay[2] || 0;
-    return { enlist, p1: first(2 + a), p2: first(8 + a + b), p3: first(14 + a + b + c), dis: addDays(addMonths(enlist, months), -1) };
+  /* ---- "상병 전역일까, 병장 전역일까" 계산기 (기존 계산기 아티팩트의 규칙 그대로) ---- */
+  const PUN = [['gy', '견책·근신', 1], ['hj', '휴가제한', 2], ['gg', '군기교육대', 3]], CAP = { c1: 2, c2: 1 };
+  const zeroMiss = () => ({ c1: { gy: 0, hj: 0, gg: 0, bg: 0 }, c2: { gy: 0, hj: 0, gg: 0, bg: 0 } });
+  function rankCalc(enl, svc, miss, man) {
+    miss = miss || zeroMiss(); man = man || []; svc = +svc || 18;
+    const e = pd(enl), first = (d, n) => new Date(d.getFullYear(), d.getMonth() + n, 1), days = (a, b) => Math.round((b - a) / 864e5);
+    const n1 = man[0] ? pd(man[0]) : first(e, e.getDate() === 1 ? 2 : 3), n2 = man[1] ? pd(man[1]) : first(n1, 6), n3 = man[2] ? pd(man[2]) : first(n1, 12);
+    const outS = addDays(addMonths(enl, svc), -1), out = pd(outS), eve = pd(addDays(outS, -1)), after = pd(addDays(outS, 1));
+    const sumC = c => PUN.reduce((t, x) => t + (+c[x[0]] || 0) * x[2], 0);
+    const dl = k => { const j = sumC(miss[k]); return Math.max(j, Math.min(j + (+miss[k].bg || 0), CAP[k])); };
+    const part = k => (+miss[k].bg || 0) && sumC(miss[k]) + (+miss[k].bg || 0) > Math.max(sumC(miss[k]), CAP[k]);
+    const d1 = dl('c1'), d2 = dl('c2'), T = d1 + d2;
+    const kk = Math.max(0, (eve.getFullYear() - n3.getFullYear()) * 12 + eve.getMonth() - n3.getMonth() + 1);
+    const r2 = first(n2, d1); let r3 = first(n3, T); const warns = [];
+    if (r2 >= r3) { r3 = first(r2, 1); warns.push('상병 진급일이 원래 병장 진급일 이후로 밀렸어요. 병장 진급일은 상병 진급 다음 달로 잡았어요. 이 경우는 부대 인사과에 꼭 확인하세요.'); }
+    const f = d => `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} (${DOW[d.getDay()]})`, seg = (n, a, b, c) => ({ n, a, b, c });
+    const C = ['#a9b394', '#7b8a5c', '#4f5f35', '#e4572e']; let v, why, col, segs, p3;
+    if (r2 > out) {
+      v = '상병 진급 전 전역'; col = 'var(--dim)'; why = `상병 진급일(${f(r2)})이 전역일보다 늦어요. 전역날 병장 진급 조항은 상병에게만 적용돼요. 부대에 확인이 필요해요.`;
+      segs = [seg('이병', e, n1, C[0]), seg('일병', n1, out, C[1])]; p3 = null;
+    } else if (r3 <= out) {
+      v = '병장 전역'; col = C[3]; why = `병장으로 ${days(r3, out) + 1}일 복무하고 전역해요.`; p3 = r3;
+      segs = [seg('이병', e, n1, C[0]), seg('일병', n1, r2, C[1]), seg('상병', r2, r3, C[2]), seg('병장', r3, out, C[3])];
+    } else if (T <= kk) {
+      v = '전역 전날 병장 진급'; col = C[3]; why = `병장 진급 예정일(${f(r3)})이 전역일 이후라, 전역 전날(${f(eve)}) 병장으로 진급해 병장으로 전역해요.`; p3 = eve;
+      segs = [seg('이병', e, n1, C[0]), seg('일병', n1, r2, C[1]), seg('상병', r2, eve, C[2]), seg('병장', eve, after, C[3])];
+    } else {
+      v = '상병 전역'; col = C[2]; why = `진급누락 합계가 ${T}개월(일병 때 ${d1} + 상병 때 ${d2})이라 ${kk + 1}개월 이상에 해당해요. 병장 진급 없이 상병으로 전역해요.`; p3 = null;
+      segs = [seg('이병', e, n1, C[0]), seg('일병', n1, r2, C[1]), seg('상병', r2, after, C[2])];
+    }
+    if (v === '전역 전날 병장 진급' || v === '상병 전역' || (v === '병장 전역' && days(r3, out) < 31)) warns.push(`기준: 진급누락 합계(일병+상병)가 ${kk}개월이면 전역 전날 병장 진급, ${kk + 1}개월 이상이면 상병 전역이에요.`);
+    return { e, n1, n2, n3, r2, r3, out, eve, d1, d2, T, kk, v, why, col, segs, warns, f, days, part: { c1: part('c1'), c2: part('c2') },
+      enlist: enl, p1: ymd(n1), p2: r2 > out ? '9999-12-31' : ymd(r2), p3: p3 ? ymd(p3) : '9999-12-31', dis: outS };
   }
+  const service = (enlist, months, miss) => rankCalc(enlist, months, miss);
   const rankAt = (sv, d) => d < sv.p1 ? '이병' : d < sv.p2 ? '일병' : d < sv.p3 ? '상병' : '병장';
   const disOf = p => p.discharge || (p.cat === '용사' && p.enlist ? service(p.enlist, p.months).dis : '');
   function rankOf(p, d) {
     if (p.rank) return p.rank;
-    if (p.cat === '용사' && p.enlist) return rankAt(service(p.enlist, p.months, p.delay), d || today());
+    if (p.cat === '용사' && p.enlist) return rankAt(service(p.enlist, p.months, p.miss), d || today());
     return '';
   }
   const pl = p => p ? (rankOf(p) + ' ' + p.name).trim() : '(삭제됨)';
@@ -234,38 +296,57 @@ const CC = (function () {
     tg.forEach(p => { const r = s.responses[p.id]; if (r && by[r.v]) by[r.v].push(pl(p) + (r.memo ? `(${r.memo})` : '')); else none.push(pl(p)); });
     return { by, none, total: tg.length, done: tg.length - none.length };
   }
+  /* 달력 한 칸: 훈련·행사(띠) + 휴가/외박/외출 구역(출발 · 복귀 · 당일 · 진행 중) + 전역 · 생일 */
   function dayItems(d, day) {
-    const it = [];
-    d.events.forEach(e => { if (e.start <= day && day <= e.end) it.push({ c: EVT[e.type] || EVT.기타, t: (e.time && e.start === day ? e.time + ' ' : '') + (e.title || (e.type + ' ' + shortNames(d, e.pids))), e }); });
-    discharging(d, day).forEach(p => it.push({ c: '#d9722c', t: '전역 ' + p.name }));
-    d.people.forEach(p => { if (p.birth && p.birth.slice(5) === day.slice(5)) it.push({ c: '#c2588f', t: '생일 ' + p.name }); });
-    return it;
+    const top = [], etc = [], g = {}, lv = new Set();
+    d.events.forEach(e => {
+      if (!(e.start <= day && day <= e.end)) return; const c = EVT[e.type] || EVT.기타;
+      if (!AWAY.includes(e.type)) return top.push({ c, t: (e.time && e.start === day ? e.time + ' ' : '') + (e.title || e.type) });
+      if (e.type === '휴가') (e.pids || []).forEach(i => lv.add(i));
+      const x = g[e.type] = g[e.type] || { type: e.type, c, go: [], back: [], same: [], mid: 0 }, nm = (e.pids || []).map(i => (byId(d, i) || {}).name || '?');
+      if (e.start === e.end) x.same.push(...nm.map((n, i) => i === 0 && e.time ? e.time + ' ' + n : n));
+      else if (day === e.start) x.go.push(...nm); else if (day === e.end) x.back.push(...nm); else x.mid += nm.length;
+    });
+    discharging(d, day).forEach(p => etc.push({ c: '#d9722c', tag: '전역', t: p.name }));
+    d.people.forEach(p => { if (p.birth && p.birth.slice(5) === day.slice(5)) etc.push({ c: '#c2588f', tag: '생일', t: p.name }); });
+    return { top, groups: ['휴가', '외박', '외출', '파견', '입원'].filter(k => g[k]).map(k => g[k]), etc, leave: lv.size };
   }
-  function shortNames(d, ids) { ids = ids || []; const n = ids.slice(0, 2).map(i => (byId(d, i) || {}).name || '?').join(','); return n + (ids.length > 2 ? ` 외 ${ids.length - 2}` : ''); }
+  function shortNames(d, ids, n) { ids = ids || []; n = n || 2; const s = ids.slice(0, n).map(i => (byId(d, i) || {}).name || '?').join(', '); return s + (ids.length > n ? ` 외 ${ids.length - n}` : ''); }
   const ttToday = d => d.timetable[[0, 6].includes(new Date().getDay()) ? 'weekend' : 'weekday'];
 
   /* ---------- 공용 화면 조각 ---------- */
   const view = {
     calendar(d, y, m, max) {
-      const first = new Date(y, m, 1), start = new Date(y, m, 1 - first.getDay()), t = today(); max = max || 3;
+      const first = new Date(y, m, 1), start = new Date(y, m, 1 - first.getDay()), t = today(); max = max || 4;
       let h = '<table class="cal"><tr>' + DOW.map((w, i) => `<th class="${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${w}</th>`).join('') + '</tr>';
       const weeks = Math.ceil((first.getDay() + new Date(y, m + 1, 0).getDate()) / 7);
       for (let w = 0; w < weeks; w++) {
-        h += '<tr>';
+        h += `<tr style="height:${100 / weeks}%">`;
         for (let i = 0; i < 7; i++) {
           const dt = new Date(start); dt.setDate(start.getDate() + w * 7 + i); const s = ymd(dt), it = dayItems(d, s);
-          h += `<td data-date="${s}" class="${dt.getMonth() !== m ? 'out ' : ''}${s === t ? 'today ' : ''}${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}"><span class="dn">${dt.getDate()}</span>`
-            + it.slice(0, max).map(x => `<span class="it" style="background:${x.c}" title="${esc(x.t)}">${esc(x.t)}</span>`).join('')
-            + (it.length > max ? `<span class="more">+${it.length - max}건</span>` : '') + '</td>';
+          const li = a => esc(a.slice(0, 8).join(', ')) + (a.length > 8 ? ` 외 ${a.length - 8}` : '');
+          h += `<td data-date="${s}" class="${it.leave ? 'hasn ' : ''}${dt.getMonth() !== m ? 'out ' : ''}${s === t ? 'today ' : ''}${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}"><div class="cell"><span class="dn">${dt.getDate()}</span>`
+            + it.top.map(x => `<span class="it solid" style="background:${x.c}" title="${esc(x.t)}">${esc(x.t)}</span>`).join('')
+            + it.groups.map(x => (x.go.length || x.back.length || x.same.length)
+              ? `<div class="grp" style="--c:${x.c}"><b>${x.type}</b><div>${x.go.length ? `<p><i class="go">출발</i>${li(x.go)}</p>` : ''}${x.back.length ? `<p><i class="bk">복귀</i>${li(x.back)}</p>` : ''}${x.same.length ? `<p>${li(x.same)}</p>` : ''}${x.mid && x.type !== '휴가' ? `<p class="midn">그 외 ${x.mid}명 ${x.type} 중</p>` : ''}</div></div>`
+              : x.type === '휴가' ? '' : `<span class="it mid" style="--c:${x.c}"><b>${x.type} 중</b> ${x.mid}명</span>`).join('')
+            + it.etc.map(x => `<span class="it" style="--c:${x.c}"><b>${x.tag}</b> ${esc(x.t)}</span>`).join('') + '</div>' + (it.leave ? `<span class="lvn" title="이 날 휴가자 ${it.leave}명">휴가 <b>${it.leave}</b></span>` : '') + '</td>';
         }
         h += '</tr>';
       }
       return h + '</table>';
     },
+    /* 칸이 넘치면 '더보기' 표시 */
+    calClip(root) { root.querySelectorAll('.cal .cell').forEach(c => c.classList.toggle('clip', c.scrollHeight > c.clientHeight + 2)); },
+    calLegend: () => '<span class="callg"><span class="lgo">출발</span><span class="lbk">복귀</span>' + ['휴가', '외박', '외출', '훈련', '행사'].map(k => `<i style="background:${EVT[k]}"></i>${k}`).join('') + '<i style="background:#d9722c"></i>전역<i style="background:#c2588f"></i>생일</span>',
     dayDetail(d, day) {
-      const it = dayItems(d, day); if (!it.length) return '<p class="dim">등록된 일정이 없습니다.</p>';
-      return it.map(x => `<div style="margin:6px 0"><span class="chip" style="background:${x.c}">${esc(x.e ? x.e.type : x.t.split(' ')[0])}</span> <b>${esc(x.e ? (x.e.title || x.e.type) : x.t)}</b>`
-        + (x.e ? `<div class="dim" style="margin-left:4px">${x.e.start}${x.e.end !== x.e.start ? ' ~ ' + x.e.end : ''} ${esc(x.e.time || '')}${x.e.pids && x.e.pids.length ? '<br>' + esc(names(d, x.e.pids)) : ''}${x.e.note ? '<br>' + esc(x.e.note) : ''}</div>` : '') + '</div>').join('');
+      const ev = d.events.filter(e => e.start <= day && day <= e.end), dis = discharging(d, day), bd = d.people.filter(p => p.birth && p.birth.slice(5) === day.slice(5));
+      if (!ev.length && !dis.length && !bd.length) return '<p class="dim">등록된 일정이 없습니다.</p>';
+      const st = e => !AWAY.includes(e.type) || e.start === e.end ? '' : day === e.start ? ' 출발' : day === e.end ? ' 복귀' : ' 중';
+      return ev.map(e => `<div style="margin:8px 0"><span class="chip" style="background:${EVT[e.type] || EVT.기타}">${esc(e.type + st(e))}</span> <b>${esc(e.title || names(d, e.pids) || e.type)}</b>`
+        + `<div class="dim" style="margin-left:4px">${e.start}${e.end !== e.start ? ' ~ ' + e.end : ''} ${esc(e.time || '')}${e.title && e.pids && e.pids.length ? '<br>' + esc(names(d, e.pids)) : ''}${e.note ? '<br>' + esc(e.note) : ''}</div></div>`).join('')
+        + dis.map(p => `<div style="margin:8px 0"><span class="chip" style="background:#d9722c">전역</span> <b>${esc(pl(p))}</b></div>`).join('')
+        + bd.map(p => `<div style="margin:8px 0"><span class="chip" style="background:#c2588f">생일</span> <b>${esc(pl(p))}</b></div>`).join('');
     },
     strength(d, day) {
       const s = strength(d, day || today()), row = (n, o, cls) => `<tr class="${cls || ''}"><th>${n}</th>${CATS.map(c => `<td>${o[c]}</td>`).join('')}<td class="b">${o.계}</td><td class="l" style="font-size:12px">${esc((o.names || []).join(', '))}</td></tr>`;
@@ -288,18 +369,44 @@ const CC = (function () {
       if (d.dutyNotes[day]) h += `<div style="margin-top:6px"><span class="chip" style="background:#b8922a">예외 · 특이사항</span><div style="white-space:pre-wrap;font-size:13px">${esc(d.dutyNotes[day])}</div></div>`;
       return h;
     },
-    calc(st, d) {
-      const p = st.pid && d ? byId(d, st.pid) : null, en = p && p.enlist ? p.enlist : st.enlist;
-      if (!en) return '<p class="dim">입대일을 입력하면 진급일 · 전역일 · 전역 계급을 계산합니다.</p>';
-      const sv = service(en, +st.months || 18, st.delay), t = today(), tot = diffDays(en, sv.dis) + 1, done = Math.max(0, Math.min(tot, diffDays(en, t) + 1)), left = diffDays(t, sv.dis);
-      const fin = rankAt(sv, sv.dis), late = (+st.delay[0] || 0) + (+st.delay[1] || 0) + (+st.delay[2] || 0);
-      return `<table><tr><th>일병</th><th>상병</th><th>병장</th><th>전역</th></tr><tr><td>${sv.p1}</td><td>${sv.p2}</td><td>${sv.p3}</td><td class="b">${sv.dis}</td></tr></table>`
-        + `<div class="row" style="margin:8px 0"><b>현재 ${t > sv.dis ? '전역' : rankAt(sv, t)}</b><span class="dim">복무 ${done}일 / ${tot}일</span><span class="sp"></span><b>${left >= 0 ? 'D-' + left : '전역 후 ' + (-left) + '일'}</b></div>`
-        + `<div class="bar"><i style="width:${(done / tot * 100).toFixed(1)}%"></i></div><div class="dim r">${(done / tot * 100).toFixed(1)}%</div>`
-        + `<div style="margin-top:6px;font-size:16px" class="b">${fin === '병장' ? '병장 전역 예상' + (late ? ` (누락 ${late}개월 반영, 병장으로 ${diffDays(sv.p3, sv.dis) + 1}일)` : '') : `<span class="badc">${fin} 전역 예상</span> — 병장 진급일(${sv.p3})이 전역일보다 늦습니다`}</div>`
-        + '<div class="dim" style="font-size:12px">진급일은 매월 1일 기준 추정값입니다 (이병 2 · 일병 6 · 상병 6개월). 실제 진급 심사 결과와 다를 수 있습니다.</div>';
+    calcForm(st, d) {
+      const sol = active(d).filter(p => p.cat === '용사' && p.enlist), r = st.enl ? rankCalc(st.enl, st.svc, st.miss, st.man) : null;
+      const step = (k, x) => `<div class="crow"><div>${x[1]}<small>${x[0] === 'bg' ? `심사에서 탈락 1회당 1개월 · 최대 ${CAP[k]}회` : `1회당 ${x[2]}개월 심사 제외`}</small></div><div class="cstep"><button type="button" data-cs="${k}" data-ck="${x[0]}" data-cd="-1">−</button><output>${+st.miss[k][x[0]] || 0}</output><button type="button" data-cs="${k}" data-ck="${x[0]}" data-cd="1">+</button></div></div>`;
+      const rows = k => PUN.concat([['bg', '병기본 진급누락', 1]]).map(x => step(k, x)).join('');
+      return `<div class="row" style="margin-bottom:8px"><select data-calc="pid"><option value="">직접 입력</option>${sol.map(p => `<option value="${p.id}" ${st.pid === p.id ? 'selected' : ''}>${esc(pl(p))}</option>`).join('')}</select>`
+        + `<label>입대일 <input type="date" data-calc="enl" value="${esc(st.enl || '')}"></label><select data-calc="svc">${Object.entries(BRANCH).map(([k, v]) => `<option value="${v}" ${+st.svc === v ? 'selected' : ''}>${k}</option>`).join('')}</select></div>`
+        + `<details ${st.man ? 'open' : ''}><summary>정상 진급일 직접 수정 (부대 일정과 다를 때)</summary><div class="row" style="margin:6px 0">${['일병', '상병', '병장'].map((n, i) => `<label>${n} <input type="date" data-calc="m${i}" value="${r ? ymd([r.n1, r.n2, r.n3][i]) : ''}"></label>`).join('')}<button type="button" class="sm" data-cact="auto">자동 계산으로 되돌리기</button></div></details>`
+        + `<div class="cgrid"><div><b>일병 때 진급 누락</b><div class="dim" style="font-size:12px">상병 · 병장 진급일이 같이 밀려요. 병기본 누락은 최대 2개월.</div>${rows('c1')}</div><div><b>상병 때 진급 누락</b><div class="dim" style="font-size:12px">병장 진급일이 밀려요. 병기본 누락은 최대 1개월.</div>${rows('c2')}</div></div>`
+        + `<div class="row" style="margin-top:6px"><button type="button" class="sm" data-cact="clr">누락 항목 모두 지우기</button></div>`;
+    },
+    calcOut(st) {
+      if (!st.enl) return '<p class="dim">입대일을 넣어 주세요. 진급일과 전역 계급(병장 전역 · 전역 전날 병장 진급 · 상병 전역)을 계산합니다.</p>';
+      const r = rankCalc(st.enl, st.svc, st.miss, st.man), tot = r.days(r.e, r.out) + 1, t = today(), left = diffDays(t, r.dis);
+      const D = [['입대', r.e], ['일병', r.n1], ['상병', r.r2], ['병장', r.r3 > r.out ? (r.T <= r.kk ? r.eve : null) : r.r3], ['전역', r.out]];
+      return `<div class="dim" style="font-size:12px">판정 결과</div><div class="cverdict" style="color:${r.col}">${r.v}</div><div class="dim">${esc(r.why)}</div>`
+        + `<div class="cbar">${r.segs.filter(x => x.b > x.a).map(x => { const dd = r.days(x.a, x.b), pc = Math.max(dd / tot * 100, 2.5); return `<div style="width:${pc}%;background:${x.c}" title="${x.n} ${dd}일">${pc > 9 ? x.n : ''}</div>`; }).join('')}</div>`
+        + `<div class="cdates">${D.filter(x => x[1]).map(([n, d]) => `<div><span>${n}${n === '병장' && r.r3 > r.out ? ' (전역 전날 진급)' : ''}${n === '상병' && r.d1 ? ` (+${r.d1}개월)` : ''}${n === '병장' && r.T && r.r3 <= r.out ? ` (+${r.T}개월)` : ''}</span><b>${r.f(d)}</b></div>`).join('')}</div>`
+        + `<div style="margin-top:6px">상병 진급 <b class="badc">${r.d1}개월</b> 밀림${r.part.c1 ? ' · 병기본 누락은 징계 제외 기간과 겹쳐 일부만 반영' : ''} / 병장 진급 <b class="badc">${r.d2}개월</b> 밀림${r.part.c2 ? ' · 병기본 누락은 징계 제외 기간과 겹쳐 일부만 반영' : ''} <span class="dim">· 전역까지 ${left >= 0 ? 'D-' + left : '전역 후 ' + (-left) + '일'}</span></div>`
+        + r.warns.map(x => `<div class="cwarn">${esc(x)}</div>`).join('')
+        + '<div class="dim" style="font-size:12px;margin-top:6px">징계 누락은 그 개월 동안 진급심사에서 빠지고(견책·근신 1, 휴가제한 2, 군기교육대 3개월), 병기본 누락은 원래 진급일로부터 상병 2개월 · 병장 1개월까지만 밀리며 징계 기간과 겹칩니다. 실제 진급일은 부대 인사과 기준이 우선입니다.</div>';
+    },
+    /* 계산기 입력 처리 (관제 · 관리 공용). 다시 그려야 하면 true */
+    calcInput(st, d, t) {
+      const k = t.dataset.calc, v = t.value;
+      if (k === 'pid') { st.pid = v; const p = byId(d, v); if (p) { st.enl = p.enlist; st.svc = p.months || 18; st.miss = JSON.parse(JSON.stringify(p.miss || zeroMiss())); st.man = null; } return true; }
+      if (k === 'enl') { st.enl = v; st.man = null; return true; }
+      if (k === 'svc') { st.svc = +v; return false; }
+      if (k && k[0] === 'm' && v && st.enl) { const r = rankCalc(st.enl, st.svc, st.miss, st.man); st.man = st.man || [ymd(r.n1), ymd(r.n2), ymd(r.n3)]; st.man[+k[1]] = v; return false; }
+      return false;
+    },
+    calcClick(st, t) {
+      if (t.dataset.cs) { const k = t.dataset.cs, c = t.dataset.ck; st.miss[k][c] = Math.max(0, Math.min(c === 'bg' ? CAP[k] : 9, (+st.miss[k][c] || 0) + +t.dataset.cd)); return true; }
+      if (t.dataset.cact === 'auto') { st.man = null; return true; }
+      if (t.dataset.cact === 'clr') { st.miss = zeroMiss(); return true; }
+      return false;
     }
   };
+  const calcState = () => ({ pid: '', enl: '', svc: 18, man: null, miss: zeroMiss() });
 
   /* ---------- 모달 / 토스트 / 이름 선택 ---------- */
   function modal(title, body, foot) {
@@ -402,8 +509,8 @@ const CC = (function () {
 
   return { load, update, check, sub: f => subs.push(f), onCmd: f => cmdSubs.push(f), sendCmd, get db() { return db; }, defaults, defLayout,
     pad, ymd, today, pd, addDays, addMonths, diffDays, DOW, dow, nowHM, stamp, uid, esc, md,
-    CATS, RANKS, EVT, AWAY, BRANCH, WIDGETS, service, rankAt, rankOf, disOf, pl, byId, names, active, awayMap, awayOn, returnees, discharging, birthdays,
-    strength, fill, svStatus, svTargets, svResult, svActive, dayItems, ttToday, view, modal, toast, pickPerson, vars, tpl, runScript, seedSample };
+    CATS, RANKS, EVT, AWAY, BRANCH, WIDGETS, service, rankAt, rankCalc, zeroMiss, calcState, rankOf, disOf, pl, byId, names, active, awayMap, awayOn, returnees, discharging, birthdays,
+    strength, fill, svStatus, svTargets, svResult, svActive, dayItems, ttToday, view, modal, toast, pickPerson, vars, tpl, applyTheme, runScript, seedSample };
 })();
 
 </script>
@@ -411,14 +518,17 @@ const CC = (function () {
 'use strict';
 const { esc, pl, today } = CC; const $ = s => document.querySelector(s);
 let db = CC.load(), cal = new Date(), selTag = null, dutyDay = 0;
-const calc = { pid: '', enlist: '', months: 18, delay: [0, 0, 0] };
+const calc = CC.calcState();
 const fx = {}; // 스크립트별 효과
+let calcBox = null; // 편의 기능 창에 열린 계산기
+const calcHTML = () => CC.view.calcForm(calc, db) + `<div class="calc-out" style="margin-top:10px">${CC.view.calcOut(calc)}</div>`;
+const calcSync = () => { if (calcBox && document.contains(calcBox)) calcBox.innerHTML = calcHTML(); };
 
 const list = (ps, empty) => ps.length ? ps.map(p => `<span class="tag">${esc(pl(p))}</span>`).join('') : `<span class="dim">${empty || '없음'}</span>`;
 const W = {
   calendar: {
-    head: () => `<button class="sm" data-act="cal" data-v="-1">◀</button><b>${cal.getFullYear()}년 ${cal.getMonth() + 1}월</b><button class="sm" data-act="cal" data-v="1">▶</button><button class="sm" data-act="cal" data-v="0">오늘</button>`,
-    body: () => CC.view.calendar(db, cal.getFullYear(), cal.getMonth(), 3)
+    head: () => `<button class="sm" data-act="cal" data-v="-1">◀</button><b style="font-size:17px">${cal.getFullYear()}년 ${cal.getMonth() + 1}월</b><button class="sm" data-act="cal" data-v="1">▶</button><button class="sm" data-act="cal" data-v="0">오늘</button><span class="sp"></span>${CC.view.calLegend()}`,
+    body: () => CC.view.calendar(db, cal.getFullYear(), cal.getMonth(), 5)
   },
   today: {
     body() {
@@ -476,22 +586,14 @@ const W = {
   timetable: {
     body() { const n = CC.nowHM(); return '<table class="tt">' + CC.ttToday(db).map(r => { const on = r[0] <= r[1] ? (r[0] <= n && n < r[1]) : (n >= r[0] || n < r[1]); return `<tr class="${on ? 'now' : ''}"><td style="width:42%">${esc(r[0])} ~ ${esc(r[1])}</td><td class="l">${esc(r[2])}</td></tr>`; }).join('') + '</table>'; }
   },
-  calc: {
-    body() {
-      const sol = CC.active(db).filter(p => p.cat === '용사' && p.enlist);
-      return `<div class="row" style="margin-bottom:8px"><select data-calc="pid"><option value="">직접 입력</option>${sol.map(p => `<option value="${p.id}" ${calc.pid === p.id ? 'selected' : ''}>${esc(pl(p))}</option>`).join('')}</select>`
-        + `<input type="date" data-calc="enlist" value="${calc.pid ? (CC.byId(db, calc.pid) || {}).enlist || '' : calc.enlist}" ${calc.pid ? 'disabled' : ''}>`
-        + `<select data-calc="months">${Object.entries(CC.BRANCH).map(([k, v]) => `<option value="${v}" ${+calc.months === v ? 'selected' : ''}>${k}</option>`).join('')}</select></div>`
-        + `<div class="row" style="margin-bottom:8px"><span class="dim">진급 누락(개월)</span>${['일병', '상병', '병장'].map((r, i) => `<label>${r} <input type="number" min="0" max="12" style="width:56px" data-calc="d${i}" value="${calc.delay[i]}"></label>`).join('')}</div>`
-        + `<div id="calc-out">${CC.view.calc(calc, db)}</div>`;
-    }
-  },
+  calc: { body: () => calcHTML() },
   custom: {
     body() { const cs = [].concat(...Object.values(fx).map(f => f.cards)); return cs.length ? cs.map(c => `<div class="item"><b>${esc(c.title)}</b><div style="white-space:pre-wrap">${esc(c.body)}</div></div>`).join('') : '<p class="dim">개발 에디터에서 "위젯 카드 추가" 블록을 쓰면 여기에 표시됩니다.</p>'; }
   }
 };
 
 function render() {
+  CC.applyTheme(db);
   $('#unit').textContent = db.unitName; document.title = db.unitName + ' 관제';
   const d = new Date(); $('#date').textContent = `${today()} (${CC.DOW[d.getDay()]})`; $('#clock').textContent = CC.nowHM();
   const urgent = db.notices.filter(n => n.level === '긴급' && (!n.start || n.start <= today()) && (!n.end || n.end >= today()));
@@ -507,6 +609,7 @@ function render() {
     const b = el.lastChild, st = b.scrollTop; b.innerHTML = W[l.id].body(); b.scrollTop = st;
   });
   [...g.children].forEach(c => { if (!keep.has(c.id)) c.remove(); });
+  CC.view.calClip(g);
   applyFx();
 }
 
@@ -517,6 +620,22 @@ const A = {
   notice(e) { const n = db.notices.find(x => x.id === e.dataset.id); if (n) CC.modal(`[${n.level}] ${n.title}`, `<div style="white-space:pre-wrap;font-size:16px">${esc(n.body)}</div><p class="dim">${esc(n.author || '')} · ${esc(n.at || '')}</p>`); },
   survey(e) { respond(e.dataset.id); },
   svres(e) { const s = db.surveys.find(x => x.id === e.dataset.id); if (s) { const r = CC.svResult(db, s); CC.modal('종합 결과 — ' + s.title, s.options.map(o => `<div class="sec"><h5>${esc(o)} <b>${r.by[o].length}</b></h5><span class="dim">${esc(r.by[o].join(', ')) || '-'}</span></div>`).join('') + `<div class="sec"><h5>미응답 <b>${r.none.length}</b></h5><span class="dim">${esc(r.none.join(', ')) || '-'}</span></div>`); } },
+  tools() {
+    CC.modal('편의 기능', `<div class="opts">${[['calc', '전역일 계산기', '상병 전역일까, 병장 전역일까'], ['myduty', '내 근무 조회', '앞으로 2주간 내 근무'], ['dday', '전역 D-day', '용사 전역 순서 · 복무율'], ['bday', '이번 달 생일자', ''], ['tt', '일과 시간표', '']].map(x => `<button data-act="tool" data-v="${x[0]}">${x[1]}<div class="dim" style="font-size:12px;font-weight:400">${x[2]}</div></button>`).join('')}</div>`);
+  },
+  tool(e) {
+    document.querySelectorAll('.modal-bg').forEach(m => m.remove()); const v = e.dataset.v, t = today();
+    if (v === 'calc') { const m = CC.modal('상병 전역일까, 병장 전역일까', '<div></div>'); m.el.closest('.modal').style.maxWidth = '980px'; calcBox = m.el.firstChild; calcSync(); }
+    else if (v === 'myduty') CC.pickPerson({ title: '내 근무 조회 — 이름을 누르세요', people: CC.active(db), onPick(id) {
+      const rows = []; for (let i = 0; i < 14; i++) { const d = CC.addDays(t, i), dd = db.duties[d] || {}; db.dutyTypes.forEach(ty => ty.shifts.forEach((sh, si) => { if (((dd[ty.id] || [])[si] || []).includes(id)) rows.push(`<tr><td>${CC.md(d)} (${CC.DOW[CC.dow(d)]})${i === 0 ? ' <span class="badge">오늘</span>' : ''}</td><th>${esc(ty.name)}</th><td class="l">${esc(sh)}</td></tr>`); })); }
+      CC.modal(pl(CC.byId(db, id)) + ' — 앞으로 2주간 근무', rows.length ? `<table>${rows.join('')}</table>` : '<p class="dim">2주 안에 편성된 근무가 없습니다.</p>');
+    } });
+    else if (v === 'dday') { const l = CC.active(db).filter(p => p.cat === '용사' && p.enlist).map(p => [p, CC.service(p.enlist, p.months, p.miss)]).sort((a, b) => a[1].dis < b[1].dis ? -1 : 1);
+      CC.modal('전역 D-day', l.length ? `<table><tr><th>이름</th><th>전역일</th><th>D-day</th><th style="width:34%">복무율</th></tr>${l.map(([p, sv]) => { const tot = CC.diffDays(sv.enlist, sv.dis) + 1, pc = Math.min(100, (CC.diffDays(sv.enlist, t) + 1) / tot * 100); return `<tr><td class="b">${esc(pl(p))}</td><td>${sv.dis}</td><td class="b">D-${CC.diffDays(t, sv.dis)}</td><td><div class="row"><div class="bar" style="flex:1"><i style="width:${pc}%"></i></div>${pc.toFixed(1)}%</div></td></tr>`; }).join('')}</table>` : '<p class="dim">입대일이 등록된 용사가 없습니다.</p>'); }
+    else if (v === 'bday') { const l = CC.active(db).filter(p => p.birth && p.birth.slice(5, 7) === t.slice(5, 7)).sort((a, b) => a.birth.slice(8) - b.birth.slice(8));
+      CC.modal(`${+t.slice(5, 7)}월 생일자`, l.map(p => `<div class="bd"><span class="chip" style="background:#c2588f">${+p.birth.slice(8)}일</span><b>${esc(pl(p))}</b><span class="dim">${esc(p.squad || '')}</span></div>`).join('') || '<p class="dim">이번 달 생일자가 없습니다.</p>'); }
+    else if (v === 'tt') CC.modal('일과 시간표', W.timetable.body());
+  },
   'remark-add'() {
     const m = CC.modal('REMARK 작성', `<div class="fld"><label>분류</label><select id="rc"><option>물품</option><option>시설 개선</option><option>기타</option></select></div><div class="fld"><label>내용</label><textarea id="rt" placeholder="예) 2생활관 건조대 파손 / 샤워장 온수 시간 연장 건의"></textarea></div><div class="fld"><label>작성자</label><div class="row"><input id="ra" readonly placeholder="이름 선택" style="flex:1"><button id="rp">이름 선택</button></div></div>`,
       [['취소'], ['등록', b => {
@@ -545,6 +664,7 @@ function respond(sid) {
 function move(pid, place) { CC.update(d => d.locations[pid] = { place, at: CC.stamp() }); }
 
 document.addEventListener('click', e => {
+  const cb = e.target.closest('[data-cs],[data-cact]'); if (cb && CC.view.calcClick(calc, cb)) { render(); return calcSync(); }
   const nt = e.target.closest('.nt'); if (nt) { selTag = selTag === nt.dataset.pid ? null : nt.dataset.pid; return render(); }
   const pc = e.target.closest('.place[data-place]'); if (pc && selTag) { const p = selTag; selTag = null; return move(p, pc.dataset.place); }
   const a = e.target.closest('[data-act]'); if (a && A[a.dataset.act]) return A[a.dataset.act](a);
@@ -554,10 +674,9 @@ document.addEventListener('dragstart', e => { const n = e.target.closest && e.ta
 document.addEventListener('dragover', e => { const p = e.target.closest && e.target.closest('.place[data-place]'); if (p) { e.preventDefault(); p.classList.add('over'); } });
 document.addEventListener('dragleave', e => { const p = e.target.closest && e.target.closest('.place'); if (p) p.classList.remove('over'); });
 document.addEventListener('drop', e => { const p = e.target.closest && e.target.closest('.place[data-place]'), id = e.dataTransfer.getData('text/plain'); if (p && id) { e.preventDefault(); selTag = null; move(id, p.dataset.place); } });
-document.addEventListener('input', e => {
-  const k = e.target.dataset.calc; if (!k) return; const v = e.target.value;
-  if (k[0] === 'd' && k.length === 2) calc.delay[+k[1]] = +v || 0; else calc[k] = v;
-  if (k === 'pid') { document.activeElement.blur(); render(); } else $('#calc-out').innerHTML = CC.view.calc(calc, db);
+document.addEventListener('change', e => {
+  if (!e.target.dataset.calc) return;
+  if (CC.view.calcInput(calc, db, e.target)) { document.activeElement.blur(); render(); calcSync(); } else document.querySelectorAll('.calc-out').forEach(o => o.innerHTML = CC.view.calcOut(calc));
 });
 
 /* ---------- 에디터 스크립트 실행 ---------- */

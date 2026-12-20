@@ -9,7 +9,7 @@
 html,body{margin:0;height:100%}
 body{font-family:'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',system-ui,sans-serif;font-size:14px;line-height:1.45;background:var(--bg);color:var(--tx)}
 body.dark{--bg:#0e1317;--pn:#171f25;--pn2:#1e2830;--ln:#2a3640;--tx:#e7edf1;--dim:#8d9ca8;--ac:#e2a53c;--ac-tx:#1a1305;--ok:#58b47c;--bad:#e06a5f;--in:#111920}
-body.light{--bg:#f1f3f5;--pn:#fff;--pn2:#f6f8f9;--ln:#d9dfe4;--tx:#1b242b;--dim:#62717d;--ac:#1f6f5c;--ac-tx:#fff;--ok:#1f8a52;--bad:#c5443a;--in:#fff}
+body.light{--bg:#f3f4f1;--pn:#fff;--pn2:#f5f6f2;--ln:#d8dcd2;--tx:#1c211a;--dim:#5f6658;--ac:#3d5a2a;--ac-tx:#fff;--ok:#1f8a52;--bad:#c5443a;--in:#fff}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:1px solid var(--ln);background:var(--pn2);border-radius:6px;padding:5px 10px}
 button:hover{border-color:var(--ac)}
@@ -29,16 +29,34 @@ td.l,th.l{text-align:left}
 .badge{display:inline-block;border:1px solid var(--ln);border-radius:10px;padding:0 8px;font-size:12px;color:var(--dim)}
 .tag{display:inline-block;background:var(--pn2);border:1px solid var(--ln);border-radius:5px;padding:2px 8px;margin:2px;white-space:nowrap}
 /* calendar */
-.cal{table-layout:fixed;height:100%}
-.cal th{padding:2px;font-size:12px;height:22px}
-.cal td{vertical-align:top;text-align:left;padding:2px 3px;overflow:hidden;cursor:pointer}
-.cal td:hover{background:var(--pn2)}
-.cal td.out{opacity:.35}
-.cal td.today{outline:2px solid var(--ac);outline-offset:-2px}
-.cal .dn{font-weight:700;font-size:12px}
-.cal .sun .dn,.cal th.sun{color:#e06a5f}.cal .sat .dn,.cal th.sat{color:#5a9be0}
-.cal .it{display:block;font-size:11px;line-height:1.35;border-radius:3px;padding:0 4px;margin-top:1px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cal .more{font-size:11px;color:var(--dim)}
+.cal{table-layout:fixed;height:100%;border-collapse:separate;border-spacing:3px}
+.cal th{border:0;background:none;padding:2px;font-size:13px;height:24px;color:var(--dim)}
+.cal td{border:1px solid var(--ln);border-radius:8px;background:var(--pn);vertical-align:top;text-align:left;padding:0;cursor:pointer;position:relative;overflow:hidden}
+.cal .cell{position:absolute;inset:0;overflow:hidden;padding:4px 5px;display:flex;flex-direction:column;gap:2px}
+.cal td:hover{border-color:var(--ac)}
+.cal td.out{opacity:.38}
+.cal td.sun{background:color-mix(in srgb,#e06a5f 5%,var(--pn))}.cal td.sat{background:color-mix(in srgb,#5a9be0 5%,var(--pn))}
+.cal td.today{border:2px solid var(--ac)}
+.cal .dn{font-weight:800;font-size:15px;line-height:1.2;align-self:flex-start;min-width:24px;text-align:center;border-radius:12px;padding:0 5px}
+.cal td.today .dn{background:var(--ac);color:var(--ac-tx)}
+.cal .sun .dn,.cal th.sun{color:#d9534a}.cal .sat .dn,.cal th.sat{color:#3f7fd0}.cal td.today .dn{color:var(--ac-tx)}
+.cal .it{display:block;flex:none;font-size:12px;line-height:1.4;border-radius:4px;padding:0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 13%,transparent);color:var(--tx)}
+.cal .it b{color:color-mix(in srgb,var(--c) 80%,var(--tx));font-weight:800}
+.cal .it.back{border-left-style:double;border-left-width:4px}
+.cal .it.solid{border-left:0;background:var(--c);color:#fff;font-weight:700}
+.cal .it.mid{border-left-color:transparent;background:none;color:var(--dim);font-size:11px}.cal .it.mid b{font-weight:400;color:var(--dim)}
+.cal .more{font-size:11px;color:var(--dim);padding-left:5px}
+.cal .grp{display:flex;gap:5px;align-items:flex-start;flex:none;border-radius:5px;background:color-mix(in srgb,var(--c) 11%,transparent);padding:2px 4px 2px 0;font-size:12.5px;line-height:1.4}
+.cal .grp>b{flex:none;background:var(--c);color:#fff;border-radius:4px;padding:0 5px;font-size:12px;font-weight:800}
+.cal .grp>div{min-width:0;flex:1}.cal .grp p{margin:0;word-break:keep-all;font-weight:600}
+.cal .grp i,.lgo,.lbk{font-style:normal;font-size:10.5px;font-weight:800;border-radius:3px;padding:0 3px;margin-right:4px;white-space:nowrap}
+.cal .grp i.go,.lgo{background:var(--tx);color:var(--pn)}
+.cal .grp i.bk,.lbk{border:1.5px solid var(--tx);color:var(--tx);padding:0 2px}
+.cal .grp p.midn{font-weight:400;color:var(--dim);font-size:11px}
+.cal .cell.clip::after{content:"더보기 ▾";position:absolute;left:0;right:0;bottom:0;text-align:right;padding:8px 6px 1px;font-size:11px;font-weight:700;color:var(--ac);background:linear-gradient(transparent,var(--pn) 55%)}
+.cal td.hasn .cell{bottom:21px}
+.cal .lvn{position:absolute;left:4px;bottom:3px;font-size:11px;line-height:16px;color:var(--dim);font-weight:700}.cal .lvn b{display:inline-block;min-width:18px;text-align:center;background:#3f8f5f;color:#fff;border-radius:9px;padding:0 5px;font-size:12px;font-weight:800}
+.callg{font-size:12px;font-weight:400;color:var(--dim);display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}.callg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-left:6px}
 /* modal */
 .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px}
 .modal{background:var(--pn);border:1px solid var(--ln);border-radius:10px;max-width:min(760px,100%);width:100%;max-height:100%;display:flex;flex-direction:column}
@@ -57,13 +75,26 @@ td.l,th.l{text-align:left}
 .bar>i{display:block;height:100%;background:var(--ac)}
 @media print{.noprint{display:none!important}body{background:#fff;color:#000}}
 
+/* 전역 계산기 */
+.cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px 18px;margin-top:8px}
+.crow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid var(--ln)}
+.crow small{display:block;color:var(--dim);font-size:12px}
+.cstep{display:flex;align-items:center;gap:4px;flex:none}.cstep button{width:34px;height:34px;font-size:18px;padding:0}.cstep output{width:24px;text-align:center;font-weight:700;font-size:16px}
+.cverdict{font-size:30px;font-weight:800;line-height:1.2;margin:2px 0}
+.cbar{display:flex;height:30px;border-radius:8px;overflow:hidden;margin:8px 0 4px}
+.cbar div{display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden}
+.cdates{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;margin-top:8px}
+.cdates div{background:var(--pn2);border:1px solid var(--ln);border-radius:8px;padding:6px 10px}.cdates b{display:block}.cdates span{font-size:12px;color:var(--dim)}
+.cwarn{background:rgba(228,87,46,.12);color:var(--bad);border-radius:8px;padding:7px 10px;font-size:13px;margin-top:6px}
+details>summary{cursor:pointer;color:var(--dim);padding:4px 0}
+
 body{display:flex;height:100vh;overflow:hidden}
-#nav{width:190px;flex:none;background:#17232b;color:#dfe7ec;display:flex;flex-direction:column;overflow:auto}
+#nav{width:190px;flex:none;background:var(--pn);color:var(--tx);border-right:1px solid var(--ln);display:flex;flex-direction:column;overflow:auto}
 #nav h1{font-size:16px;margin:0;padding:16px 14px 10px}
 #nav a{display:flex;justify-content:space-between;padding:9px 14px;color:inherit;text-decoration:none;cursor:pointer;border-left:3px solid transparent}
-#nav a:hover{background:#20303a}#nav a.on{background:#243742;border-left-color:#e2a53c;font-weight:700}
+#nav a:hover{background:var(--pn2)}#nav a.on{background:var(--pn2);border-left-color:var(--ac);font-weight:700}
 #nav .n{background:#c94a4a;color:#fff;border-radius:9px;padding:0 7px;font-size:12px}
-#nav .ft{margin-top:auto;padding:12px 14px;font-size:12px;color:#8fa1ad}
+#nav .ft{margin-top:auto;padding:12px 14px;font-size:12px;color:var(--dim)}
 #main{flex:1;overflow:auto;padding:18px 22px}
 h2{margin:0 0 12px;font-size:20px}h3{font-size:15px;margin:18px 0 8px}
 .card{background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:12px 14px;margin-bottom:14px}
@@ -71,13 +102,20 @@ h2{margin:0 0 12px;font-size:20px}h3{font-size:15px;margin:18px 0 8px}
 .cols>.card{margin:0}
 .hint{color:var(--dim);font-size:13px;margin:0 0 10px}
 .acts{white-space:nowrap}
-.calwrap{height:520px}
+.calwrap{height:640px;padding:6px}
 #lay{position:relative;background:repeating-linear-gradient(90deg,var(--pn2) 0 calc(100%/12 - 1px),var(--ln) calc(100%/12 - 1px) calc(100%/12));border:1px solid var(--ln);border-radius:6px;user-select:none;touch-action:none}
-#lay .bx{position:absolute;background:rgba(31,111,92,.16);border:2px solid var(--ac);border-radius:6px;padding:3px 6px;font-size:12px;font-weight:700;cursor:move;overflow:hidden}
+#lay .bx{position:absolute;background:rgba(61,90,42,.14);border:2px solid var(--ac);border-radius:6px;padding:3px 6px;font-size:12px;font-weight:700;cursor:move;overflow:hidden}
 #lay .bx.off{opacity:.35;border-style:dashed}
 #lay .bx i{position:absolute;right:0;bottom:0;width:14px;height:14px;background:var(--ac);cursor:nwse-resize;border-radius:4px 0 4px 0}
 #lay .scr{position:absolute;left:0;right:0;border-top:2px dashed var(--bad);pointer-events:none}
 #lay .scr span{position:absolute;right:4px;top:-18px;font-size:11px;color:var(--bad)}
+.cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.ch{text-align:center;font-size:12px;color:var(--dim);padding:4px 0}.ch.su,.dn.su{color:#d92d20}.ch.sa,.dn.sa{color:#2f5bea}
+.cc{min-height:64px;border-radius:6px;padding:3px 5px;display:flex;flex-direction:column;gap:1px;border:1px solid var(--ln);overflow:hidden;color:#1b1f27}.cc.e{border:0}
+.cc .dn{font-size:11px;color:#667085}.cc .nm{font-size:12px;font-weight:700;line-height:1.25}.cc .rs{font-size:10px;color:#667085;line-height:1.2}
+.t평당,.cc.평당{background:#e8f0ff}.t금당,.cc.금당{background:#fff4d6}.t토당,.cc.토당{background:#e3f7ea}.t일당,.cc.일당{background:#fde8e8}
+.tt{padding:1px 8px;border-radius:99px;font-size:12px;color:#1b1f27}
+.why ul{margin:6px 0;padding-left:18px}.why details details{margin-left:10px}.why summary{color:var(--tx);font-weight:700}.why details details>summary{font-weight:500}
 </style>
 </head>
 <body class="light">
@@ -116,12 +154,12 @@ const CC = (function () {
     duty: '금일 근무자', survey: '인원 종합', birthday: '금일 생일자', strength: '인원 현황', fill: '보직률',
     board: '인원 위치판', timetable: '일과 시간표', calc: '전역일 계산기', custom: '커스텀 (에디터)'
   };
+  const applyTheme = d => { document.body.className = d.theme === 'dark' ? 'dark' : 'light'; };
   const defLayout = () => [
-    { id: 'calendar', x: 0, y: 0, w: 5, h: 7 }, { id: 'today', x: 5, y: 0, w: 3, h: 4 }, { id: 'notice', x: 8, y: 0, w: 4, h: 4 },
-    { id: 'duty', x: 5, y: 4, w: 3, h: 5 }, { id: 'survey', x: 8, y: 4, w: 4, h: 5 },
-    { id: 'remark', x: 0, y: 7, w: 5, h: 5 }, { id: 'birthday', x: 5, y: 9, w: 3, h: 3 }, { id: 'strength', x: 8, y: 9, w: 4, h: 3 },
-    { id: 'board', x: 0, y: 12, w: 8, h: 7 }, { id: 'fill', x: 8, y: 12, w: 4, h: 3 }, { id: 'timetable', x: 8, y: 15, w: 4, h: 4 },
-    { id: 'calc', x: 0, y: 19, w: 6, h: 5 }, { id: 'custom', x: 6, y: 19, w: 6, h: 5 }
+    { id: 'calendar', x: 0, y: 0, w: 7, h: 8 }, { id: 'remark', x: 0, y: 8, w: 7, h: 4 }, { id: 'notice', x: 7, y: 0, w: 5, h: 2 },
+    { id: 'today', x: 7, y: 2, w: 2, h: 6 }, { id: 'duty', x: 9, y: 2, w: 3, h: 6 }, { id: 'survey', x: 7, y: 8, w: 3, h: 4 }, { id: 'birthday', x: 10, y: 8, w: 2, h: 4 },
+    { id: 'board', x: 0, y: 12, w: 8, h: 7 }, { id: 'strength', x: 8, y: 12, w: 4, h: 4 }, { id: 'fill', x: 8, y: 16, w: 4, h: 3 },
+    { id: 'calc', x: 0, y: 19, w: 8, h: 8 }, { id: 'timetable', x: 8, y: 19, w: 4, h: 5 }, { id: 'custom', x: 8, y: 24, w: 4, h: 3 }
   ].map(o => (o.on = true, o));
 
   function defaults() {
@@ -143,7 +181,8 @@ const CC = (function () {
         weekend: [['07:00', '07:30', '기상 · 아침점호'], ['07:30', '09:00', '아침식사'], ['09:00', '12:00', '개인정비 · 종교활동'], ['12:00', '13:00', '점심식사'], ['13:00', '17:30', '개인정비'], ['17:30', '18:30', '저녁식사'], ['18:30', '21:30', '개인정비'], ['21:30', '22:00', '저녁점호'], ['22:00', '07:00', '취침']]
       },
       checklist: ['당직 열쇠', '무전기', '당직 근무일지', 'CCTV 정상 작동', '행정반 시건'],
-      layout: defLayout(), scripts: []
+      layout: defLayout(), scripts: [], theme: 'light',
+      maker: { gap: 3, str: 30, b1: true, b2: true, other: true, hol: {}, per: {}, rest: {} }
     };
   }
 
@@ -175,17 +214,46 @@ const CC = (function () {
   const sendCmd = c => localStorage.setItem(CMD, JSON.stringify(Object.assign({ t: Date.now() }, c)));
 
   /* ---------- 인원 / 계산 ---------- */
-  function service(enlist, months, delay) {
-    delay = delay || [0, 0, 0]; months = months || 18; const e = pd(enlist);
-    const first = m => ymd(new Date(e.getFullYear(), e.getMonth() + m, 1));
-    const a = +delay[0] || 0, b = +delay[1] || 0, c = +delay[2] || 0;
-    return { enlist, p1: first(2 + a), p2: first(8 + a + b), p3: first(14 + a + b + c), dis: addDays(addMonths(enlist, months), -1) };
+  /* ---- "상병 전역일까, 병장 전역일까" 계산기 (기존 계산기 아티팩트의 규칙 그대로) ---- */
+  const PUN = [['gy', '견책·근신', 1], ['hj', '휴가제한', 2], ['gg', '군기교육대', 3]], CAP = { c1: 2, c2: 1 };
+  const zeroMiss = () => ({ c1: { gy: 0, hj: 0, gg: 0, bg: 0 }, c2: { gy: 0, hj: 0, gg: 0, bg: 0 } });
+  function rankCalc(enl, svc, miss, man) {
+    miss = miss || zeroMiss(); man = man || []; svc = +svc || 18;
+    const e = pd(enl), first = (d, n) => new Date(d.getFullYear(), d.getMonth() + n, 1), days = (a, b) => Math.round((b - a) / 864e5);
+    const n1 = man[0] ? pd(man[0]) : first(e, e.getDate() === 1 ? 2 : 3), n2 = man[1] ? pd(man[1]) : first(n1, 6), n3 = man[2] ? pd(man[2]) : first(n1, 12);
+    const outS = addDays(addMonths(enl, svc), -1), out = pd(outS), eve = pd(addDays(outS, -1)), after = pd(addDays(outS, 1));
+    const sumC = c => PUN.reduce((t, x) => t + (+c[x[0]] || 0) * x[2], 0);
+    const dl = k => { const j = sumC(miss[k]); return Math.max(j, Math.min(j + (+miss[k].bg || 0), CAP[k])); };
+    const part = k => (+miss[k].bg || 0) && sumC(miss[k]) + (+miss[k].bg || 0) > Math.max(sumC(miss[k]), CAP[k]);
+    const d1 = dl('c1'), d2 = dl('c2'), T = d1 + d2;
+    const kk = Math.max(0, (eve.getFullYear() - n3.getFullYear()) * 12 + eve.getMonth() - n3.getMonth() + 1);
+    const r2 = first(n2, d1); let r3 = first(n3, T); const warns = [];
+    if (r2 >= r3) { r3 = first(r2, 1); warns.push('상병 진급일이 원래 병장 진급일 이후로 밀렸어요. 병장 진급일은 상병 진급 다음 달로 잡았어요. 이 경우는 부대 인사과에 꼭 확인하세요.'); }
+    const f = d => `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} (${DOW[d.getDay()]})`, seg = (n, a, b, c) => ({ n, a, b, c });
+    const C = ['#a9b394', '#7b8a5c', '#4f5f35', '#e4572e']; let v, why, col, segs, p3;
+    if (r2 > out) {
+      v = '상병 진급 전 전역'; col = 'var(--dim)'; why = `상병 진급일(${f(r2)})이 전역일보다 늦어요. 전역날 병장 진급 조항은 상병에게만 적용돼요. 부대에 확인이 필요해요.`;
+      segs = [seg('이병', e, n1, C[0]), seg('일병', n1, out, C[1])]; p3 = null;
+    } else if (r3 <= out) {
+      v = '병장 전역'; col = C[3]; why = `병장으로 ${days(r3, out) + 1}일 복무하고 전역해요.`; p3 = r3;
+      segs = [seg('이병', e, n1, C[0]), seg('일병', n1, r2, C[1]), seg('상병', r2, r3, C[2]), seg('병장', r3, out, C[3])];
+    } else if (T <= kk) {
+      v = '전역 전날 병장 진급'; col = C[3]; why = `병장 진급 예정일(${f(r3)})이 전역일 이후라, 전역 전날(${f(eve)}) 병장으로 진급해 병장으로 전역해요.`; p3 = eve;
+      segs = [seg('이병', e, n1, C[0]), seg('일병', n1, r2, C[1]), seg('상병', r2, eve, C[2]), seg('병장', eve, after, C[3])];
+    } else {
+      v = '상병 전역'; col = C[2]; why = `진급누락 합계가 ${T}개월(일병 때 ${d1} + 상병 때 ${d2})이라 ${kk + 1}개월 이상에 해당해요. 병장 진급 없이 상병으로 전역해요.`; p3 = null;
+      segs = [seg('이병', e, n1, C[0]), seg('일병', n1, r2, C[1]), seg('상병', r2, after, C[2])];
+    }
+    if (v === '전역 전날 병장 진급' || v === '상병 전역' || (v === '병장 전역' && days(r3, out) < 31)) warns.push(`기준: 진급누락 합계(일병+상병)가 ${kk}개월이면 전역 전날 병장 진급, ${kk + 1}개월 이상이면 상병 전역이에요.`);
+    return { e, n1, n2, n3, r2, r3, out, eve, d1, d2, T, kk, v, why, col, segs, warns, f, days, part: { c1: part('c1'), c2: part('c2') },
+      enlist: enl, p1: ymd(n1), p2: r2 > out ? '9999-12-31' : ymd(r2), p3: p3 ? ymd(p3) : '9999-12-31', dis: outS };
   }
+  const service = (enlist, months, miss) => rankCalc(enlist, months, miss);
   const rankAt = (sv, d) => d < sv.p1 ? '이병' : d < sv.p2 ? '일병' : d < sv.p3 ? '상병' : '병장';
   const disOf = p => p.discharge || (p.cat === '용사' && p.enlist ? service(p.enlist, p.months).dis : '');
   function rankOf(p, d) {
     if (p.rank) return p.rank;
-    if (p.cat === '용사' && p.enlist) return rankAt(service(p.enlist, p.months, p.delay), d || today());
+    if (p.cat === '용사' && p.enlist) return rankAt(service(p.enlist, p.months, p.miss), d || today());
     return '';
   }
   const pl = p => p ? (rankOf(p) + ' ' + p.name).trim() : '(삭제됨)';
@@ -223,38 +291,57 @@ const CC = (function () {
     tg.forEach(p => { const r = s.responses[p.id]; if (r && by[r.v]) by[r.v].push(pl(p) + (r.memo ? `(${r.memo})` : '')); else none.push(pl(p)); });
     return { by, none, total: tg.length, done: tg.length - none.length };
   }
+  /* 달력 한 칸: 훈련·행사(띠) + 휴가/외박/외출 구역(출발 · 복귀 · 당일 · 진행 중) + 전역 · 생일 */
   function dayItems(d, day) {
-    const it = [];
-    d.events.forEach(e => { if (e.start <= day && day <= e.end) it.push({ c: EVT[e.type] || EVT.기타, t: (e.time && e.start === day ? e.time + ' ' : '') + (e.title || (e.type + ' ' + shortNames(d, e.pids))), e }); });
-    discharging(d, day).forEach(p => it.push({ c: '#d9722c', t: '전역 ' + p.name }));
-    d.people.forEach(p => { if (p.birth && p.birth.slice(5) === day.slice(5)) it.push({ c: '#c2588f', t: '생일 ' + p.name }); });
-    return it;
+    const top = [], etc = [], g = {}, lv = new Set();
+    d.events.forEach(e => {
+      if (!(e.start <= day && day <= e.end)) return; const c = EVT[e.type] || EVT.기타;
+      if (!AWAY.includes(e.type)) return top.push({ c, t: (e.time && e.start === day ? e.time + ' ' : '') + (e.title || e.type) });
+      if (e.type === '휴가') (e.pids || []).forEach(i => lv.add(i));
+      const x = g[e.type] = g[e.type] || { type: e.type, c, go: [], back: [], same: [], mid: 0 }, nm = (e.pids || []).map(i => (byId(d, i) || {}).name || '?');
+      if (e.start === e.end) x.same.push(...nm.map((n, i) => i === 0 && e.time ? e.time + ' ' + n : n));
+      else if (day === e.start) x.go.push(...nm); else if (day === e.end) x.back.push(...nm); else x.mid += nm.length;
+    });
+    discharging(d, day).forEach(p => etc.push({ c: '#d9722c', tag: '전역', t: p.name }));
+    d.people.forEach(p => { if (p.birth && p.birth.slice(5) === day.slice(5)) etc.push({ c: '#c2588f', tag: '생일', t: p.name }); });
+    return { top, groups: ['휴가', '외박', '외출', '파견', '입원'].filter(k => g[k]).map(k => g[k]), etc, leave: lv.size };
   }
-  function shortNames(d, ids) { ids = ids || []; const n = ids.slice(0, 2).map(i => (byId(d, i) || {}).name || '?').join(','); return n + (ids.length > 2 ? ` 외 ${ids.length - 2}` : ''); }
+  function shortNames(d, ids, n) { ids = ids || []; n = n || 2; const s = ids.slice(0, n).map(i => (byId(d, i) || {}).name || '?').join(', '); return s + (ids.length > n ? ` 외 ${ids.length - n}` : ''); }
   const ttToday = d => d.timetable[[0, 6].includes(new Date().getDay()) ? 'weekend' : 'weekday'];
 
   /* ---------- 공용 화면 조각 ---------- */
   const view = {
     calendar(d, y, m, max) {
-      const first = new Date(y, m, 1), start = new Date(y, m, 1 - first.getDay()), t = today(); max = max || 3;
+      const first = new Date(y, m, 1), start = new Date(y, m, 1 - first.getDay()), t = today(); max = max || 4;
       let h = '<table class="cal"><tr>' + DOW.map((w, i) => `<th class="${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${w}</th>`).join('') + '</tr>';
       const weeks = Math.ceil((first.getDay() + new Date(y, m + 1, 0).getDate()) / 7);
       for (let w = 0; w < weeks; w++) {
-        h += '<tr>';
+        h += `<tr style="height:${100 / weeks}%">`;
         for (let i = 0; i < 7; i++) {
           const dt = new Date(start); dt.setDate(start.getDate() + w * 7 + i); const s = ymd(dt), it = dayItems(d, s);
-          h += `<td data-date="${s}" class="${dt.getMonth() !== m ? 'out ' : ''}${s === t ? 'today ' : ''}${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}"><span class="dn">${dt.getDate()}</span>`
-            + it.slice(0, max).map(x => `<span class="it" style="background:${x.c}" title="${esc(x.t)}">${esc(x.t)}</span>`).join('')
-            + (it.length > max ? `<span class="more">+${it.length - max}건</span>` : '') + '</td>';
+          const li = a => esc(a.slice(0, 8).join(', ')) + (a.length > 8 ? ` 외 ${a.length - 8}` : '');
+          h += `<td data-date="${s}" class="${it.leave ? 'hasn ' : ''}${dt.getMonth() !== m ? 'out ' : ''}${s === t ? 'today ' : ''}${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}"><div class="cell"><span class="dn">${dt.getDate()}</span>`
+            + it.top.map(x => `<span class="it solid" style="background:${x.c}" title="${esc(x.t)}">${esc(x.t)}</span>`).join('')
+            + it.groups.map(x => (x.go.length || x.back.length || x.same.length)
+              ? `<div class="grp" style="--c:${x.c}"><b>${x.type}</b><div>${x.go.length ? `<p><i class="go">출발</i>${li(x.go)}</p>` : ''}${x.back.length ? `<p><i class="bk">복귀</i>${li(x.back)}</p>` : ''}${x.same.length ? `<p>${li(x.same)}</p>` : ''}${x.mid && x.type !== '휴가' ? `<p class="midn">그 외 ${x.mid}명 ${x.type} 중</p>` : ''}</div></div>`
+              : x.type === '휴가' ? '' : `<span class="it mid" style="--c:${x.c}"><b>${x.type} 중</b> ${x.mid}명</span>`).join('')
+            + it.etc.map(x => `<span class="it" style="--c:${x.c}"><b>${x.tag}</b> ${esc(x.t)}</span>`).join('') + '</div>' + (it.leave ? `<span class="lvn" title="이 날 휴가자 ${it.leave}명">휴가 <b>${it.leave}</b></span>` : '') + '</td>';
         }
         h += '</tr>';
       }
       return h + '</table>';
     },
+    /* 칸이 넘치면 '더보기' 표시 */
+    calClip(root) { root.querySelectorAll('.cal .cell').forEach(c => c.classList.toggle('clip', c.scrollHeight > c.clientHeight + 2)); },
+    calLegend: () => '<span class="callg"><span class="lgo">출발</span><span class="lbk">복귀</span>' + ['휴가', '외박', '외출', '훈련', '행사'].map(k => `<i style="background:${EVT[k]}"></i>${k}`).join('') + '<i style="background:#d9722c"></i>전역<i style="background:#c2588f"></i>생일</span>',
     dayDetail(d, day) {
-      const it = dayItems(d, day); if (!it.length) return '<p class="dim">등록된 일정이 없습니다.</p>';
-      return it.map(x => `<div style="margin:6px 0"><span class="chip" style="background:${x.c}">${esc(x.e ? x.e.type : x.t.split(' ')[0])}</span> <b>${esc(x.e ? (x.e.title || x.e.type) : x.t)}</b>`
-        + (x.e ? `<div class="dim" style="margin-left:4px">${x.e.start}${x.e.end !== x.e.start ? ' ~ ' + x.e.end : ''} ${esc(x.e.time || '')}${x.e.pids && x.e.pids.length ? '<br>' + esc(names(d, x.e.pids)) : ''}${x.e.note ? '<br>' + esc(x.e.note) : ''}</div>` : '') + '</div>').join('');
+      const ev = d.events.filter(e => e.start <= day && day <= e.end), dis = discharging(d, day), bd = d.people.filter(p => p.birth && p.birth.slice(5) === day.slice(5));
+      if (!ev.length && !dis.length && !bd.length) return '<p class="dim">등록된 일정이 없습니다.</p>';
+      const st = e => !AWAY.includes(e.type) || e.start === e.end ? '' : day === e.start ? ' 출발' : day === e.end ? ' 복귀' : ' 중';
+      return ev.map(e => `<div style="margin:8px 0"><span class="chip" style="background:${EVT[e.type] || EVT.기타}">${esc(e.type + st(e))}</span> <b>${esc(e.title || names(d, e.pids) || e.type)}</b>`
+        + `<div class="dim" style="margin-left:4px">${e.start}${e.end !== e.start ? ' ~ ' + e.end : ''} ${esc(e.time || '')}${e.title && e.pids && e.pids.length ? '<br>' + esc(names(d, e.pids)) : ''}${e.note ? '<br>' + esc(e.note) : ''}</div></div>`).join('')
+        + dis.map(p => `<div style="margin:8px 0"><span class="chip" style="background:#d9722c">전역</span> <b>${esc(pl(p))}</b></div>`).join('')
+        + bd.map(p => `<div style="margin:8px 0"><span class="chip" style="background:#c2588f">생일</span> <b>${esc(pl(p))}</b></div>`).join('');
     },
     strength(d, day) {
       const s = strength(d, day || today()), row = (n, o, cls) => `<tr class="${cls || ''}"><th>${n}</th>${CATS.map(c => `<td>${o[c]}</td>`).join('')}<td class="b">${o.계}</td><td class="l" style="font-size:12px">${esc((o.names || []).join(', '))}</td></tr>`;
@@ -277,18 +364,44 @@ const CC = (function () {
       if (d.dutyNotes[day]) h += `<div style="margin-top:6px"><span class="chip" style="background:#b8922a">예외 · 특이사항</span><div style="white-space:pre-wrap;font-size:13px">${esc(d.dutyNotes[day])}</div></div>`;
       return h;
     },
-    calc(st, d) {
-      const p = st.pid && d ? byId(d, st.pid) : null, en = p && p.enlist ? p.enlist : st.enlist;
-      if (!en) return '<p class="dim">입대일을 입력하면 진급일 · 전역일 · 전역 계급을 계산합니다.</p>';
-      const sv = service(en, +st.months || 18, st.delay), t = today(), tot = diffDays(en, sv.dis) + 1, done = Math.max(0, Math.min(tot, diffDays(en, t) + 1)), left = diffDays(t, sv.dis);
-      const fin = rankAt(sv, sv.dis), late = (+st.delay[0] || 0) + (+st.delay[1] || 0) + (+st.delay[2] || 0);
-      return `<table><tr><th>일병</th><th>상병</th><th>병장</th><th>전역</th></tr><tr><td>${sv.p1}</td><td>${sv.p2}</td><td>${sv.p3}</td><td class="b">${sv.dis}</td></tr></table>`
-        + `<div class="row" style="margin:8px 0"><b>현재 ${t > sv.dis ? '전역' : rankAt(sv, t)}</b><span class="dim">복무 ${done}일 / ${tot}일</span><span class="sp"></span><b>${left >= 0 ? 'D-' + left : '전역 후 ' + (-left) + '일'}</b></div>`
-        + `<div class="bar"><i style="width:${(done / tot * 100).toFixed(1)}%"></i></div><div class="dim r">${(done / tot * 100).toFixed(1)}%</div>`
-        + `<div style="margin-top:6px;font-size:16px" class="b">${fin === '병장' ? '병장 전역 예상' + (late ? ` (누락 ${late}개월 반영, 병장으로 ${diffDays(sv.p3, sv.dis) + 1}일)` : '') : `<span class="badc">${fin} 전역 예상</span> — 병장 진급일(${sv.p3})이 전역일보다 늦습니다`}</div>`
-        + '<div class="dim" style="font-size:12px">진급일은 매월 1일 기준 추정값입니다 (이병 2 · 일병 6 · 상병 6개월). 실제 진급 심사 결과와 다를 수 있습니다.</div>';
+    calcForm(st, d) {
+      const sol = active(d).filter(p => p.cat === '용사' && p.enlist), r = st.enl ? rankCalc(st.enl, st.svc, st.miss, st.man) : null;
+      const step = (k, x) => `<div class="crow"><div>${x[1]}<small>${x[0] === 'bg' ? `심사에서 탈락 1회당 1개월 · 최대 ${CAP[k]}회` : `1회당 ${x[2]}개월 심사 제외`}</small></div><div class="cstep"><button type="button" data-cs="${k}" data-ck="${x[0]}" data-cd="-1">−</button><output>${+st.miss[k][x[0]] || 0}</output><button type="button" data-cs="${k}" data-ck="${x[0]}" data-cd="1">+</button></div></div>`;
+      const rows = k => PUN.concat([['bg', '병기본 진급누락', 1]]).map(x => step(k, x)).join('');
+      return `<div class="row" style="margin-bottom:8px"><select data-calc="pid"><option value="">직접 입력</option>${sol.map(p => `<option value="${p.id}" ${st.pid === p.id ? 'selected' : ''}>${esc(pl(p))}</option>`).join('')}</select>`
+        + `<label>입대일 <input type="date" data-calc="enl" value="${esc(st.enl || '')}"></label><select data-calc="svc">${Object.entries(BRANCH).map(([k, v]) => `<option value="${v}" ${+st.svc === v ? 'selected' : ''}>${k}</option>`).join('')}</select></div>`
+        + `<details ${st.man ? 'open' : ''}><summary>정상 진급일 직접 수정 (부대 일정과 다를 때)</summary><div class="row" style="margin:6px 0">${['일병', '상병', '병장'].map((n, i) => `<label>${n} <input type="date" data-calc="m${i}" value="${r ? ymd([r.n1, r.n2, r.n3][i]) : ''}"></label>`).join('')}<button type="button" class="sm" data-cact="auto">자동 계산으로 되돌리기</button></div></details>`
+        + `<div class="cgrid"><div><b>일병 때 진급 누락</b><div class="dim" style="font-size:12px">상병 · 병장 진급일이 같이 밀려요. 병기본 누락은 최대 2개월.</div>${rows('c1')}</div><div><b>상병 때 진급 누락</b><div class="dim" style="font-size:12px">병장 진급일이 밀려요. 병기본 누락은 최대 1개월.</div>${rows('c2')}</div></div>`
+        + `<div class="row" style="margin-top:6px"><button type="button" class="sm" data-cact="clr">누락 항목 모두 지우기</button></div>`;
+    },
+    calcOut(st) {
+      if (!st.enl) return '<p class="dim">입대일을 넣어 주세요. 진급일과 전역 계급(병장 전역 · 전역 전날 병장 진급 · 상병 전역)을 계산합니다.</p>';
+      const r = rankCalc(st.enl, st.svc, st.miss, st.man), tot = r.days(r.e, r.out) + 1, t = today(), left = diffDays(t, r.dis);
+      const D = [['입대', r.e], ['일병', r.n1], ['상병', r.r2], ['병장', r.r3 > r.out ? (r.T <= r.kk ? r.eve : null) : r.r3], ['전역', r.out]];
+      return `<div class="dim" style="font-size:12px">판정 결과</div><div class="cverdict" style="color:${r.col}">${r.v}</div><div class="dim">${esc(r.why)}</div>`
+        + `<div class="cbar">${r.segs.filter(x => x.b > x.a).map(x => { const dd = r.days(x.a, x.b), pc = Math.max(dd / tot * 100, 2.5); return `<div style="width:${pc}%;background:${x.c}" title="${x.n} ${dd}일">${pc > 9 ? x.n : ''}</div>`; }).join('')}</div>`
+        + `<div class="cdates">${D.filter(x => x[1]).map(([n, d]) => `<div><span>${n}${n === '병장' && r.r3 > r.out ? ' (전역 전날 진급)' : ''}${n === '상병' && r.d1 ? ` (+${r.d1}개월)` : ''}${n === '병장' && r.T && r.r3 <= r.out ? ` (+${r.T}개월)` : ''}</span><b>${r.f(d)}</b></div>`).join('')}</div>`
+        + `<div style="margin-top:6px">상병 진급 <b class="badc">${r.d1}개월</b> 밀림${r.part.c1 ? ' · 병기본 누락은 징계 제외 기간과 겹쳐 일부만 반영' : ''} / 병장 진급 <b class="badc">${r.d2}개월</b> 밀림${r.part.c2 ? ' · 병기본 누락은 징계 제외 기간과 겹쳐 일부만 반영' : ''} <span class="dim">· 전역까지 ${left >= 0 ? 'D-' + left : '전역 후 ' + (-left) + '일'}</span></div>`
+        + r.warns.map(x => `<div class="cwarn">${esc(x)}</div>`).join('')
+        + '<div class="dim" style="font-size:12px;margin-top:6px">징계 누락은 그 개월 동안 진급심사에서 빠지고(견책·근신 1, 휴가제한 2, 군기교육대 3개월), 병기본 누락은 원래 진급일로부터 상병 2개월 · 병장 1개월까지만 밀리며 징계 기간과 겹칩니다. 실제 진급일은 부대 인사과 기준이 우선입니다.</div>';
+    },
+    /* 계산기 입력 처리 (관제 · 관리 공용). 다시 그려야 하면 true */
+    calcInput(st, d, t) {
+      const k = t.dataset.calc, v = t.value;
+      if (k === 'pid') { st.pid = v; const p = byId(d, v); if (p) { st.enl = p.enlist; st.svc = p.months || 18; st.miss = JSON.parse(JSON.stringify(p.miss || zeroMiss())); st.man = null; } return true; }
+      if (k === 'enl') { st.enl = v; st.man = null; return true; }
+      if (k === 'svc') { st.svc = +v; return false; }
+      if (k && k[0] === 'm' && v && st.enl) { const r = rankCalc(st.enl, st.svc, st.miss, st.man); st.man = st.man || [ymd(r.n1), ymd(r.n2), ymd(r.n3)]; st.man[+k[1]] = v; return false; }
+      return false;
+    },
+    calcClick(st, t) {
+      if (t.dataset.cs) { const k = t.dataset.cs, c = t.dataset.ck; st.miss[k][c] = Math.max(0, Math.min(c === 'bg' ? CAP[k] : 9, (+st.miss[k][c] || 0) + +t.dataset.cd)); return true; }
+      if (t.dataset.cact === 'auto') { st.man = null; return true; }
+      if (t.dataset.cact === 'clr') { st.miss = zeroMiss(); return true; }
+      return false;
     }
   };
+  const calcState = () => ({ pid: '', enl: '', svc: 18, man: null, miss: zeroMiss() });
 
   /* ---------- 모달 / 토스트 / 이름 선택 ---------- */
   function modal(title, body, foot) {
@@ -391,8 +504,8 @@ const CC = (function () {
 
   return { load, update, check, sub: f => subs.push(f), onCmd: f => cmdSubs.push(f), sendCmd, get db() { return db; }, defaults, defLayout,
     pad, ymd, today, pd, addDays, addMonths, diffDays, DOW, dow, nowHM, stamp, uid, esc, md,
-    CATS, RANKS, EVT, AWAY, BRANCH, WIDGETS, service, rankAt, rankOf, disOf, pl, byId, names, active, awayMap, awayOn, returnees, discharging, birthdays,
-    strength, fill, svStatus, svTargets, svResult, svActive, dayItems, ttToday, view, modal, toast, pickPerson, vars, tpl, runScript, seedSample };
+    CATS, RANKS, EVT, AWAY, BRANCH, WIDGETS, service, rankAt, rankCalc, zeroMiss, calcState, rankOf, disOf, pl, byId, names, active, awayMap, awayOn, returnees, discharging, birthdays,
+    strength, fill, svStatus, svTargets, svResult, svActive, dayItems, ttToday, view, modal, toast, pickPerson, vars, tpl, applyTheme, runScript, seedSample };
 })();
 
 </script>
@@ -400,8 +513,9 @@ const CC = (function () {
 'use strict';
 const { esc, pl, today } = CC; const $ = s => document.querySelector(s);
 let db = CC.load(), tab = location.hash.slice(1) || 'dash';
-let cal = new Date(), dutyDate = today(), gen = null, calcSt = { pid: '', enlist: '', months: 18, delay: [0, 0, 0] };
-const TABS = [['dash', '대시보드'], ['people', '인원 · 편제'], ['events', '일정 (달력)'], ['duty', '금일 근무'], ['roster', '근무표 메이커'], ['survey', '인원 종합'], ['notice', '공지사항'], ['remark', 'REMARK'], ['handover', '인수인계서'], ['places', '위치판'], ['layout', '관제 화면 배치'], ['timetable', '일과 시간표'], ['tools', '편의 기능'], ['setup', '설정 · 백업']];
+let cal = new Date(), dutyDate = today(), calcSt = CC.calcState();
+const mk = { ym: today().slice(0, 7), type: 'd_sol', res: null };
+const TABS = [['dash', '대시보드'], ['people', '인원 · 편제'], ['events', '일정 (달력)'], ['duty', '금일 근무'], ['roster', '당직 메이커'], ['survey', '인원 종합'], ['notice', '공지사항'], ['remark', 'REMARK'], ['handover', '인수인계서'], ['places', '위치판'], ['layout', '관제 화면 배치'], ['timetable', '일과 시간표'], ['tools', '편의 기능'], ['setup', '설정 · 백업']];
 
 /* ---------- 폼 ---------- */
 function fieldHTML(f, v) {
@@ -457,33 +571,32 @@ const T = {
   events() {
     const y = cal.getFullYear(), m = cal.getMonth(), a = CC.ymd(new Date(y, m, 1)), b = CC.ymd(new Date(y, m + 1, 0));
     const ev = db.events.filter(e => e.end >= a && e.start <= b).sort((p, q) => p.start < q.start ? -1 : 1);
-    return `<div class="row"><h2>일정 (달력)</h2><button class="sm" data-act="cal" data-v="-1">◀</button><b>${y}년 ${m + 1}월</b><button class="sm" data-act="cal" data-v="1">▶</button><button class="sm" data-act="cal" data-v="0">오늘</button><span class="sp"></span><button class="pri" data-act="event-add">+ 일정 추가</button></div>`
+    return `<div class="row"><h2>일정 (달력)</h2><button class="sm" data-act="cal" data-v="-1">◀</button><b>${y}년 ${m + 1}월</b><button class="sm" data-act="cal" data-v="1">▶</button><button class="sm" data-act="cal" data-v="0">오늘</button><span class="sp"></span>${CC.view.calLegend()}<button class="pri" data-act="event-add">+ 일정 추가</button></div>`
       + `<p class="hint">휴가 · 외출 · 외박 · 파견 · 입원은 인원 현황과 위치판에 자동 반영되고, 휴가 · 외박 종료일에는 복귀자로 표시됩니다. 전역일과 생일은 인원 정보에서 자동으로 달력에 나타납니다. 날짜 칸을 누르면 그 날짜로 일정이 추가됩니다.</p>`
-      + `<div class="card calwrap" id="acal">${CC.view.calendar(db, y, m, 4)}</div>`
+      + `<div class="card calwrap" id="acal">${CC.view.calendar(db, y, m, 5)}</div>`
       + `<div class="card"><table><tr><th>종류</th><th>기간</th><th>시간</th><th class="l">제목 / 인원</th><th class="l">비고</th><th></th></tr>${ev.map(e => `<tr><td><span class="chip" style="background:${CC.EVT[e.type]}">${esc(e.type)}</span></td><td>${CC.md(e.start)}${e.end !== e.start ? ' ~ ' + CC.md(e.end) : ''}</td><td>${esc(e.time || '')}</td><td class="l"><b>${esc(e.title || '')}</b> ${esc(CC.names(db, e.pids))}</td><td class="l">${esc(e.note || '')}</td>${btns('event', e.id)}</tr>`).join('') || '<tr><td colspan="6" class="dim">이 달에 등록된 일정이 없습니다.</td></tr>'}</table></div>`;
   },
   duty() {
     const dd = db.duties[dutyDate] || {}, lg = db.dutyLog[dutyDate] || [];
     return `<div class="row"><h2>근무자 편성</h2><button class="sm" data-act="dd" data-v="-1">◀</button><input type="date" id="ddate" value="${dutyDate}"><button class="sm" data-act="dd" data-v="1">▶</button><button class="sm" data-act="dd" data-v="0">오늘</button><span class="dim">(${CC.DOW[CC.dow(dutyDate)]})</span><span class="sp"></span><button data-act="duty-swap">근무 변경 (예외 상황)</button><button data-act="dtype-add">+ 근무 종류</button></div>`
-      + `<p class="hint">여기서 고친 내용은 관제 화면 "금일 근무자"에 바로 반영됩니다. 여러 날을 한 번에 짜려면 <a href="#roster" data-act="go" data-v="roster">근무표 메이커</a>를 쓰세요.</p><div class="card"><table><tr><th>근무</th><th>시간 / 구분</th><th class="l">근무자</th><th></th></tr>`
+      + `<p class="hint">여기서 고친 내용은 관제 화면 "금일 근무자"에 바로 반영됩니다. 여러 날을 한 번에 짜려면 <a href="#roster" data-act="go" data-v="roster">당직 메이커</a>를 쓰세요.</p><div class="card"><table><tr><th>근무</th><th>시간 / 구분</th><th class="l">근무자</th><th></th></tr>`
       + db.dutyTypes.map(t => t.shifts.map((s, i) => `<tr>${i ? '' : `<th rowspan="${t.shifts.length}">${esc(t.name)}<div class="dim" style="font-weight:400;font-size:11px">${t.per}명 · ${esc(t.pool.join('/'))}</div><button class="sm" data-act="dtype-edit" data-id="${t.id}">설정</button></th>`}<td class="dim">${esc(s)}</td><td class="l b">${esc(CC.names(db, (dd[t.id] || [])[i])) || '<span class="dim" style="font-weight:400">미편성</span>'}</td><td class="acts"><button class="sm" data-act="duty-set" data-id="${t.id}" data-i="${i}">편성</button></td></tr>`).join('')).join('')
       + `</table></div><div class="cols"><div class="card"><b>예외 · 특이사항 메모</b> <span class="dim">(관제 화면에 함께 표시)</span><textarea id="dnote" placeholder="예) 김OO 상병 의무대 진료로 3번초 → 5번초 교대 / 혹한으로 울타리 순찰 2인 1조 30분 단축">${esc(db.dutyNotes[dutyDate] || '')}</textarea><button class="pri" data-act="dnote-save">메모 저장</button></div>`
       + `<div class="card"><b>근무 변경 기록</b>${lg.map((l, i) => `<div>· ${esc(l.duty)} ${esc(l.shift)}: ${esc(l.from)} → <b>${esc(l.to)}</b> <span class="dim">(${esc(l.reason)}, ${esc(l.at)})</span> <button class="sm bad" data-act="dlog-del" data-i="${i}">기록 삭제</button></div>`).join('') || '<div class="dim">없음</div>'}</div></div>`;
   },
   roster() {
-    const g = gen;
-    let h = `<h2>근무표 메이커</h2><p class="hint">기간과 근무 종류를 고르면 근무 횟수가 고르게 돌아가도록 자동 편성합니다. 휴가 · 외출 · 외박자는 그 날짜에서 빠지고, 같은 날 두 근무가 겹치지 않게 합니다. 결과를 확인한 뒤 "근무표에 적용"을 눌러야 저장됩니다.</p>`
-      + `<div class="card"><div class="row"><label>시작 <input type="date" id="rs" value="${g ? g.s : today()}"></label><label>종료 <input type="date" id="re" value="${g ? g.e : CC.addDays(today(), 6)}"></label><label><input type="checkbox" id="rskip" ${!g || g.skip ? 'checked' : ''}> 전날 같은 근무자 제외</label><label><input type="checkbox" id="rrest" ${g && g.rest ? 'checked' : ''}> 복귀 당일 야간근무 제외</label></div>`
-      + `<div class="row" style="margin-top:8px"><b>근무 종류</b>${db.dutyTypes.map(t => `<label><input type="checkbox" class="rt" value="${t.id}" ${!g || g.types.includes(t.id) ? 'checked' : ''}> ${esc(t.name)}</label>`).join('')}</div>`
-      + `<div class="row" style="margin-top:8px"><b>열외 인원</b><span class="dim" id="rexn">${g && g.ex.length ? esc(CC.names(db, g.ex)) : '없음'}</span><button class="sm" data-act="roster-ex">선택</button><span class="sp"></span><button class="pri" data-act="roster-gen">자동 편성</button></div></div>`;
-    if (!g || !g.plan) return h;
-    h += `<div class="row" style="margin-bottom:8px"><b>${g.s} ~ ${g.e} 편성 결과</b><span class="sp"></span><button data-act="roster-gen">다시 섞어서 편성</button><button data-act="roster-print">인쇄</button><button data-act="roster-csv">엑셀(CSV) 저장</button><button class="pri" data-act="roster-apply">근무표에 적용</button></div>`;
-    if (g.warn.length) h += `<div class="card" style="border-color:var(--bad)"><b class="badc">인원 부족으로 비어 있는 근무 ${g.warn.length}건</b><div class="dim">${esc(g.warn.slice(0, 8).join(' / '))}${g.warn.length > 8 ? ' …' : ''}</div></div>`;
-    h += `<div id="rout">${rosterTables(g)}</div>`;
-    const cnt = {}; Object.values(g.plan).forEach(day => Object.values(day).forEach(sh => sh.forEach(ids => ids.forEach(i => cnt[i] = (cnt[i] || 0) + 1))));
-    const rows = Object.entries(cnt).sort((a, b) => b[1] - a[1]);
-    h += `<div class="card"><b>개인별 근무 횟수</b> <span class="dim">(최대 ${rows.length ? rows[0][1] : 0} · 최소 ${rows.length ? rows[rows.length - 1][1] : 0})</span><div style="margin-top:6px">${rows.map(([i, n]) => `<span class="tag">${esc(pl(CC.byId(db, i)))} <b>${n}</b></span>`).join('')}</div></div>`;
-    return h;
+    const m = db.maker, t = mkType(), [Y, M] = mk.ym.split('-').map(Number), N = new Date(Y, M, 0).getDate(), ppl = mkPeople(), K = t.shifts.length * t.per;
+    const tr = db.events.filter(e => e.type === '훈련' && e.end >= mk.ym + '-01' && e.start <= mk.ym + '-31');
+    let h = `<div class="row"><h2>당직 메이커</h2><span class="dim">월 단위 자동 편성 — 평당 · 금당 · 토당 · 일당 균형, 기여도 혜택, 주말 당직 후 휴무 규칙</span></div>`
+      + `<div class="card"><div class="row"><label>편성 월 <input type="month" data-mk="ym" value="${mk.ym}"></label><label>근무 종류 <select data-mk="type">${db.dutyTypes.map(x => `<option value="${x.id}" ${x.id === t.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>`
+      + `<label>최소 간격(일) <input type="number" min="1" max="10" style="width:64px" data-mk="gap" value="${+m.gap || 3}"></label><label>공휴일(일자) <input data-mk="hol" style="width:120px" placeholder="예: 3, 9" value="${esc(m.hol[mk.ym] || '')}"></label><span class="dim">${esc(mkPrev(m.hol[mk.ym], Y, M))}</span></div>`
+      + `<div class="row" style="margin-top:8px"><label>혜택 강도(0~50%) <input type="number" min="0" max="50" style="width:64px" data-mk="str" value="${+m.str || 0}"></label><label><input type="checkbox" data-mk="b1" ${m.b1 ? 'checked' : ''}> 빈도 감소</label><label><input type="checkbox" data-mk="b2" ${m.b2 ? 'checked' : ''}> 좋은 당직 우선</label><label><input type="checkbox" data-mk="other" ${m.other ? 'checked' : ''}> 같은 날 다른 근무자 제외</label></div>`
+      + `<p class="hint" style="margin:8px 0 0">${Y}년 ${M}월 · 총 ${N}일 · ${esc(t.name)}은(는) 하루 ${K}명(${t.shifts.length}개 구분 × ${t.per}명), 대상 ${esc(t.pool.join('/'))} ${ppl.length}명. 공휴일은 일당으로 취급합니다. 최소 간격 3 = 당직 후 최소 2일은 쉬게 배치. 금당 · 토당 · 일당을 선 사람은 다음 월요일 당직에서 빠지고, 월요일이 훈련과 겹치면 아래에서 정한 요일로 옮겨집니다. 기여도가 평균보다 높으면 일수가 줄고(빈도 감소) 평당 · 금당을 더 받습니다(좋은 당직 우선).</p></div>`;
+    h += `<div class="card"><div class="row"><b>인원 · 제약사항</b><span class="sp"></span><button class="sm" data-act="mk-contrib">지난달 근무표로 기여도 자동 계산</button></div><p class="hint" style="margin:4px 0 8px">휴가 · 외출 · 외박 · 파견 · 입원 일정은 자동으로 열외 처리됩니다. 투입일수를 비우면 자동 균등 배분, 숫자를 넣으면 그 일수로 고정됩니다. 추가 열외일은 "3, 10-14"처럼 적습니다.</p>`
+      + `<table><tr><th>이름</th><th>투입일수</th><th>기여도 %</th><th>추가 열외일</th><th class="l">자동 열외 (일정)</th></tr>${ppl.map(p => { const o = m.per[t.id + '|' + p.id] || {}, au = mkAutoOff(p, Y, M, N); return `<tr><td class="b">${esc(pl(p))}</td><td><input type="number" min="0" style="width:70px" placeholder="자동" data-mkp="${p.id}" data-f="c" value="${esc(o.c == null ? '' : o.c)}"></td><td><input type="number" min="0" max="100" style="width:70px" placeholder="-" data-mkp="${p.id}" data-f="k" value="${esc(o.k == null ? '' : o.k)}"></td><td><input style="width:130px" placeholder="예: 3, 10-14" data-mkp="${p.id}" data-f="o" value="${esc((o.os || {})[mk.ym] || '')}"></td><td class="l dim" style="font-size:12px">${esc(mkRanges([...au], Y, M))}</td></tr>`; }).join('') || '<tr><td colspan="5" class="dim">편성 대상 인원이 없습니다.</td></tr>'}</table></div>`;
+    h += `<div class="card"><b>훈련 일정</b> <span class="dim">(일정 달력에 "훈련"으로 등록된 것)</span>${tr.map(e => `<div class="row" style="margin-top:6px"><span class="chip" style="background:${CC.EVT.훈련}">훈련</span><b>${esc(e.title || '훈련')}</b><span>${CC.md(e.start)} ~ ${CC.md(e.end)}</span><label>휴무 요일 <select data-mkr="${e.id}">${['자동 (훈련 다음날)', '월', '화', '수', '목', '금'].map((n, j) => `<option value="${j}" ${+(m.rest[e.id] || 0) === j ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>`).join('') || '<div class="dim" style="margin-top:4px">이 달에 등록된 훈련이 없습니다.</div>'}</div>`
+      + `<div class="row" style="margin-bottom:14px"><button class="pri" data-act="mk-go">근무표 짜기</button>${mk.res ? '<button class="pri" data-act="mk-apply">근무표에 적용</button><button data-act="mk-csv">엑셀(CSV) 저장</button><button data-act="mk-print">인쇄</button><button data-act="mk-copy">텍스트 복사</button>' : ''}</div>`;
+    return h + (mk.res ? mkResult(mk.res) : '');
   },
   survey() {
     return `<div class="row"><h2>인원 종합</h2><span class="sp"></span><button class="pri" data-act="survey-add">+ 종합 만들기</button></div><p class="hint">종류 · 기간 · 선택지를 정하면 기간 동안 관제 화면에 뜹니다. 용사들이 관제 화면에서 본인 이름을 눌러 응답하고, 기간이 끝나면 결과가 종합됩니다.</p>`
@@ -523,48 +636,144 @@ const T = {
   },
   tools() {
     const t = today(), sol = CC.active(db).filter(p => p.cat === '용사' && p.enlist), list = sol.map(p => [p, CC.service(p.enlist, p.months, p.delay)]).sort((a, b) => a[1].dis < b[1].dis ? -1 : 1);
-    return `<h2>편의 기능</h2><div class="card"><h3 style="margin-top:0">전역일 계산기 — 상병 전역일까, 병장 전역일까?</h3><div class="row" style="margin-bottom:8px"><select data-calc="pid"><option value="">직접 입력</option>${sol.map(p => `<option value="${p.id}" ${calcSt.pid === p.id ? 'selected' : ''}>${esc(pl(p))}</option>`).join('')}</select><input type="date" data-calc="enlist" value="${calcSt.enlist}"><select data-calc="months">${Object.entries(CC.BRANCH).map(([k, v]) => `<option value="${v}" ${+calcSt.months === v ? 'selected' : ''}>${k}</option>`).join('')}</select><span class="dim">진급 누락(개월)</span>${['일병', '상병', '병장'].map((r, i) => `<label>${r} <input type="number" min="0" max="12" style="width:56px" data-calc="d${i}" value="${calcSt.delay[i]}"></label>`).join('')}</div><div id="calc-out">${CC.view.calc(calcSt, db)}</div></div>`
-      + `<div class="card"><h3 style="margin-top:0">용사 전역 순서 · 진급 예정</h3><table><tr><th>이름</th><th>현재 계급</th><th>입대일</th><th>다음 진급</th><th>전역일</th><th>D-day</th><th style="width:22%">복무율</th></tr>${list.map(([p, s]) => { const nx = [['일병', s.p1], ['상병', s.p2], ['병장', s.p3]].find(x => x[1] > t), tot = CC.diffDays(s.enlist, s.dis) + 1, pc = Math.min(100, (CC.diffDays(s.enlist, t) + 1) / tot * 100); return `<tr><td class="b">${esc(p.name)}</td><td>${CC.rankOf(p)}</td><td>${s.enlist}</td><td>${nx && nx[1] <= s.dis ? `${nx[0]} ${nx[1]}` : '-'}</td><td>${s.dis}</td><td class="b">D-${CC.diffDays(t, s.dis)}</td><td><div class="bar"><i style="width:${pc}%"></i></div></td></tr>`; }).join('') || '<tr><td colspan="7" class="dim">입대일이 등록된 용사가 없습니다.</td></tr>'}</table></div>`
+    return `<h2>편의 기능</h2><div class="card"><h3 style="margin-top:0">상병 전역일까, 병장 전역일까</h3>${CC.view.calcForm(calcSt, db)}${calcSt.pid ? '<div class="row" style="margin-top:6px"><button class="sm pri" data-act="miss-save">이 인원의 진급 누락으로 저장 (계급 · 달력에 반영)</button></div>' : ''}<div class="calc-out" style="margin-top:10px">${CC.view.calcOut(calcSt)}</div></div>`
+      + `<div class="card"><h3 style="margin-top:0">용사 전역 순서 · 진급 예정</h3><table><tr><th>이름</th><th>현재 계급</th><th>입대일</th><th>다음 진급</th><th>전역일</th><th>전역 계급</th><th>D-day</th><th style="width:22%">복무율</th></tr>${list.map(([p, s]) => { const nx = [['일병', s.p1], ['상병', s.p2], ['병장', s.p3]].find(x => x[1] > t && x[1] < '9999'), tot = CC.diffDays(s.enlist, s.dis) + 1, pc = Math.min(100, (CC.diffDays(s.enlist, t) + 1) / tot * 100); return `<tr><td class="b">${esc(p.name)}</td><td>${CC.rankOf(p)}</td><td>${s.enlist}</td><td>${nx && nx[1] <= s.dis ? `${nx[0]} ${nx[1]}` : '-'}</td><td>${s.dis}</td><td>${s.v}</td><td class="b">D-${CC.diffDays(t, s.dis)}</td><td><div class="bar"><i style="width:${pc}%"></i></div></td></tr>`; }).join('') || '<tr><td colspan="8" class="dim">입대일이 등록된 용사가 없습니다.</td></tr>'}</table></div>`
       + `<div class="card"><h3 style="margin-top:0">이번 달 생일자</h3>${CC.active(db).filter(p => p.birth && p.birth.slice(5, 7) === t.slice(5, 7)).sort((a, b) => a.birth.slice(8) - b.birth.slice(8)).map(p => `<span class="tag">${+p.birth.slice(8)}일 ${esc(pl(p))}</span>`).join('') || '<span class="dim">없음</span>'}</div>`;
   },
   setup() {
     return `<h2>설정 · 백업</h2><div class="card"><div class="row"><b>부대명</b><input id="unit" value="${esc(db.unitName)}"><button class="pri" data-act="unit-save">저장</button></div></div>`
+      + `<div class="card"><div class="row"><b>화면 테마</b><button class="${db.theme === 'dark' ? '' : 'pri'}" data-act="theme" data-v="light">라이트 (기본)</button><button class="${db.theme === 'dark' ? 'pri' : ''}" data-act="theme" data-v="dark">다크</button><span class="dim">관리 · 관제 · 에디터에 함께 적용됩니다.</span></div></div>`
       + `<div class="card"><b>인수인계 확인 항목</b> <span class="dim">(한 줄에 하나)</span><textarea id="chk">${esc(db.checklist.join('\n'))}</textarea><button class="pri" data-act="chk-save">저장</button></div>`
       + `<div class="card"><b>백업 · 복원</b><p class="hint">모든 자료는 이 PC의 크롬 안(브라우저 저장소)에만 저장되고 외부로 전송되지 않습니다. 크롬 인터넷 사용 기록(쿠키 및 사이트 데이터)을 지우면 함께 지워지므로, 주기적으로 백업 파일을 받아 두세요.</p><div class="row"><button class="pri" data-act="backup">백업 파일 내려받기</button><button data-act="restore">백업 파일로 복원</button><input type="file" id="rfile" accept=".json" hidden><span class="sp"></span><button data-act="seed">샘플 데이터 넣기</button><button class="bad" data-act="wipe">전체 초기화</button></div></div>`
       + `<div class="card dim">저장 용량: 약 ${(JSON.stringify(db).length / 1024).toFixed(1)} KB 사용 중 (한도 약 5,000 KB) · 수정 횟수 ${db.rev}</div>`;
   }
 };
-function rosterTables(g) {
-  const dates = []; for (let d = g.s; d <= g.e; d = CC.addDays(d, 1)) dates.push(d);
-  return g.types.map(id => {
-    const t = db.dutyTypes.find(x => x.id === id); if (!t) return '';
-    return `<div class="card"><b>${esc(t.name)}</b><table style="margin-top:6px"><tr><th>날짜</th>${t.shifts.map(s => `<th>${esc(s)}</th>`).join('')}</tr>${dates.map(d => `<tr><th class="${[0, 6].includes(CC.dow(d)) ? 'badc' : ''}">${CC.md(d)} (${CC.DOW[CC.dow(d)]})</th>${t.shifts.map((s, i) => `<td>${esc(CC.names(db, (g.plan[d][id] || [])[i])) || '<span class="badc">-</span>'}</td>`).join('')}</tr>`).join('')}</table></div>`;
-  }).join('');
+/* ---------- 당직 메이커 (기존 "당직 근무표 자동 편성"의 편성 규칙을 인원 · 일정 · 근무 종류와 연동) ---------- */
+const MT = ['평당', '금당', '토당', '일당'], WT = { 평당: 1, 금당: 1, 일당: 1.5, 토당: 1.5 };
+const mkType = () => db.dutyTypes.find(x => x.id === mk.type) || db.dutyTypes[0];
+function parseDays(s, max) { const set = new Set(); (s || '').split(/[,\s]+/).filter(Boolean).forEach(t => { const m = t.match(/^(\d+)(?:[-~](\d+))?$/); if (!m) return; const a = +m[1], b = m[2] ? +m[2] : a; for (let d = Math.max(1, a); d <= Math.min(max, b); d++) set.add(d); }); return set; }
+const dayFmt = (d, Y, M) => `${M}/${d}(${CC.DOW[new Date(Y, M - 1, d).getDay()]})`;
+function mkRanges(arr, Y, M) { const s = arr.sort((a, b) => a - b); if (!s.length) return ''; const out = []; let a = s[0], b = a; for (let i = 1; i <= s.length; i++) { if (s[i] === b + 1) { b = s[i]; continue; } out.push(a === b ? dayFmt(a, Y, M) : dayFmt(a, Y, M) + '~' + dayFmt(b, Y, M)); a = s[i]; b = a; } return out.join(', '); }
+const mkPrev = (text, Y, M) => { const r = mkRanges([...parseDays(text, new Date(Y, M, 0).getDate())], Y, M); return r ? '→ ' + r : ''; };
+function mkPeople() { const t = mkType(), first = mk.ym + '-01'; return db.people.filter(p => { const x = CC.disOf(p); return t.pool.includes(p.cat) && (!x || x >= first); }); }
+function mkAutoOff(p, Y, M, N) { // 출타 일정 · 전역 이후는 자동 열외
+  const set = new Set(), dis = CC.disOf(p);
+  for (let d = 1; d <= N; d++) { const ds = mk.ym + '-' + CC.pad(d); if ((dis && ds > dis) || db.events.some(e => CC.AWAY.includes(e.type) && e.start <= ds && ds <= e.end && (e.pids || []).includes(p.id))) set.add(d); }
+  return set;
 }
-
-/* ---------- 근무표 자동 편성 ---------- */
-function makeRoster(s, e, types, ex, skip, rest) {
-  const plan = {}, warn = [], cnt = {}, wk = {}, last = {}, rnd = {}; db.people.forEach(p => rnd[p.id] = Math.random());
-  const exS = new Set(ex);
-  for (let d = s; d <= e; d = CC.addDays(d, 1)) {
-    const away = CC.awayMap(db, d), back = new Set(CC.returnees(db, d).map(p => p.id)), act = CC.active(db, d), used = new Set(), prev = plan[CC.addDays(d, -1)] || db.duties[CC.addDays(d, -1)] || {}, we = [0, 6].includes(CC.dow(d));
-    plan[d] = {};
-    types.forEach(id => {
-      const t = db.dutyTypes.find(x => x.id === id); if (!t) return;
-      const y = new Set([].concat(...(prev[id] || []))), night = /야간|불침번|번초|당직/.test(t.name + t.shifts.join());
-      plan[d][id] = t.shifts.map(sh => {
-        const base = act.filter(p => t.pool.includes(p.cat) && !exS.has(p.id) && !away[p.id] && !used.has(p.id));
-        let c = base.filter(p => (!skip || !y.has(p.id)) && (!rest || !night || !back.has(p.id)));
-        if (c.length < t.per) c = base; // 인원이 모자라면 조건 완화
-        c.sort((a, b) => (we ? (wk[a.id] || 0) - (wk[b.id] || 0) : 0) || (cnt[a.id] || 0) - (cnt[b.id] || 0) || ((last[a.id] || '') < (last[b.id] || '') ? -1 : (last[a.id] || '') > (last[b.id] || '') ? 1 : 0) || rnd[a.id] - rnd[b.id]);
-        const pick = c.slice(0, t.per).map(p => p.id);
-        pick.forEach(i => { used.add(i); cnt[i] = (cnt[i] || 0) + 1; if (we) wk[i] = (wk[i] || 0) + 1; last[i] = d; });
-        if (pick.length < t.per) warn.push(`${CC.md(d)} ${t.name} ${sh}`);
-        return pick;
-      });
-    });
+function restFn() {
+  const TR = db.events.filter(e => e.type === '훈련').map(e => ({ s: CC.pd(e.start), e: CC.pd(e.end), r: +(db.maker.rest[e.id] || 0) }));
+  return md => { const t = TR.find(t => md >= t.s && md <= t.e); if (!t) return md;
+    if (t.r === 0) { const r = new Date(t.e.getFullYear(), t.e.getMonth(), t.e.getDate() + 1), w = r.getDay(); return (w === 0 || w === 6) ? md : r; }
+    return new Date(md.getFullYear(), md.getMonth(), md.getDate() + t.r - 1); };
+}
+const dtype = (w, hol) => hol ? '일당' : ['일당', '평당', '평당', '평당', '평당', '금당', '토당'][w];
+function mkBuild() {
+  const m = db.maker, t = mkType(), K = t.shifts.length * t.per, [Y, M] = mk.ym.split('-').map(Number);
+  const N = new Date(Y, M, 0).getDate(), gap = Math.max(1, +m.gap || 1), hol = parseDays(m.hol[mk.ym], N), rf = restFn();
+  const prevYm = CC.ymd(new Date(Y, M - 2, 1)).slice(0, 7), pN = new Date(Y, M - 1, 0).getDate(), pHol = parseDays(m.hol[prevYm], pN);
+  const P = mkPeople().map(p => {
+    const o = m.per[t.id + '|' + p.id] || {}, off = parseDays((o.os || {})[mk.ym], N); mkAutoOff(p, Y, M, N).forEach(d => off.add(d));
+    if (m.other) for (let d = 1; d <= N; d++) { const dd = db.duties[mk.ym + '-' + CC.pad(d)] || {}; if (Object.keys(dd).some(k => k !== t.id && [].concat(...(dd[k] || [])).includes(p.id))) off.add(d); }
+    const co = new Set(); // 전월 말 주말 당직 → 이번 달 휴무일
+    for (let d = 1; d <= pN; d++) { const dt = new Date(Y, M - 2, d), w = dt.getDay(), ty = dtype(w, pHol.has(d)); if (ty === '평당' || w === 1) continue;
+      if (![].concat(...(((db.duties[prevYm + '-' + CC.pad(d)] || {})[t.id]) || [])).includes(p.id)) continue;
+      const r = rf(new Date(Y, M - 2, d + ((8 - w) % 7 || 7))); if (r.getFullYear() === Y && r.getMonth() === M - 1) co.add(r.getDate()); }
+    return { id: p.id, name: pl(p), fixed: (o.c === '' || o.c == null) ? null : Math.max(0, +o.c), off, co, k: (o.k === '' || o.k == null) ? null : Math.min(100, Math.max(0, +o.k)) };
+  });
+  if (!P.length) return { err: '편성 대상 인원이 없습니다. 근무 종류의 편성 대상을 확인하세요.' };
+  const S = Math.max(0, Math.min(50, +m.str || 0)) / 100, useF = !!m.b1, useG = !!m.b2, warns = [];
+  const ks = P.filter(p => p.k !== null).map(p => p.k), avg = ks.length ? ks.reduce((a, b) => a + b, 0) / ks.length : 0;
+  P.forEach(p => p.b = (p.k === null || !ks.length) ? 0 : Math.max(-1, Math.min(1, (p.k - avg) / 50)));
+  const days = []; for (let d = 1; d <= N; d++) { const w = new Date(Y, M - 1, d).getDay(); days.push({ d, w, type: dtype(w, hol.has(d)), hol: hol.has(d) }); }
+  const rmon = {}, trd = new Set();
+  db.events.filter(e => e.type === '훈련').forEach(e => { for (let s = e.start; s <= e.end; s = CC.addDays(s, 1)) if (s.slice(0, 7) === mk.ym) trd.add(+s.slice(8)); });
+  days.forEach(x => { if (x.type !== '평당' && x.w !== 1) { const rd = rf(new Date(Y, M - 1, x.d + ((8 - x.w) % 7 || 7))); if (rd.getFullYear() === Y && rd.getMonth() === M - 1) rmon[x.d] = rd.getDate(); } });
+  const typeTot = {}; MT.forEach(ty => typeTot[ty] = days.filter(x => x.type === ty).length * K);
+  const total = N * K, fixedSum = P.reduce((s, p) => s + (p.fixed || 0), 0), autos = P.filter(p => p.fixed === null), rem = total - fixedSum;
+  if (rem < 0) warns.push(`고정 투입일수 합계(${fixedSum})가 이번 달 근무 자리(${total})보다 많습니다.`);
+  if (!autos.length && rem > 0) warns.push(`모든 인원이 고정이라 ${rem}자리가 비게 됩니다.`);
+  if (P.length < K) warns.push(`하루 ${K}명이 필요한데 대상 인원이 ${P.length}명뿐입니다.`);
+  const TRIES = Math.max(60, Math.min(400, Math.round(400 / K))); let best = null; const costs = [], GOOD = { 평당: 1, 금당: 1, 토당: -1, 일당: -1 };
+  for (let tr = 0; tr < TRIES; tr++) {
+    const quota = P.map(p => p.fixed === null ? 0 : p.fixed);
+    if (autos.length && rem > 0) { const idx = P.map((p, i) => i).filter(i => P[i].fixed === null), w = idx.map(i => useF ? Math.max(.2, 1 - S * P[i].b) : 1), sw = w.reduce((a, b) => a + b, 0), raw = w.map(x => rem * x / sw); idx.forEach((i, j) => quota[i] = Math.floor(raw[j])); let left = rem - idx.reduce((s, i) => s + quota[i], 0); const ord = idx.map((i, j) => ({ i, f: raw[j] - Math.floor(raw[j]) + Math.random() * .4 })).sort((a, b) => b.f - a.f); for (let k = 0; left > 0; k = (k + 1) % ord.length, left--) quota[ord[k].i]++; }
+    const X = P.map((p, i) => MT.map(ty => Math.max(.001, quota[i] * (useG ? Math.max(.05, 1 + 3 * S * p.b * GOOD[ty]) : 1))));
+    for (let it = 0; it < 10; it++) { MT.forEach((ty, c) => { const s = X.reduce((a, r) => a + r[c], 0) || 1; X.forEach(r => r[c] *= typeTot[ty] / s); }); X.forEach((r, i) => { const s = r.reduce((a, b) => a + b, 0) || 1; r.forEach((_, c) => r[c] *= quota[i] / s); }); }
+    const exp = P.map((p, i) => { const o = {}; MT.forEach((ty, c) => o[ty] = X[i][c]); return o; });
+    const cnt = P.map(() => ({ tot: 0, 평당: 0, 금당: 0, 토당: 0, 일당: 0, days: [] })), asg = {}, lg = []; let oi = 0, cost = 0, fail = 0;
+    const order = days.map(x => ({ x, k: P.filter(p => !p.off.has(x.d)).length + Math.random() * .9 })).sort((a, b) => a.k - b.k).map(o => o.x);
+    for (const day of order) {
+      const picked = []; let firstCl = null;
+      for (let sl = 0; sl < K; sl++) {
+        let bi = -1, bc = 1e9; const cl = [];
+        P.forEach((p, i) => {
+          if (p.off.has(day.d) || picked.includes(i)) return;
+          let c = Math.random() * .6; const k = cnt[i]; let qp = 0, gp = 0, rp = 0;
+          if (k.tot >= quota[i]) { qp = 500 + (k.tot - quota[i]) * 50; c += qp; }
+          if (k.days.some(x => Math.abs(x - day.d) < gap)) { gp = 200; c += 200; }
+          if (k.days.some(x => rmon[x] === day.d) || p.co.has(day.d) || (rmon[day.d] !== undefined && k.days.includes(rmon[day.d]))) { rp = 5000; c += rp; }
+          const e = exp[i][day.type], tp = ((k[day.type] + 1 - e) ** 2 - (k[day.type] - e) ** 2) * 3; c += tp; cl.push({ i, c, qp, gp, tp, rp, e, have: k[day.type] });
+          if (c < bc) { bc = c; bi = i; }
+        });
+        if (!sl) firstCl = cl;
+        if (bi < 0) { fail += K - sl; break; }
+        picked.push(bi); cost += bc; const k = cnt[bi]; k.tot++; k[day.type]++; k.days.push(day.d);
+      }
+      asg[day.d] = picked; lg.push({ d: day.d, o: oi++, cl: firstCl || [], pick: picked });
+    }
+    P.forEach((p, i) => { MT.forEach(ty => cost += (cnt[i][ty] - exp[i][ty]) ** 2 * 10); cost += (cnt[i].tot - quota[i]) ** 2 * 100; });
+    cost += fail * 10000; costs.push(cost);
+    if (!best || cost < best.cost) best = { cost, asg, cnt, quota, fail, lg, exp };
   }
-  return { plan, warn };
+  const ai = P.map((p, i) => i).filter(i => P[i].fixed === null), wv = ai.map(i => useF ? Math.max(.2, 1 - S * P[i].b) : 1), sw0 = wv.reduce((a, b) => a + b, 0) || 1, raw = {};
+  ai.forEach((i, j) => raw[i] = rem > 0 ? rem * wv[j] / sw0 : 0);
+  best.costs = costs; best.info = { N, K, hol: [...hol], typeTot, rem, total, avg, S, useF, useG, rmon, trd: [...trd], gap, ks, raw };
+  if (best.fail) warns.push(`${best.fail}자리는 배정 가능한 인원이 없어 비었습니다. 열외일이 너무 몰려 있는지 확인하세요.`);
+  P.forEach((p, i) => {
+    const k = best.cnt[i], ds = k.days.slice().sort((a, b) => a - b);
+    if (p.fixed !== null && k.tot !== p.fixed) warns.push(`${p.name}: 지정 ${p.fixed}일이지만 ${k.tot}일 배정됨`);
+    ds.forEach(d => { const x = rmon[d]; if (x !== undefined && ds.includes(x)) warns.push(`${p.name}: ${M}/${d} ${days[d - 1].type} 후 휴무일 ${M}/${x}(${CC.DOW[days[x - 1].w]}) 휴무 규칙 위반`); if (p.co.has(d)) warns.push(`${p.name}: 전월 말 당직 후 휴무일 ${M}/${d} 휴무 규칙 위반`); });
+    for (let j = 1; j < ds.length; j++) if (ds[j] - ds[j - 1] < gap) warns.push(`${p.name}: ${ds[j - 1]}일 · ${ds[j]}일 간격이 ${ds[j] - ds[j - 1]}일로 최소 간격 미달`);
+  });
+  return { Y, M, ym: mk.ym, tid: t.id, tname: t.name, shifts: t.shifts.slice(), per: t.per, days, P, best, warns };
+}
+const mkNames = (r, d) => (r.best.asg[d] || []).map(i => r.P[i].name);
+function mkRest(r) { const rs = {}, I = r.best.info; Object.keys(I.rmon).forEach(d => (r.best.asg[d] || []).forEach(i => { const x = I.rmon[d]; (rs[x] = rs[x] || []).push(r.P[i].name); })); return rs; }
+function mkListTable(r) {
+  return `<table><tr><th>날짜</th><th>요일</th><th>구분</th>${r.shifts.map(s => `<th>${esc(s)}</th>`).join('')}</tr>${r.days.map(x => { const a = r.best.asg[x.d] || []; return `<tr><td>${r.M}/${x.d}</td><td>${CC.DOW[x.w]}${x.hol ? ' (공휴)' : ''}</td><td><span class="tt t${x.type}">${x.type}</span></td>${r.shifts.map((s, si) => `<td>${esc(a.slice(si * r.per, si * r.per + r.per).map(i => r.P[i].name).join(', ')) || '<span class="badc">미배정</span>'}</td>`).join('')}</tr>`; }).join('')}</table>`;
+}
+function mkResult(r) {
+  const { Y, M, days, P, best, warns } = r, I = best.info, f1 = x => Math.round(x * 10) / 10, f2 = x => Math.round(x * 100) / 100, rs = mkRest(r), trs = new Set(I.trd);
+  let h = `<div class="card" style="${warns.length ? 'border-color:var(--bad)' : ''}"><b>${Y}년 ${M}월 ${esc(r.tname)} 편성 결과</b>${warns.length ? warns.slice(0, 30).map(w => `<div class="badc" style="font-size:13px">⚠ ${esc(w)}</div>`).join('') + (warns.length > 30 ? `<div class="dim">… 외 ${warns.length - 30}건 (최소 간격을 줄이거나 인원을 늘려 보세요)</div>` : '') : '<div class="dim">제약 위반 없이 편성되었습니다.</div>'}</div>`;
+  h += `<div class="card"><b>인원별 집계</b><table style="margin-top:6px"><tr><th>이름</th><th>기여도</th><th>합계</th>${MT.map(t => `<th>${t}</th>`).join('')}<th>목표</th></tr>${P.map((p, i) => { const k = best.cnt[i]; return `<tr><td class="b">${esc(p.name)}</td><td>${p.k === null ? '-' : p.k + '%'}</td><td class="b">${k.tot}</td>${MT.map(t => `<td>${k[t]}</td>`).join('')}<td>${best.quota[i]}</td></tr>`; }).join('')}</table></div>`;
+  let c = CC.DOW.map((w, i) => `<div class="ch${i === 0 ? ' su' : i === 6 ? ' sa' : ''}">${w}</div>`).join('');
+  for (let i = 0; i < new Date(Y, M - 1, 1).getDay(); i++) c += '<div class="cc e"></div>';
+  days.forEach(x => { const nm = mkNames(r, x.d); c += `<div class="cc ${x.type}"><span class="dn${x.w === 0 || x.hol ? ' su' : x.w === 6 ? ' sa' : ''}">${x.d}${x.hol ? ' 공휴' : ''}</span><span class="nm">${nm.length ? esc(nm.join(', ')) : '미배정'}</span>${trs.has(x.d) ? '<span class="rs">훈련</span>' : ''}${rs[x.d] ? `<span class="rs">휴 ${esc(rs[x.d].join(', '))}</span>` : ''}</div>`; });
+  h += `<div class="card"><b>달력</b><div class="cg" style="margin-top:6px">${c}</div><div class="row" style="margin-top:8px">${MT.map(t => `<span class="tt t${t}">${t}</span>`).join('')}<span class="dim" style="font-size:12px">"휴" = 주말 당직 후 휴무자</span></div></div>`;
+  h += `<div class="card"><b>근무표</b><div style="margin-top:6px">${mkListTable(r)}</div></div>`;
+  let w = '<div class="card why"><b>판단 기록</b>';
+  w += `<details open><summary>1. 전제와 설정</summary><ul><li>${M}월 총 ${I.N}일 × 하루 ${I.K}명 = ${I.total}자리 (${MT.map(t => t + ' ' + I.typeTot[t]).join(', ')})${I.hol.length ? ' · 공휴일 ' + I.hol.join(', ') + '일은 일당 처리' : ''}</li><li>좋은 당직: 평당 · 금당 / 나쁜 당직: 토당 · 일당</li>${I.trd.length ? '<li>훈련일: ' + I.trd.map(d => M + '/' + d).join(', ') + '</li>' : ''}<li>최소 간격 ${I.gap}일: 같은 사람이 ${I.gap}일 이내에 다시 서면 감점(+200)</li><li>휴무 규칙: 금당 · 토당 · 일당을 선 사람은 다음 월요일(훈련이 겹치면 지정한 요일) 당직 제외(위반 시 +5000). 적용: ${Object.keys(I.rmon).map(d => M + '/' + d + '→' + M + '/' + I.rmon[d]).join(', ') || '없음'}${P.some(p => p.co.size) ? ' · 전월 말 당직 휴무: ' + P.filter(p => p.co.size).map(p => esc(p.name) + ' ' + [...p.co].map(d => M + '/' + d).join(',')).join(' · ') : ''}</li><li>혜택: 강도 ${Math.round(I.S * 100)}%, 빈도 감소 ${I.useF ? '켬' : '끔'}, 좋은 당직 우선 ${I.useG ? '켬' : '끔'}${I.ks.length ? ', 입력된 기여도 평균 ' + f1(I.avg) + '%' : ', 기여도 입력 없음(혜택 미적용)'}</li><li>지정 일수 인원의 합 ${I.total - I.rem}자리, 남은 ${I.rem}자리는 자동 인원이 나눠 맡음</li><li>휴가 · 외출 · 외박 등 일정과 전역 이후 날짜는 자동 열외</li></ul></details>`;
+  w += `<details><summary>2. 인원별 목표 일수 산정</summary><div class="dim">자동 인원 목표 = 남은 자리 × 가중치 비율. 가중치 = 1 − 혜택강도 × 편차 (편차 = (기여도−평균)÷50, −1~1).</div><table><tr><th>이름</th><th>기여도</th><th>편차</th><th class="l">방식</th><th>목표</th></tr>${P.map((p, i) => { const auto = p.fixed === null, wt = auto && I.useF ? Math.max(.2, 1 - I.S * p.b) : 1; return `<tr><td>${esc(p.name)}</td><td>${p.k === null ? '-' : p.k + '%'}</td><td>${p.k === null ? '0' : (p.b >= 0 ? '+' : '') + f2(p.b)}</td><td class="l">${auto ? `자동 · 가중치 ${f2(wt)} · 배분 ${f1(I.raw[i] || 0)}일` : `지정 ${p.fixed}일`}</td><td class="b">${best.quota[i]}일</td></tr>`; }).join('')}</table></details>`;
+  w += `<details><summary>3. 유형별 균형 (실제 / 기대)</summary><div class="dim">실제와 기대의 차이가 1 이상이면 빨간색입니다.</div><table><tr><th>이름</th>${MT.map(t => `<th>${t}</th>`).join('')}</tr>${P.map((p, i) => `<tr><td>${esc(p.name)}</td>${MT.map(t => { const a = best.cnt[i][t], e = best.exp[i][t]; return `<td class="${Math.abs(a - e) >= 1 ? 'badc' : ''}">${a} / ${f1(e)}</td>`; }).join('')}</tr>`).join('')}</table></details>`;
+  w += '<details><summary>4. 날짜별 배정 근거</summary><div class="dim">열외가 많은 날부터 먼저 배정합니다. 날짜를 누르면 그날 첫 자리를 뽑을 때의 후보별 점수가 나옵니다.</div>';
+  best.lg.slice().sort((a, b) => a.d - b.d).forEach(e => {
+    const x = days[e.d - 1], offs = P.filter(p => p.off.has(e.d)).map(p => p.name), cl = e.cl.slice().sort((a, b) => a.c - b.c).slice(0, 12);
+    w += `<details><summary>${M}/${e.d}(${CC.DOW[x.w]}) ${x.type} → ${e.pick.length ? esc(e.pick.map(i => P[i].name).join(', ')) : '<span class="badc">배정 불가</span>'}</summary><div class="dim">처리 ${e.o + 1}번째 · 후보 ${e.cl.length}명${offs.length ? ' · 열외 ' + esc(offs.join(', ')) : ''}</div>`
+      + (cl.length ? `<table><tr><th>후보</th><th>점수</th><th class="l">감점 내역</th></tr>${cl.map(q => { const t = []; if (q.qp) t.push(`목표일수 초과 +${Math.round(q.qp)}`); if (q.gp) t.push('간격 위반 +200'); if (q.rp) t.push('휴무 규칙 위반 +' + q.rp); t.push(`${x.type} 균형 ${q.tp >= 0 ? '+' : ''}${f1(q.tp)} (기대 ${f1(q.e)}, 현재 ${q.have}회)`); return `<tr><td>${e.pick.includes(q.i) ? '✓ ' : ''}${esc(P[q.i].name)}</td><td>${f1(q.c)}</td><td class="l">${t.join(' · ')}</td></tr>`; }).join('')}</table>` : '<div class="badc">이 날 가능한 인원이 없습니다.</div>') + '</details>';
+  });
+  const cs = best.costs.slice().sort((a, b) => a - b);
+  w += `</details><details><summary>5. 탐색 요약</summary><ul><li>무작위 순서 · 동점 처리로 ${cs.length}번 시도해 총점이 가장 낮은 안을 선택했습니다.</li><li>선택된 안 ${f1(best.cost)} / 최소 ${f1(cs[0])} · 중앙 ${f1(cs[cs.length >> 1])} · 최대 ${f1(cs[cs.length - 1])}</li><li>총점 = 날짜별 감점 + 유형 균형 편차²×10 + 목표일수 편차²×100 + 미배정×10000</li><li>다시 "근무표 짜기"를 누르면 같은 조건에서도 다른 결과가 나올 수 있습니다.</li></ul></details></div>`;
+  return h + w;
+}
+function mkChange(t) {
+  const d = t.dataset;
+  if (d.mk === 'ym') { if (t.value) { mk.ym = t.value; mk.res = null; render(); } return true; }
+  if (d.mk === 'type') { mk.type = t.value; mk.res = null; render(); return true; }
+  if (d.mk) { const v = t.type === 'checkbox' ? t.checked : t.value; CC.update(x => { if (d.mk === 'hol') x.maker.hol[mk.ym] = v; else x.maker[d.mk] = v; }); return true; }
+  if (d.mkp) { const key = mkType().id + '|' + d.mkp; CC.update(x => { const o = x.maker.per[key] = x.maker.per[key] || {}; if (d.f === 'o') (o.os = o.os || {})[mk.ym] = t.value; else o[d.f] = t.value; }); return true; }
+  if (d.mkr) { CC.update(x => x.maker.rest[d.mkr] = t.value); return true; }
+  return false;
 }
 
 /* ---------- 동작 ---------- */
@@ -616,22 +825,29 @@ const A = {
   },
   'dnote-save'() { const v = $('#dnote').value.trim(); CC.update(d => { if (v) d.dutyNotes[dutyDate] = v; else delete d.dutyNotes[dutyDate]; }); CC.toast('저장했습니다'); },
   'dlog-del'(e) { CC.update(d => d.dutyLog[dutyDate].splice(+e.dataset.i, 1)); },
-  'roster-ex'() { form('근무 열외 인원', [{ k: 'ex', label: '이번 편성에서 뺄 인원 (환자 · 보직 열외 등)', type: 'people' }], { ex: gen ? gen.ex : [] }, o => { readRoster(); gen.ex = o.ex; render(); }, '확인'); },
-  'roster-gen'() {
-    readRoster(); if (!gen.types.length) return CC.toast('근무 종류를 고르세요'); if (gen.e < gen.s) return CC.toast('종료일이 시작일보다 빠릅니다');
-    if (CC.diffDays(gen.s, gen.e) > 92) return CC.toast('한 번에 최대 3개월까지 편성할 수 있습니다');
-    Object.assign(gen, makeRoster(gen.s, gen.e, gen.types, gen.ex, gen.skip, gen.rest)); render();
+  'mk-go'() { const r = mkBuild(); if (r.err) return CC.toast(r.err); mk.res = r; render(); },
+  'mk-apply'() {
+    const r = mk.res; if (!confirm(`${r.Y}년 ${r.M}월 ${r.tname} 근무를 이 편성으로 덮어씁니다. 적용할까요?`)) return;
+    CC.update(d => r.days.forEach(x => { const ds = r.ym + '-' + CC.pad(x.d), a = r.best.asg[x.d] || []; (d.duties[ds] = d.duties[ds] || {})[r.tid] = r.shifts.map((s, si) => a.slice(si * r.per, si * r.per + r.per).map(i => r.P[i].id)); }));
+    CC.toast('근무표에 적용했습니다. 관제 화면 "금일 근무자"에 반영됩니다');
   },
-  'roster-apply'() {
-    if (!confirm(`${gen.s} ~ ${gen.e} 기간의 선택한 근무를 이 편성으로 덮어씁니다. 적용할까요?`)) return;
-    CC.update(d => Object.entries(gen.plan).forEach(([day, o]) => { d.duties[day] = Object.assign(d.duties[day] || {}, JSON.parse(JSON.stringify(o))); })); CC.toast('근무표에 적용했습니다');
+  'mk-print'() { const r = mk.res; printHTML(`${db.unitName} ${r.Y}년 ${r.M}월 ${r.tname} 근무표`, mkListTable(r)); },
+  'mk-csv'() {
+    const r = mk.res; let csv = `\ufeff날짜,요일,구분,${r.shifts.map(s => `"${s}"`).join(',')}\n`;
+    r.days.forEach(x => { const a = r.best.asg[x.d] || []; csv += `${r.M}/${x.d},${CC.DOW[x.w]}${x.hol ? ' (공휴)' : ''},${x.type},${r.shifts.map((s, si) => `"${a.slice(si * r.per, si * r.per + r.per).map(i => r.P[i].name).join(', ')}"`).join(',')}\n`; });
+    download(`당직근무표_${r.tname}_${r.ym}.csv`, csv, 'text/csv');
   },
-  'roster-print'() { printHTML(`${db.unitName} 근무표 (${gen.s} ~ ${gen.e})`, rosterTables(gen)); },
-  'roster-csv'() {
-    let csv = '\ufeff'; gen.types.forEach(id => {
-      const t = db.dutyTypes.find(x => x.id === id); csv += `"${t.name}"\n날짜,${t.shifts.map(s => `"${s}"`).join(',')}\n`;
-      Object.keys(gen.plan).forEach(d => csv += `${d} (${CC.DOW[CC.dow(d)]}),${t.shifts.map((s, i) => `"${CC.names(db, (gen.plan[d][id] || [])[i])}"`).join(',')}\n`); csv += '\n';
-    }); download(`근무표_${gen.s}_${gen.e}.csv`, csv, 'text/csv');
+  'mk-copy'() {
+    const r = mk.res, txt = r.days.map(x => `${r.M}/${x.d}(${CC.DOW[x.w]}) ${x.type} ${mkNames(r, x.d).join(', ') || '미배정'}`).join('\n');
+    const ta = document.createElement('textarea'); ta.value = txt; document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); CC.toast('복사했습니다');
+  },
+  'mk-contrib'() { // 지난달 근무표의 부담량(평당 1 · 금당 1 · 일당 1.5 · 토당 1.5점)으로 기여도 계산
+    const t = mkType(), [Y, M] = mk.ym.split('-').map(Number), prevYm = CC.ymd(new Date(Y, M - 2, 1)).slice(0, 7), pN = new Date(Y, M - 1, 0).getDate(), pHol = parseDays(db.maker.hol[prevYm], pN), sc = {};
+    for (let d = 1; d <= pN; d++) { const ty = dtype(new Date(Y, M - 2, d).getDay(), pHol.has(d)); [].concat(...(((db.duties[prevYm + '-' + CC.pad(d)] || {})[t.id]) || [])).forEach(id => sc[id] = (sc[id] || 0) + WT[ty]); }
+    const hit = mkPeople().filter(p => p.id in sc); if (hit.length < 2) return CC.toast(`지난달(${prevYm}) ${t.name} 근무 기록이 있는 인원이 2명 미만입니다`);
+    const avg = hit.reduce((s, p) => s + sc[p.id], 0) / hit.length;
+    CC.update(x => mkPeople().forEach(p => { const o = x.maker.per[t.id + '|' + p.id] = x.maker.per[t.id + '|' + p.id] || {}; o.k = p.id in sc ? String(Math.round(Math.max(0, Math.min(100, 50 + 100 * (sc[p.id] / avg - 1))))) : ''; }));
+    CC.toast(`기여도 자동 적용 (${hit.length}명) — 지난달 당직이 많았던 사람일수록 이번 달 혜택을 받습니다`);
   },
   'survey-close'(e) { CC.update(d => { const s = d.surveys.find(x => x.id === e.dataset.id); s.end = CC.stamp().replace(' ', 'T'); s.end = s.end.slice(0, 14) + CC.pad(Math.max(0, +s.end.slice(14) - 1)); }); },
   'survey-copy'(e) {
@@ -661,6 +877,8 @@ const A = {
     const parse = id => $('#' + id).value.split('\n').map(l => l.trim().match(/^(\d{1,2}:\d{2})\s*[~\-]\s*(\d{1,2}:\d{2})\s+(.+)$/)).filter(Boolean).map(m => [m[1].padStart(5, '0'), m[2].padStart(5, '0'), m[3]]);
     const a = parse('tt-weekday'), b = parse('tt-weekend'); CC.update(d => d.timetable = { weekday: a, weekend: b }); CC.toast(`저장했습니다 (평일 ${a.length}줄, 주말 ${b.length}줄)`);
   },
+  'miss-save'() { const m = JSON.parse(JSON.stringify(calcSt.miss)); CC.update(d => { const p = CC.byId(d, calcSt.pid); if (p) p.miss = m; }); CC.toast('저장했습니다'); },
+  theme(e) { CC.update(d => d.theme = e.dataset.v); },
   'unit-save'() { const v = $('#unit').value.trim(); if (v) CC.update(d => d.unitName = v); CC.toast('저장했습니다'); },
   'chk-save'() { const v = $('#chk').value.split('\n').map(s => s.trim()).filter(Boolean); CC.update(d => d.checklist = v); CC.toast('저장했습니다'); },
   backup() { download(`중대관제_백업_${today()}.json`, JSON.stringify(db, null, 1), 'application/json'); },
@@ -668,7 +886,6 @@ const A = {
   wipe() { if (confirm('모든 자료를 지웁니다. 되돌릴 수 없습니다. 먼저 백업을 받으셨나요?') && confirm('정말 전체 초기화할까요?')) CC.update(d => { const z = CC.defaults(); Object.keys(d).forEach(k => delete d[k]); Object.assign(d, z); }); }
 };
 function mv(id, dir) { CC.update(d => { const i = d.places.findIndex(p => p.id === id), j = i + dir; if (j < 0 || j >= d.places.length) return; [d.places[i], d.places[j]] = [d.places[j], d.places[i]]; }); }
-function readRoster() { gen = Object.assign(gen || { ex: [] }, { s: $('#rs').value, e: $('#re').value, skip: $('#rskip').checked, rest: $('#rrest').checked, types: [...document.querySelectorAll('.rt:checked')].map(c => c.value) }); }
 function printHTML(title, body) {
   const w = window.open('', '_blank'); if (!w) return CC.toast('팝업이 차단되었습니다. 주소창 오른쪽에서 팝업을 허용하세요');
   w.document.write(`<!DOCTYPE html><meta charset="utf-8"><title>${esc(title)}</title><style>body{font-family:'Malgun Gothic',sans-serif;font-size:12px;margin:20px}table{border-collapse:collapse;width:100%;margin:6px 0 16px}th,td{border:1px solid #333;padding:4px 6px;text-align:center}.l{text-align:left}.card{break-inside:avoid}.badc{color:#b00}</style><h2>${esc(title)}</h2>${body}`);
@@ -712,28 +929,27 @@ function drawLayout() {
 
 /* ---------- 그리기 / 이벤트 ---------- */
 function render() {
+  CC.applyTheme(db);
   if (!T[tab]) tab = 'dash';
   const un = db.handovers.filter(h => !h.confirmedAt).length, nr = db.remarks.filter(r => !r.status || r.status === '접수').length;
   $('#nav').innerHTML = `<h1>${esc(db.unitName)} 관리</h1>` + TABS.map(([k, n]) => `<a class="${k === tab ? 'on' : ''}" data-act="go" data-v="${k}"><span>${n}</span>${k === 'handover' && un ? `<span class="n">${un}</span>` : k === 'remark' && nr ? `<span class="n">${nr}</span>` : ''}</a>`).join('') + '<div class="ft">서버 통신 없음 · 이 PC에만 저장<br>관제 화면과 실시간 연동</div>';
   const m = $('#main'), st = m.scrollTop; m.innerHTML = T[tab](); m.scrollTop = st; document.title = db.unitName + ' 관리';
   if (tab === 'layout') drawLayout();
+  CC.view.calClip(m);
 }
 document.addEventListener('click', e => {
+  const cb = e.target.closest('[data-cs],[data-cact]'); if (cb && CC.view.calcClick(calcSt, cb)) return render();
   const a = e.target.closest('[data-act]'); if (a && A[a.dataset.act]) { if (a.tagName === 'A') e.preventDefault(); return A[a.dataset.act](a); }
   const td = e.target.closest('#acal td[data-date]'); if (td) form('일정 등록', F.event(), { start: td.dataset.date, end: td.dataset.date }, o => { if (o.end < o.start) o.end = o.start; upsert('events', null, o); });
 });
 document.addEventListener('change', e => {
   const t = e.target;
+  if (t.dataset.calc) { if (CC.view.calcInput(calcSt, db, t)) render(); else $('.calc-out').innerHTML = CC.view.calcOut(calcSt); return; }
+  if (mkChange(t)) return;
   if (t.dataset.toe) CC.update(d => d.toe[t.dataset.toe] = Math.max(0, +t.value || 0));
   else if (t.dataset.layon) CC.update(d => d.layout.find(l => l.id === t.dataset.layon).on = t.checked);
   else if (t.id === 'ddate' && t.value) { dutyDate = t.value; render(); }
   else if (t.id === 'rfile' && t.files[0]) { const r = new FileReader(); r.onload = () => { try { const o = JSON.parse(r.result); if (!o || !Array.isArray(o.people)) throw 0; if (confirm('현재 자료를 백업 파일 내용으로 바꿉니다. 계속할까요?')) { CC.update(d => { Object.keys(d).forEach(k => delete d[k]); Object.assign(d, o); }); CC.toast('복원했습니다'); } } catch (x) { alert('백업 파일을 읽을 수 없습니다.'); } }; r.readAsText(t.files[0]); }
-});
-document.addEventListener('input', e => {
-  const k = e.target.dataset.calc; if (!k) return; const v = e.target.value;
-  if (k[0] === 'd' && k.length === 2) calcSt.delay[+k[1]] = +v || 0; else calcSt[k] = v;
-  if (k === 'pid') { const p = CC.byId(db, v); calcSt.pid = ''; if (p) { calcSt.enlist = p.enlist; calcSt.months = p.months || 18; } render(); document.querySelector('[data-calc=pid]').value = v; }
-  else $('#calc-out').innerHTML = CC.view.calc(calcSt, db);
 });
 addEventListener('hashchange', () => { tab = location.hash.slice(1) || 'dash'; $('#main').scrollTop = 0; render(); });
 addEventListener('resize', () => { if (tab === 'layout') drawLayout(); });

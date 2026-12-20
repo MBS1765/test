@@ -15,12 +15,12 @@ h1{font-size:16px;margin:0 0 10px}h4{margin:14px 0 6px;font-size:13px;color:var(
 .sc.on{border-color:var(--ac);background:var(--pn2)}
 .sc .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sc .off{opacity:.45}
-.hat{background:#b8922a;color:#fff;border-radius:10px 10px 4px 4px;padding:8px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-weight:700;max-width:720px}
+.hat{background:#3d5a2a;color:#fff;border-radius:10px 10px 4px 4px;padding:8px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-weight:700;max-width:720px}
 .hat select,.hat input{color:#111;background:#fff}
 .ws{max-width:720px;padding:4px 0 60px}
 .blk{border-left:6px solid var(--c);background:var(--pn);border-radius:6px;border-top:1px solid var(--ln);border-right:1px solid var(--ln);border-bottom:1px solid var(--ln)}
 .bh{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 8px}
-.bh .grip{cursor:grab;font-weight:700;color:var(--c);filter:brightness(1.5);user-select:none;white-space:nowrap}
+.bh .grip{cursor:grab;font-weight:700;color:var(--c);user-select:none;white-space:nowrap}
 .bh input,.bh select{padding:3px 6px}.bh input[type=text]{flex:1;min-width:120px}.bh input[type=number]{width:64px}.bh input[type=color]{padding:0;width:34px;height:28px}
 .bh textarea{flex-basis:100%;min-height:54px;font-family:Consolas,monospace;font-size:13px}
 .bh .x{margin-left:auto;border:0;background:none;color:var(--dim)}
@@ -41,7 +41,7 @@ body.dragging .dz.over{background:var(--ac)}
 #msg{font-family:Consolas,monospace;font-size:13px;margin-top:6px;min-height:20px}
 </style>
 </head>
-<body class="dark">
+<body class="light">
 <aside id="left"></aside>
 <main id="mid"></main>
 <aside class="right" id="right"></aside>
@@ -121,6 +121,7 @@ function blocksHTML(list) {
   return h;
 }
 function render() {
+  CC.applyTheme(db);
   const s = S();
   $('#left').innerHTML = `<h1>개발 에디터</h1><div class="row" style="margin-bottom:10px"><button class="pri" data-act="new-block">+ 블록</button><button class="pri" data-act="new-code">+ 코드</button></div>`
     + scripts.map(x => `<div class="sc ${x.id === cur ? 'on' : ''}" data-sel="${x.id}"><input type="checkbox" data-en="${x.id}" ${x.enabled ? 'checked' : ''} title="사용"><span class="nm ${x.enabled ? '' : 'off'}">${esc(x.name)}</span><span class="badge">${x.kind === 'code' ? '코드' : '블록'}</span></div>`).join('')
