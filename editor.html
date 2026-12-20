@@ -32,7 +32,7 @@ td.l,th.l{text-align:left}
 .cal{table-layout:fixed;height:100%;border-collapse:separate;border-spacing:3px}
 .cal th{border:0;background:none;padding:2px;font-size:13px;height:24px;color:var(--dim)}
 .cal td{border:1px solid var(--ln);border-radius:8px;background:var(--pn);vertical-align:top;text-align:left;padding:0;cursor:pointer;position:relative;overflow:hidden}
-.cal .cell{position:absolute;inset:0;overflow:hidden;padding:4px 5px;display:flex;flex-direction:column;gap:2px}
+.cal .cell{min-height:46px;padding:4px 5px;display:flex;flex-direction:column;gap:2px}
 .cal td:hover{border-color:var(--ac)}
 .cal td.out{opacity:.38}
 .cal td.sun{background:color-mix(in srgb,#e06a5f 5%,var(--pn))}.cal td.sat{background:color-mix(in srgb,#5a9be0 5%,var(--pn))}
@@ -53,8 +53,7 @@ td.l,th.l{text-align:left}
 .cal .grp i.go,.lgo{background:var(--tx);color:var(--pn)}
 .cal .grp i.bk,.lbk{border:1.5px solid var(--tx);color:var(--tx);padding:0 2px}
 .cal .grp p.midn{font-weight:500;color:color-mix(in srgb,var(--tx) 72%,var(--pn))}
-.cal .cell.clip::after{content:"더보기 ▾";position:absolute;left:0;right:0;bottom:0;text-align:right;padding:8px 6px 1px;font-size:11px;font-weight:700;color:var(--ac);background:linear-gradient(transparent,var(--pn) 55%)}
-.cal td.hasn .cell{bottom:21px}
+.cal td.hasn .cell{padding-bottom:22px}
 .cal .lvn{position:absolute;left:4px;bottom:3px;font-size:11px;line-height:16px;color:var(--dim);font-weight:700}.cal .lvn b{display:inline-block;min-width:18px;text-align:center;background:#3f8f5f;color:#fff;border-radius:9px;padding:0 5px;font-size:12px;font-weight:800}
 .callg{font-size:12px;font-weight:400;color:var(--dim);display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}.callg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-left:6px}
 /* modal */
@@ -322,7 +321,7 @@ const CC = (function () {
       let h = '<table class="cal"><tr>' + DOW.map((w, i) => `<th class="${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${w}</th>`).join('') + '</tr>';
       const weeks = Math.ceil((first.getDay() + new Date(y, m + 1, 0).getDate()) / 7);
       for (let w = 0; w < weeks; w++) {
-        h += `<tr style="height:${100 / weeks}%">`;
+        h += '<tr>';
         for (let i = 0; i < 7; i++) {
           const dt = new Date(start); dt.setDate(start.getDate() + w * 7 + i); const s = ymd(dt), it = dayItems(d, s);
           const li = a => esc(a.join(', '));
@@ -335,8 +334,7 @@ const CC = (function () {
       }
       return h + '</table>';
     },
-    /* 칸이 넘치면 '더보기' 표시 */
-    calClip(root) { root.querySelectorAll('.cal .cell').forEach(c => c.classList.toggle('clip', c.scrollHeight > c.clientHeight + 2)); },
+    calClip() {},
     calLegend: () => '<span class="callg"><span class="lgo">출발</span><span class="lbk">복귀</span>' + ['휴가', '외박', '외출', '훈련', '행사'].map(k => `<i style="background:${EVT[k]}"></i>${k}`).join('') + '<i style="background:#d9722c"></i>전역<i style="background:#c2588f"></i>생일</span>',
     dayDetail(d, day) {
       const ev = d.events.filter(e => e.start <= day && day <= e.end), dis = discharging(d, day), bd = d.people.filter(p => p.birth && p.birth.slice(5) === day.slice(5));

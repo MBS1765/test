@@ -192,7 +192,7 @@ const CC = (function () {
       let h = '<table class="cal"><tr>' + DOW.map((w, i) => `<th class="${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${w}</th>`).join('') + '</tr>';
       const weeks = Math.ceil((first.getDay() + new Date(y, m + 1, 0).getDate()) / 7);
       for (let w = 0; w < weeks; w++) {
-        h += `<tr style="height:${100 / weeks}%">`;
+        h += '<tr>';
         for (let i = 0; i < 7; i++) {
           const dt = new Date(start); dt.setDate(start.getDate() + w * 7 + i); const s = ymd(dt), it = dayItems(d, s);
           const li = a => esc(a.join(', '));
@@ -205,8 +205,7 @@ const CC = (function () {
       }
       return h + '</table>';
     },
-    /* 칸이 넘치면 '더보기' 표시 */
-    calClip(root) { root.querySelectorAll('.cal .cell').forEach(c => c.classList.toggle('clip', c.scrollHeight > c.clientHeight + 2)); },
+    calClip() {},
     calLegend: () => '<span class="callg"><span class="lgo">출발</span><span class="lbk">복귀</span>' + ['휴가', '외박', '외출', '훈련', '행사'].map(k => `<i style="background:${EVT[k]}"></i>${k}`).join('') + '<i style="background:#d9722c"></i>전역<i style="background:#c2588f"></i>생일</span>',
     dayDetail(d, day) {
       const ev = d.events.filter(e => e.start <= day && day <= e.end), dis = discharging(d, day), bd = d.people.filter(p => p.birth && p.birth.slice(5) === day.slice(5));
