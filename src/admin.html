@@ -173,7 +173,7 @@ const T = {
     return `<h2>설정 · 백업</h2><div class="card"><div class="row"><b>부대명</b><input id="unit" value="${esc(db.unitName)}"><button class="pri" data-act="unit-save">저장</button></div></div>`
       + `<div class="card"><div class="row"><b>화면 테마</b><button class="${db.theme === 'dark' ? '' : 'pri'}" data-act="theme" data-v="light">라이트 (기본)</button><button class="${db.theme === 'dark' ? 'pri' : ''}" data-act="theme" data-v="dark">다크</button><span class="dim">관리 · 관제 · 에디터에 함께 적용됩니다.</span></div></div>`
       + `<div class="card"><b>인수인계 확인 항목</b> <span class="dim">(한 줄에 하나)</span><textarea id="chk">${esc(db.checklist.join('\n'))}</textarea><button class="pri" data-act="chk-save">저장</button></div>`
-      + `<div class="card"><b>백업 · 복원</b><p class="hint">모든 자료는 이 PC의 크롬 안(브라우저 저장소)에만 저장되고 외부로 전송되지 않습니다. 크롬 인터넷 사용 기록(쿠키 및 사이트 데이터)을 지우면 함께 지워지므로, 주기적으로 백업 파일을 받아 두세요.</p><div class="row"><button class="pri" data-act="backup">백업 파일 내려받기</button><button data-act="restore">백업 파일로 복원</button><input type="file" id="rfile" accept=".json" hidden><span class="sp"></span><button data-act="seed">샘플 데이터 넣기</button><button class="bad" data-act="wipe">전체 초기화</button></div></div>`
+      + `<div class="card"><b>백업 · 복원</b><p class="hint">크롬 인터넷 사용 기록(쿠키 및 사이트 데이터)을 지우면 자료도 함께 지워집니다. 주기적으로 백업 파일을 받아 두세요.</p><div class="row"><button class="pri" data-act="backup">백업 파일 내려받기</button><button data-act="restore">백업 파일로 복원</button><input type="file" id="rfile" accept=".json" hidden><span class="sp"></span><button data-act="seed">샘플 데이터 넣기</button><button class="bad" data-act="wipe">전체 초기화</button></div></div>`
       + `<div class="card dim">저장 용량: 약 ${(JSON.stringify(db).length / 1024).toFixed(1)} KB 사용 중 (한도 약 5,000 KB) · 수정 횟수 ${db.rev}</div>`;
   }
 };
@@ -312,7 +312,7 @@ function render() {
   CC.applyTheme(db);
   if (!T[tab]) tab = 'dash';
   const un = db.handovers.filter(h => !h.confirmedAt).length, nr = db.remarks.filter(r => !r.status || r.status === '접수').length;
-  $('#nav').innerHTML = `<h1>${esc(db.unitName)} 관리</h1>` + TABS.map(([k, n]) => `<a class="${k === tab ? 'on' : ''}" data-act="go" data-v="${k}">${CC.icon(TICON[k])}<span style="flex:1">${n}</span>${k === 'handover' && un ? `<span class="n">${un}</span>` : k === 'remark' && nr ? `<span class="n">${nr}</span>` : ''}</a>`).join('') + '<div class="ft">서버 통신 없음 · 이 PC에만 저장<br>관제 화면과 실시간 연동</div>';
+  $('#nav').innerHTML = `<h1>${esc(db.unitName)} 관리</h1>` + TABS.map(([k, n]) => `<a class="${k === tab ? 'on' : ''}" data-act="go" data-v="${k}">${CC.icon(TICON[k])}<span style="flex:1">${n}</span>${k === 'handover' && un ? `<span class="n">${un}</span>` : k === 'remark' && nr ? `<span class="n">${nr}</span>` : ''}</a>`).join('');
   const m = $('#main'), st = m.scrollTop; m.innerHTML = T[tab](); { const h2 = m.querySelector('h2'); if (h2) h2.insertAdjacentHTML('afterbegin', CC.icon(TICON[tab])); } m.scrollTop = st; document.title = db.unitName + ' 관리';
   if (tab === 'layout') drawLayout();
   CC.view.calClip(m);
