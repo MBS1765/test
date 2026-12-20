@@ -39,6 +39,7 @@ h2{margin:0 0 12px;font-size:20px}h3{font-size:15px;margin:18px 0 8px}
 button.wd{padding:2px 5px;font-size:11px;min-width:0;margin:0 1px;border-radius:5px}button.wd.on{background:var(--bad);color:#fff;border-color:var(--bad)}
 .subtabs{margin:4px 0 12px}.subtabs>button{padding:8px 18px;font-weight:700}
 .plist label{position:relative}.ckx{margin-left:auto;padding:0 7px;min-width:0;font-size:14px;line-height:20px;border-radius:99px;color:var(--bad);opacity:.55}.ckx:hover{opacity:1;background:var(--bad);color:#fff}
+.rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(520px,1fr));gap:0 12px;align-items:start}
 .why ul{margin:6px 0;padding-left:18px}.why details details{margin-left:10px}.why summary{color:var(--tx);font-weight:700}.why details details>summary{font-weight:500}
 </style>
 </head>
@@ -114,7 +115,7 @@ const T = {
     return `<div class="row"><h2>인원 · 편제</h2><span class="sp"></span><button class="pri" data-act="person-add">+ 인원 추가</button><button data-act="person-bulk">여러 명 붙여넣기</button></div>`
       + `<div class="card"><div class="row"><b>편제 인원</b>${CC.CATS.map(c => `<label>${c} <input type="number" min="0" style="width:74px" data-toe="${c}" value="${+db.toe[c] || 0}"></label>`).join('')}<span class="dim">보직률 = 현재 보직 인원 ÷ 편제</span></div><div style="margin-top:10px">${CC.view.fill(db)}</div></div>`
       + `<div class="card"><table><tr><th>구분</th><th>계급</th><th>이름</th><th>소속</th><th>생년월일</th><th>입대일</th><th>전역(예정)일</th><th class="l">비고</th><th></th></tr>`
-      + db.people.slice().sort((a, b) => CC.CATS.indexOf(a.cat) - CC.CATS.indexOf(b.cat)).map(p => { const dis = CC.disOf(p), gone = dis && dis < t; return `<tr style="${gone ? 'opacity:.45' : ''}"><td>${esc(p.cat)}</td><td>${esc(CC.rankOf(p))}${!p.rank && p.cat === '용사' ? ' <span class="dim" style="font-size:11px">자동</span>' : ''}</td><td class="b">${esc(p.name)}</td><td>${esc(p.squad || '')}</td><td>${esc(p.birth || '')}</td><td>${esc(p.enlist || '')}</td><td>${esc(dis)}${dis && !gone ? ` <span class="dim">D-${CC.diffDays(t, dis)}</span>` : gone ? ' 전역' : ''}</td><td class="l">${esc(p.note || '')}</td>${btns('person', p.id)}</tr>`; }).join('')
+      + db.people.slice().sort((a, b) => CC.CATS.indexOf(a.cat) - CC.CATS.indexOf(b.cat)).map(p => { const dis = CC.disOf(p), gone = dis && dis < t; return `<tr style="${gone ? 'opacity:.45' : ''}"><td>${esc(p.cat)}</td><td>${esc(CC.rankOf(p))}${!p.rank && p.cat === '용사' ? ' <span class="dim" style="font-size:11px">자동</span>' : ''}</td><td class="b">${esc(p.name)}</td><td>${esc(p.squad || '')}${p.room ? `<div class="dim" style="font-size:11px">${esc(p.room)}</div>` : ''}</td><td>${esc(p.birth || '')}</td><td>${esc(p.enlist || '')}</td><td>${esc(dis)}${dis && !gone ? ` <span class="dim">D-${CC.diffDays(t, dis)}</span>` : gone ? ' 전역' : ''}</td><td class="l">${esc(p.note || '')}</td>${btns('person', p.id)}</tr>`; }).join('')
       + (db.people.length ? '' : '<tr><td colspan="9" class="dim">등록된 인원이 없습니다.</td></tr>') + '</table></div>';
   },
   events() {
@@ -193,7 +194,7 @@ const T = {
 /* ---------- 동작 ---------- */
 const ranksAll = [['', '자동 (용사: 입대일 기준)']].concat([].concat(...Object.values(CC.RANKS)));
 const F = {
-  person: () => [{ k: 'name', label: '이름', req: 1 }, { k: 'cat', label: '구분', type: 'select', opts: CC.CATS, def: '용사' }, { k: 'rank', label: '계급', type: 'select', opts: ranksAll }, { k: 'squad', label: '소속 (소대 · 분대)' }, { k: 'birth', label: '생년월일', type: 'date' }, { k: 'enlist', label: '입대일 (용사: 계급 · 전역일 자동 계산)', type: 'date' }, { k: 'months', label: '복무 기간', type: 'select', opts: Object.entries(CC.BRANCH).map(([k, v]) => [v, k]), def: 18 }, { k: 'discharge', label: '전역일 직접 지정 (비우면 자동)', type: 'date' }, { k: 'note', label: '비고' }],
+  person: () => [{ k: 'name', label: '이름', req: 1 }, { k: 'cat', label: '구분', type: 'select', opts: CC.CATS, def: '용사' }, { k: 'rank', label: '계급', type: 'select', opts: ranksAll }, { k: 'squad', label: '소속 (소대 · 분대)' }, { k: 'room', label: '생활관 (용사 — 연명부에 사용)', ph: '예) 1생활관' }, { k: 'birth', label: '생년월일', type: 'date' }, { k: 'enlist', label: '입대일 (용사: 계급 · 전역일 자동 계산)', type: 'date' }, { k: 'months', label: '복무 기간', type: 'select', opts: Object.entries(CC.BRANCH).map(([k, v]) => [v, k]), def: 18 }, { k: 'discharge', label: '전역일 직접 지정 (비우면 자동)', type: 'date' }, { k: 'note', label: '비고' }],
   event: () => [{ k: 'type', label: '종류', type: 'select', opts: Object.keys(CC.EVT) }, { k: 'title', label: '제목 (훈련 · 행사명. 휴가 등은 비워도 됨)' }, { k: 'start', label: '시작일', type: 'date', req: 1 }, { k: 'end', label: '종료일 (복귀일)', type: 'date', req: 1 }, { k: 'time', label: '시간', type: 'time' }, { k: 'pids', label: '해당 인원', type: 'people', people: db.people }, { k: 'note', label: '비고' }],
   survey: () => [{ k: 'title', label: '제목', req: 1, ph: '예) 이번 주 일요일 종교활동' }, { k: 'kind', label: '종류', type: 'select', opts: ['종교', '배달', '외출 · 외박 신청', '물품 신청', '기타'] }, { k: 'opts', label: '선택지 (한 줄에 하나)', type: 'textarea', req: 1, ph: '기독교\n천주교\n불교\n불참' }, { k: 'start', label: '시작', type: 'datetime', req: 1 }, { k: 'end', label: '마감', type: 'datetime', req: 1 }, { k: 'targets', label: '대상 (아무것도 고르지 않으면 전원)', type: 'checks', opts: CC.CATS }, { k: 'memo', label: '', type: 'check', text: '응답할 때 메모 입력 받기 (배달 메뉴 · 수량 등)' }],
   notice: () => [{ k: 'title', label: '제목', req: 1 }, { k: 'body', label: '내용', type: 'textarea', tall: 1 }, { k: 'level', label: '등급', type: 'select', opts: ['일반', '중요', '긴급'] }, { k: 'pin', label: '', type: 'check', text: '맨 위에 고정' }, { k: 'start', label: '게시 시작일', type: 'date' }, { k: 'end', label: '게시 종료일', type: 'date' }, { k: 'author', label: '작성자' }],
@@ -213,9 +214,9 @@ const A = {
   seed() { if (!db.people.length || confirm('현재 인원 · 일정 등을 샘플 데이터로 바꿉니다. 계속할까요?')) { CC.seedSample(); CC.toast('샘플 데이터를 넣었습니다'); } },
   cal(e) { const v = +e.dataset.v; cal = v ? new Date(cal.getFullYear(), cal.getMonth() + v, 1) : new Date(); render(); },
   'person-bulk'() {
-    form('여러 명 붙여넣기', [{ k: 'txt', label: '한 줄에 한 명: 이름, 구분, 계급, 생년월일, 입대일, 소속 (엑셀에서 복사해도 됩니다. 용사 계급은 비우면 자동)', type: 'textarea', tall: 1, req: 1, ph: '홍길동, 용사, , 2004-03-15, 2025-11-03, 1소대\n김철수, 부사관, 하사, 1999-07-02, , 본부' }], {}, o => {
+    form('여러 명 붙여넣기', [{ k: 'txt', label: '한 줄에 한 명: 이름, 구분, 계급, 생년월일, 입대일, 소속, 생활관 (엑셀에서 복사해도 됩니다. 용사 계급은 비우면 자동)', type: 'textarea', tall: 1, req: 1, ph: '홍길동, 용사, , 2004-03-15, 2025-11-03, 1소대, 1생활관\n김철수, 부사관, 하사, 1999-07-02, , 본부' }], {}, o => {
       const rows = o.txt.split('\n').map(l => l.split(/[,\t]/).map(s => s.trim())).filter(r => r[0]);
-      CC.update(d => rows.forEach(r => d.people.push({ id: CC.uid(), name: r[0], cat: CC.CATS.includes(r[1]) ? r[1] : '용사', rank: r[2] || '', birth: r[3] || '', enlist: r[4] || '', squad: r[5] || '', discharge: '', months: 18, note: '' })));
+      CC.update(d => rows.forEach(r => d.people.push({ id: CC.uid(), name: r[0], cat: CC.CATS.includes(r[1]) ? r[1] : '용사', rank: r[2] || '', birth: r[3] || '', enlist: r[4] || '', squad: r[5] || '', room: r[6] || '', discharge: '', months: 18, note: '' })));
       CC.toast(rows.length + '명 등록');
     }, '등록');
   },

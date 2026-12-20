@@ -371,7 +371,7 @@ const CC = (function () {
   function seedSample() {
     update(d => {
       const t = today(), fam = '김이박최정강조윤장임한오서신권황안송류홍', giv = ['민준', '서준', '도윤', '예준', '시우', '하준', '주원', '지호', '준우', '건우', '현우', '우진', '선우', '지훈', '유준', '연우', '서진', '은우', '정우', '승현', '태윤', '민재', '시윤', '지환', '승우', '준혁', '동현', '재윤', '성민', '찬영'];
-      const P = (i, cat, rank, o) => Object.assign({ id: 's' + i, name: fam[i % fam.length] + giv[i % giv.length], cat, rank, birth: `${1998 + i % 7}-${pad(1 + i * 5 % 12)}-${pad(1 + i * 7 % 28)}`, squad: cat === '용사' ? (1 + i % 3) + '소대' : '본부', enlist: '', discharge: '', note: '' }, o || {});
+      const P = (i, cat, rank, o) => Object.assign({ id: 's' + i, name: fam[i % fam.length] + giv[i % giv.length], cat, rank, birth: `${1998 + i % 7}-${pad(1 + i * 5 % 12)}-${pad(1 + i * 7 % 28)}`, squad: cat === '용사' ? (1 + i % 3) + '소대' : '본부', room: cat === '용사' ? (1 + i % 4) + '생활관' : '', enlist: '', discharge: '', note: '' }, o || {});
       d.people = []; d.unitName = '1중대';
       [['장교', '대위'], ['장교', '중위'], ['장교', '소위'], ['부사관', '상사'], ['부사관', '중사'], ['부사관', '중사'], ['부사관', '하사'], ['부사관', '하사']].forEach((r, i) => d.people.push(P(i, r[0], r[1])));
       for (let i = 8; i < 40; i++) d.people.push(P(i, '용사', '', { enlist: addDays(addMonths(t, -((i * 5) % 18)), -(i % 25) - 1) }));
