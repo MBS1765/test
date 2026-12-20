@@ -38,6 +38,7 @@ h2{margin:0 0 12px;font-size:20px}h3{font-size:15px;margin:18px 0 8px}
 .lvb{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:700;color:#fff}.lv0{background:#1a9c5b}.lv1{background:#c79a00}.lv2{background:#e07b00}.lv3{background:#d92d20}
 button.wd{padding:2px 5px;font-size:11px;min-width:0;margin:0 1px;border-radius:5px}button.wd.on{background:var(--bad);color:#fff;border-color:var(--bad)}
 .subtabs{margin:4px 0 12px}.subtabs>button{padding:8px 18px;font-weight:700}
+.plist label{position:relative}.ckx{margin-left:auto;padding:0 7px;min-width:0;font-size:14px;line-height:20px;border-radius:99px;color:var(--bad);opacity:.55}.ckx:hover{opacity:1;background:var(--bad);color:#fff}
 .why ul{margin:6px 0;padding-left:18px}.why details details{margin-left:10px}.why summary{color:var(--tx);font-weight:700}.why details details>summary{font-weight:500}
 </style>
 </head>
@@ -64,6 +65,10 @@ function fieldHTML(f, v) {
   if (f.type === 'select') h = `<select ${a}>${f.opts.map(o => { const [val, lb] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(val)}" ${String(val) === String(v) ? 'selected' : ''}>${esc(lb)}</option>`; }).join('')}</select>`;
   else if (f.type === 'textarea') h = `<textarea ${a} placeholder="${esc(f.ph || '')}" style="${f.tall ? 'min-height:140px' : ''}">${esc(v)}</textarea>`;
   else if (f.type === 'check') h = `<label style="display:flex;gap:6px;color:var(--tx);font-size:14px"><input type="checkbox" ${a} ${v ? 'checked' : ''}> ${esc(f.text || '')}</label>`;
+  else if (f.type === 'checkedit') {
+    const set = new Set(v || []), it = o => `<label><input type="checkbox" value="${esc(o)}" ${set.has(o) ? 'checked' : ''}>${esc(o)}<button type="button" class="ckx" data-ckdel="${esc(o)}" data-ic="" title="항목 삭제">×</button></label>`;
+    h = `<div class="plist" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 14px" ${a}>${[...new Set(db.checklist.concat(v || []))].map(it).join('')}</div><div class="row" style="margin-top:6px"><input class="ckin" placeholder="새 확인 항목 (예: 총기함 시건)" style="flex:1"><button type="button" class="ckadd">항목 추가</button></div>`;
+  }
   else if (f.type === 'people' || f.type === 'checks') {
     const items = f.type === 'people' ? (f.people || CC.active(db)).map(p => [p.id, pl(p)]) : f.opts.map(o => [o, o]), set = new Set(v || []);
     h = (items.length > 12 ? '<input class="pf" placeholder="검색" style="margin-bottom:4px">' : '') + `<div class="plist" ${a}>${items.map(([id, lb]) => `<label><input type="checkbox" value="${esc(id)}" ${set.has(id) ? 'checked' : ''}>${esc(lb)}</label>`).join('')}</div>`;
@@ -73,11 +78,15 @@ function fieldHTML(f, v) {
 function form(title, fields, val, onSave, okText) {
   const box = document.createElement('div'); box.innerHTML = fields.map(f => fieldHTML(f, (val || {})[f.k])).join('');
   box.addEventListener('input', e => { if (e.target.classList.contains('pf')) { const q = e.target.value.trim(); e.target.nextElementSibling.querySelectorAll('label').forEach(l => l.style.display = l.textContent.includes(q) ? '' : 'none'); } });
+  const ckAdd = () => { const i = box.querySelector('.ckin'), n = i.value.trim(), l = box.querySelector('.plist[data-k="checks"]'); if (!n) return; if ([...l.querySelectorAll('input')].some(x => x.value === n)) return CC.toast('이미 있는 항목입니다');
+    CC.update(d => { if (!d.checklist.includes(n)) d.checklist.push(n); }); const lb = document.createElement('label'), c = document.createElement('input'), x = document.createElement('button'); c.type = 'checkbox'; c.value = n; c.checked = true; x.type = 'button'; x.className = 'ckx'; x.dataset.ckdel = n; x.dataset.ic = ''; x.textContent = '×'; lb.append(c, n, x); l.append(lb); i.value = ''; i.focus(); };
+  box.addEventListener('click', e => { const x = e.target.closest('[data-ckdel]'); if (x) { e.preventDefault(); const n = x.dataset.ckdel; CC.update(d => d.checklist = d.checklist.filter(c => c !== n)); x.closest('label').remove(); } else if (e.target.closest('.ckadd')) ckAdd(); });
+  box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('ckin')) { e.preventDefault(); ckAdd(); } });
   return CC.modal(title, box, [['취소'], [okText || '저장', b => {
     const o = {};
     for (const f of fields) {
       const el = b.querySelector(`[data-k="${f.k}"]`);
-      o[f.k] = f.type === 'check' ? el.checked : (f.type === 'people' || f.type === 'checks') ? [...el.querySelectorAll('input:checked')].map(i => i.value) : f.type === 'number' ? +el.value || 0 : el.value.trim();
+      o[f.k] = f.type === 'check' ? el.checked : (f.type === 'people' || f.type === 'checks' || f.type === 'checkedit') ? [...el.querySelectorAll('input:checked')].map(i => i.value) : f.type === 'number' ? +el.value || 0 : el.value.trim();
       if (f.req && (Array.isArray(o[f.k]) ? !o[f.k].length : !o[f.k])) { CC.toast(`"${f.label}" 항목을 입력하세요`); return false; }
     }
     return onSave(o);
@@ -149,7 +158,7 @@ const T = {
     return `<div class="row"><h2>당직병 인수인계서</h2><span class="sp"></span><button class="pri" data-act="ho-add">+ 인수인계서 작성 (근무 종료 시)</button></div><p class="hint">전 근무자가 작성해 등록하면, 다음 근무자가 내용을 읽고 "인수 확인"을 누릅니다. 확인 전에는 대시보드와 메뉴에 빨간 표시가 남습니다.</p>`
       + (hs.map(h => `<div class="card" style="${h.confirmedAt ? '' : 'border-color:var(--bad)'}"><div class="row"><b style="font-size:16px">${h.date} 근무</b><span>인계 <b>${esc(h.from)}</b> → 인수 <b>${esc(h.to || '미지정')}</b></span><span class="sp"></span>${h.confirmedAt ? `<span class="ok b">확인 완료 · ${esc(h.confirmedBy)} (${esc(h.confirmedAt)})</span>` : `<span class="badc b">미확인</span><button class="pri sm" data-act="ho-confirm" data-id="${h.id}">인수 확인</button>`}<button class="sm" data-act="ho-print" data-id="${h.id}">인쇄</button><button class="sm" data-act="ho-edit" data-id="${h.id}">수정</button><button class="sm bad" data-act="ho-del" data-id="${h.id}">삭제</button></div>`
         + blk('인원 현황', h.strength) + blk('특이사항', h.special) + blk('전달 · 지시사항', h.orders) + blk('미결 · 진행 중인 사항', h.pending)
-        + `<div style="margin-top:6px"><b>물품 · 시설 확인</b> ${db.checklist.map(c => `<span class="tag">${[].concat(h.checks || []).includes(c) ? '<span class="ok">✓</span>' : '<span class="badc">✗</span>'} ${esc(c)}</span>`).join('')}</div>${blk('인수자 의견', h.comment)}</div>`).join('') || '<div class="card dim">작성된 인수인계서가 없습니다.</div>');
+        + `<div style="margin-top:6px"><b>물품 · 시설 확인</b> ${[...new Set(db.checklist.concat(h.checks || []))].map(c => `<span class="tag">${[].concat(h.checks || []).includes(c) ? '<span class="ok">✓</span>' : '<span class="badc">✗</span>'} ${esc(c)}</span>`).join('')}</div>${blk('인수자 의견', h.comment)}</div>`).join('') || '<div class="card dim">작성된 인수인계서가 없습니다.</div>');
   },
   places() {
     return `<div class="row"><h2>인원 위치판</h2><span class="sp"></span><button data-act="loc-reset">전원 기본 위치로 초기화</button><button class="pri" data-act="place-add">+ 장소 추가</button></div><p class="hint">맨 위 장소가 기본 위치입니다 (위치를 정하지 않은 인원이 표시되는 곳). 이름표는 관제 화면에서 각자 옮깁니다.</p><div class="card"><table><tr><th style="width:60px">순서</th><th class="l">장소</th><th>현재 인원</th><th></th></tr>`
@@ -187,7 +196,7 @@ const F = {
   survey: () => [{ k: 'title', label: '제목', req: 1, ph: '예) 이번 주 일요일 종교활동' }, { k: 'kind', label: '종류', type: 'select', opts: ['종교', '배달', '외출 · 외박 신청', '물품 신청', '기타'] }, { k: 'opts', label: '선택지 (한 줄에 하나)', type: 'textarea', req: 1, ph: '기독교\n천주교\n불교\n불참' }, { k: 'start', label: '시작', type: 'datetime', req: 1 }, { k: 'end', label: '마감', type: 'datetime', req: 1 }, { k: 'targets', label: '대상 (아무것도 고르지 않으면 전원)', type: 'checks', opts: CC.CATS }, { k: 'memo', label: '', type: 'check', text: '응답할 때 메모 입력 받기 (배달 메뉴 · 수량 등)' }],
   notice: () => [{ k: 'title', label: '제목', req: 1 }, { k: 'body', label: '내용', type: 'textarea', tall: 1 }, { k: 'level', label: '등급', type: 'select', opts: ['일반', '중요', '긴급'] }, { k: 'pin', label: '', type: 'check', text: '맨 위에 고정' }, { k: 'start', label: '게시 시작일', type: 'date' }, { k: 'end', label: '게시 종료일', type: 'date' }, { k: 'author', label: '작성자' }],
   remark: () => [{ k: 'cat', label: '분류', type: 'select', opts: ['물품', '시설 개선', '기타'] }, { k: 'text', label: '내용', type: 'textarea', req: 1 }, { k: 'author', label: '작성자', type: 'person', req: 1 }, { k: 'status', label: '처리 상태', type: 'select', opts: ['접수', '처리 중', '완료', '보류'] }, { k: 'reply', label: '답변' }],
-  ho: () => [{ k: 'date', label: '근무일', type: 'date', req: 1 }, { k: 'from', label: '인계자 (전 근무자)', type: 'person', req: 1 }, { k: 'to', label: '인수자 (다음 근무자)', type: 'person' }, { k: 'strength', label: '인원 현황', type: 'textarea' }, { k: 'special', label: '특이사항', type: 'textarea' }, { k: 'orders', label: '전달 · 지시사항', type: 'textarea' }, { k: 'pending', label: '미결 · 진행 중인 사항', type: 'textarea' }, { k: 'checks', label: '물품 · 시설 확인 (이상 없으면 체크)', type: 'checks', opts: db.checklist }],
+  ho: () => [{ k: 'date', label: '근무일', type: 'date', req: 1 }, { k: 'from', label: '인계자 (전 근무자)', type: 'person', req: 1 }, { k: 'to', label: '인수자 (다음 근무자)', type: 'person' }, { k: 'strength', label: '인원 현황', type: 'textarea' }, { k: 'special', label: '특이사항', type: 'textarea' }, { k: 'orders', label: '전달 · 지시사항', type: 'textarea' }, { k: 'pending', label: '미결 · 진행 중인 사항', type: 'textarea' }, { k: 'checks', label: '물품 · 시설 확인 (이상 없으면 체크)', type: 'checkedit' }],
   dtype: () => [{ k: 'name', label: '근무 이름', req: 1 }, { k: 'shifts', label: '시간 / 구분 (한 줄에 하나)', type: 'textarea', req: 1, ph: '1번초 22:00~23:30\n2번초 23:30~01:00' }, { k: 'per', label: '한 구분당 인원', type: 'number', def: 1 }, { k: 'pool', label: '편성 대상', type: 'checks', opts: CC.CATS, req: 1 }]
 };
 const crud = (key, name, label, fields, pre, post) => {
@@ -244,7 +253,7 @@ const A = {
   },
   'ho-print'(e) {
     const h = db.handovers.find(x => x.id === e.dataset.id), row = (n, v) => `<tr><th style="width:150px">${n}</th><td class="l" style="white-space:pre-wrap">${esc(v || '')}</td></tr>`;
-    printHTML(`${db.unitName} 당직병 인수인계서`, `<table>${row('근무일', h.date)}${row('인계자', h.from)}${row('인수자', h.to)}${row('인원 현황', h.strength)}${row('특이사항', h.special)}${row('전달 · 지시사항', h.orders)}${row('미결 사항', h.pending)}${row('물품 · 시설 확인', db.checklist.map(c => ([].concat(h.checks || []).includes(c) ? '[✓] ' : '[  ] ') + c).join('\n'))}${row('인수 확인', h.confirmedAt ? `${h.confirmedBy} (${h.confirmedAt})` : '')}${row('인수자 의견', h.comment)}</table>`);
+    printHTML(`${db.unitName} 당직병 인수인계서`, `<table>${row('근무일', h.date)}${row('인계자', h.from)}${row('인수자', h.to)}${row('인원 현황', h.strength)}${row('특이사항', h.special)}${row('전달 · 지시사항', h.orders)}${row('미결 사항', h.pending)}${row('물품 · 시설 확인', [...new Set(db.checklist.concat(h.checks || []))].map(c => ([].concat(h.checks || []).includes(c) ? '[✓] ' : '[  ] ') + c).join('\n'))}${row('인수 확인', h.confirmedAt ? `${h.confirmedBy} (${h.confirmedAt})` : '')}${row('인수자 의견', h.comment)}</table>`);
   },
   'loc-reset'() { if (confirm('모든 인원의 위치를 기본 위치로 되돌릴까요?')) CC.update(d => d.locations = {}); },
   'place-add'() { form('장소 추가', [{ k: 'name', label: '장소 이름', req: 1 }], {}, o => upsert('places', null, o)); },
