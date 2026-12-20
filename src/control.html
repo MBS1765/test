@@ -55,11 +55,23 @@ body.dark .nt.sel{color:#1a1305}
 .banner{padding:12px 18px;border-radius:8px;color:#fff;font-size:17px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4);cursor:pointer}
 .opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
 .opts button{padding:16px 6px;font-size:17px;font-weight:700}
+.rp-out{min-height:110px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin-top:12px;padding:14px;border-radius:12px;background:var(--pn2);border:1px dashed var(--ln)}
+.rp-w{font-size:30px;font-weight:800;padding:8px 22px;border-radius:12px;background:var(--ac);color:var(--ac-tx);animation:cc-pop .4s cubic-bezier(.2,.9,.3,1.4) backwards}.rp-w.roll{animation:none;opacity:.55}
+.rp-n{cursor:pointer}.rp-n.x{opacity:.4;text-decoration:line-through}
+.tm{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tm h4{margin:0 0 6px;display:flex;gap:6px;align-items:center}.tm .card{margin:0}
+.tm-d{font-size:54px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;color:var(--ac);margin:8px 0}
+.tm-laps{max-height:150px;overflow:auto;margin-top:8px}.tm-laps div{display:flex;justify-content:space-between;padding:2px 8px;font-variant-numeric:tabular-nums}
+.memos{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:10px;max-height:64vh;overflow:auto}
+.memo{border:1px solid var(--ln);border-radius:10px;padding:8px;background:#fff8d6}.memo.pin{border-color:var(--ac);box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 25%,transparent)}
+.memo textarea{width:100%;min-height:130px;border:0;background:transparent;resize:vertical;font-size:15px;color:#1b1f27}body.dark .memo .dim{color:#667085}
+.my-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.my-h{text-align:center;font-size:12px;font-weight:700;color:var(--dim)}.my-h.su{color:#d92d20}.my-h.sa{color:#2f5bea}
+.my-c{min-height:58px;border:1px solid var(--ln);border-radius:6px;padding:2px 4px;display:flex;flex-direction:column;gap:2px;overflow:hidden}.my-c.past{opacity:.45}.my-c.now{border-color:var(--ac);box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 30%,transparent)}
+.my-d{font-size:11px;color:var(--dim)}.my-i{font-size:11px;color:#fff;border-radius:4px;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bd{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:16px}
 </style>
 </head>
 <body class="light">
-<div id="hd"><span class="unit" id="unit"></span><span class="dim" id="date"></span><span class="tick" id="tick"></span><button class="pri" data-act="tools">편의 기능</button><span class="clock" id="clock"></span></div>
+<div id="hd"><span class="unit" id="unit"></span><span class="dim" id="date"></span><span class="tick" id="tick"></span><button class="pri" data-act="tools">편의 기능</button><button id="tmchip" data-act="tmchip" data-ic="" style="display:none;font-weight:800;font-variant-numeric:tabular-nums"></button><span class="clock" id="clock"></span></div>
 <div id="grid"></div>
 <div id="banners"></div>
 <style id="fxcss"></style>
@@ -181,7 +193,7 @@ const A = {
   survey(e) { respond(e.dataset.id); },
   svres(e) { const s = db.surveys.find(x => x.id === e.dataset.id); if (s) { const r = CC.svResult(db, s); CC.modal('종합 결과 — ' + s.title, s.options.map(o => `<div class="sec"><h5>${esc(o)} <b>${r.by[o].length}</b></h5><span class="dim">${esc(r.by[o].join(', ')) || '-'}</span></div>`).join('') + `<div class="sec"><h5>미응답 <b>${r.none.length}</b></h5><span class="dim">${esc(r.none.join(', ')) || '-'}</span></div>`); } },
   tools() {
-    CC.modal('편의 기능', `<div class="opts">${[['calc', '전역일 계산기', '상병 전역일까, 병장 전역일까', 'calculator'], ['myduty', '내 근무 조회', '앞으로 2주간 내 근무', 'user-search'], ['dday', '전역 D-day', '용사 전역 순서 · 복무율', 'hourglass'], ['bday', '이번 달 생일자', '', 'cake'], ['tt', '일과 시간표', '', 'clock']].map(x => `<button data-act="tool" data-v="${x[0]}">${CC.icon(x[3])}${x[1]}<div class="dim" style="font-size:12px;font-weight:400">${x[2]}</div></button>`).join('')}</div>`);
+    CC.modal('편의 기능', `<div class="opts">${[['calc', '전역일 계산기', '상병 전역일까, 병장 전역일까', 'calculator'], ['myduty', '내 근무 조회', '앞으로 2주간 내 근무', 'user-search'], ['dday', '전역 D-day', '용사 전역 순서 · 복무율', 'hourglass'], ['bday', '이번 달 생일자', '', 'cake'], ['my', '내 일정 한눈에', '근무 · 휴가 · 전역 · 생일', 'calendar-check'], ['pick', '랜덤 뽑기', '출타 · 근무자 자동 제외', 'dices'], ['timer', '타이머 · 스톱워치', '', 'timer'], ['memo', '메모장', '', 'notebook-pen'], ['tt', '일과 시간표', '', 'clock']].map(x => `<button data-act="tool" data-v="${x[0]}">${CC.icon(x[3])}${x[1]}<div class="dim" style="font-size:12px;font-weight:400">${x[2]}</div></button>`).join('')}</div>`);
   },
   tool(e) {
     document.querySelectorAll('.modal-bg').forEach(m => m.remove()); const v = e.dataset.v, t = today();
@@ -195,6 +207,7 @@ const A = {
     else if (v === 'bday') { const l = CC.active(db).filter(p => p.birth && p.birth.slice(5, 7) === t.slice(5, 7)).sort((a, b) => a.birth.slice(8) - b.birth.slice(8));
       CC.modal(`${+t.slice(5, 7)}월 생일자`, l.map(p => `<div class="bd"><span class="chip" style="background:#c2588f">${+p.birth.slice(8)}일</span><b>${esc(pl(p))}</b><span class="dim">${esc(p.squad || '')}</span></div>`).join('') || '<p class="dim">이번 달 생일자가 없습니다.</p>'); }
     else if (v === 'tt') CC.modal('일과 시간표', W.timetable.body());
+    else if (TOOL[v]) TOOL[v]();
   },
   'remark-add'() {
     const m = CC.modal('REMARK 작성', `<div class="fld"><label>분류</label><select id="rc"><option>물품</option><option>시설 개선</option><option>기타</option></select></div><div class="fld"><label>내용</label><textarea id="rt" placeholder="예) 2생활관 건조대 파손 / 샤워장 온수 시간 연장 건의"></textarea></div><div class="fld"><label>작성자</label><div class="row"><input id="ra" readonly placeholder="이름 선택" style="flex:1"><button id="rp">이름 선택</button></div></div>`,
@@ -206,6 +219,93 @@ const A = {
     m.el.querySelector('#rp').onclick = () => CC.pickPerson({ title: '작성자 선택', people: CC.active(db), onPick: id => m.el.querySelector('#ra').value = pl(CC.byId(db, id)) });
   }
 };
+/* ---------- 편의 기능: 내 일정 · 랜덤 뽑기 · 타이머 · 메모장 ---------- */
+const big = (m, w) => { m.el.closest('.modal').style.maxWidth = w + 'px'; return m; };
+const rp = { n: 1, cat: '용사', squad: '', away: true, duty: true, ex: new Set(), win: [], hist: [], m: null, spin: 0 };
+function rpPool() {
+  const t = today(), aw = CC.awayMap(db, t), on = new Set([].concat(...Object.values(db.duties[t] || {}).map(a => [].concat(...a))));
+  return CC.active(db).filter(p => (!rp.cat || p.cat === rp.cat) && (!rp.squad || p.squad === rp.squad) && !(rp.away && aw[p.id]) && !(rp.duty && on.has(p.id)));
+}
+function rpDraw() {
+  const pool = rpPool(), ok = pool.filter(p => !rp.ex.has(p.id)), sq = [...new Set(CC.active(db).map(p => p.squad).filter(Boolean))];
+  const h = `<div class="row"><label>뽑을 인원 <input type="number" min="1" max="99" style="width:70px" data-rp="n" value="${rp.n}"></label><label>대상 <select data-rp="cat"><option value="">전체</option>${CC.CATS.map(c => `<option ${rp.cat === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label><label>소속 <select data-rp="squad"><option value="">전체</option>${sq.map(c => `<option ${rp.squad === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label><label><input type="checkbox" data-rp="away" ${rp.away ? 'checked' : ''}> 출타자 제외</label><label><input type="checkbox" data-rp="duty" ${rp.duty ? 'checked' : ''}> 금일 근무자 제외</label></div>`
+    + `<div class="rp-out" id="rpout">${rp.win.length ? rp.win.map(n => `<span class="rp-w">${esc(n)}</span>`).join('') : '<span class="dim">아래 버튼을 누르면 뽑습니다</span>'}</div>`
+    + `<div class="row" style="justify-content:center;margin:10px 0"><button class="pri" data-act="rp-go" style="font-size:20px;padding:12px 40px">${CC.icon('dices')} ${rp.win.length ? '다시 뽑기' : '뽑기'}</button>${rp.win.length ? '<button data-act="rp-exw">뽑힌 사람 빼고 다시</button>' : ''}</div>`
+    + `<div class="sec"><h5>뽑기 대상 <b>${ok.length}</b>명 <span class="dim" style="font-weight:400">— 이름을 누르면 이번 뽑기에서 뺍니다</span>${rp.ex.size ? '<button class="sm" data-act="rp-reset">제외 초기화</button>' : ''}</h5>${pool.map(p => `<span class="tag rp-n ${rp.ex.has(p.id) ? 'x' : ''}" data-act="rp-ex" data-id="${p.id}">${esc(pl(p))}</span>`).join('') || '<span class="dim">대상 인원이 없습니다</span>'}</div>`
+    + (rp.hist.length ? `<div class="sec"><h5>이전 결과</h5>${rp.hist.slice(0, 5).map(x => `<div class="dim">${x.at} · ${esc(x.names.join(', '))}</div>`).join('')}</div>` : '');
+  if (rp.m && document.contains(rp.m.el)) rp.m.el.innerHTML = h; else rp.m = big(CC.modal('랜덤 뽑기', h), 820);
+}
+function rpGo() {
+  const ok = rpPool().filter(p => !rp.ex.has(p.id)), n = Math.min(Math.max(1, rp.n), ok.length); if (!ok.length) return CC.toast('뽑을 대상이 없습니다');
+  const a = ok.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  const win = a.slice(0, n), out = $('#rpout'); clearInterval(rp.spin); let k = 0;
+  rp.spin = setInterval(() => { // 이름이 빠르게 바뀌다가 멈춘다
+    if (!document.contains(out)) return clearInterval(rp.spin);
+    if (++k > 14) { clearInterval(rp.spin); rp.win = win.map(p => pl(p)); rp.lastIds = win.map(p => p.id); rp.hist.unshift({ at: CC.nowHM(), names: rp.win }); api.beep(); return rpDraw(); }
+    out.innerHTML = win.map(() => `<span class="rp-w roll">${esc(pl(ok[Math.floor(Math.random() * ok.length)]))}</span>`).join('');
+  }, 80);
+}
+const tm = { sw: { run: false, base: 0, t0: 0, laps: [] }, td: { run: false, left: 300000, end: 0, set: 300000 }, m: null };
+const swNow = () => tm.sw.base + (tm.sw.run ? Date.now() - tm.sw.t0 : 0), tdNow = () => tm.td.run ? Math.max(0, tm.td.end - Date.now()) : tm.td.left;
+const fSw = ms => `${CC.pad(Math.floor(ms / 60000))}:${CC.pad(Math.floor(ms / 1000) % 60)}.${Math.floor(ms / 100) % 10}`, fTd = ms => { const s = Math.ceil(ms / 1000); return (s >= 3600 ? Math.floor(s / 3600) + ':' : '') + CC.pad(Math.floor(s / 60) % 60) + ':' + CC.pad(s % 60); };
+function tmDraw() {
+  const { sw, td } = tm;
+  const h = `<div class="tm"><div class="card"><h4>${CC.icon('timer')} 타이머</h4><div class="tm-d" id="td-d">${fTd(tdNow())}</div><div class="row" style="justify-content:center">${[1, 3, 5, 10, 30, 60].map(n => `<button class="sm" data-act="td-set" data-v="${n}">${n}분</button>`).join('')}</div><div class="row" style="justify-content:center;margin-top:6px"><label><input type="number" min="0" max="999" id="td-m" style="width:64px" value="${Math.floor(td.set / 60000)}"> 분</label><label><input type="number" min="0" max="59" id="td-s" style="width:58px" value="${Math.floor(td.set / 1000) % 60}"> 초</label><button class="sm" data-act="td-set">맞추기</button></div><div class="row" style="justify-content:center;margin-top:10px"><button class="pri" data-act="td-go">${td.run ? '일시정지' : '시작'}</button><button data-act="td-reset">초기화</button></div><p class="dim" style="text-align:center;font-size:12px">창을 닫아도 계속 갑니다. 끝나면 알림음과 배너가 뜹니다.</p></div>`
+    + `<div class="card"><h4>${CC.icon('clock')} 스톱워치</h4><div class="tm-d" id="sw-d">${fSw(swNow())}</div><div class="row" style="justify-content:center;margin-top:10px"><button class="pri" data-act="sw-go">${sw.run ? '정지' : '시작'}</button><button data-act="sw-lap">기록</button><button data-act="sw-reset">초기화</button></div><div class="tm-laps">${sw.laps.map((l, i) => `<div><span class="dim">${i + 1}</span><b>${fSw(l)}</b><span class="dim">+${fSw(l - (sw.laps[i - 1] || 0))}</span></div>`).reverse().join('')}</div></div></div>`;
+  if (tm.m && document.contains(tm.m.el)) tm.m.el.innerHTML = h; else tm.m = big(CC.modal('타이머 · 스톱워치', h), 760);
+}
+setInterval(() => {
+  const { sw, td } = tm, a = $('#sw-d'), b = $('#td-d'), chip = $('#tmchip');
+  if (td.run && tdNow() <= 0) { td.run = false; td.left = 0; api.banner('⏰ 타이머 종료 (' + fTd(td.set) + ')', '#d92d20', 60); let n = 0; const iv = setInterval(() => { api.beep(); if (++n >= 4) clearInterval(iv); }, 500); if (tm.m && document.contains(tm.m.el)) tmDraw(); }
+  if (a) a.textContent = fSw(swNow()); if (b) b.textContent = fTd(tdNow());
+  chip.style.display = td.run || sw.run ? '' : 'none'; chip.textContent = td.run ? '⏰ ' + fTd(tdNow()) : sw.run ? '⏱ ' + fSw(swNow()) : '';
+}, 100);
+const memo = { m: null };
+function memoDraw() {
+  const l = db.memos.slice().sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || (a.at < b.at ? 1 : -1));
+  const h = `<div class="row"><button class="pri" data-act="memo-add">새 메모</button><span class="dim">적으면 바로 저장됩니다. 관리 화면 백업에도 함께 들어갑니다.</span></div><div class="memos">${l.map(x => `<div class="memo ${x.pin ? 'pin' : ''}"><textarea data-memo="${x.id}" placeholder="메모를 적으세요">${esc(x.text)}</textarea><div class="row"><span class="dim" style="font-size:12px">${esc(x.at)}</span><span class="sp" style="flex:1"></span><button class="sm" data-act="memo-pin" data-id="${x.id}">${x.pin ? '고정 해제' : '고정'}</button><button class="sm" data-act="memo-del" data-id="${x.id}">삭제</button></div></div>`).join('') || '<p class="dim">메모가 없습니다. "새 메모"를 누르세요.</p>'}</div>`;
+  if (memo.m && document.contains(memo.m.el)) memo.m.el.innerHTML = h; else memo.m = big(CC.modal('메모장', h), 900);
+}
+function myView(id) {
+  const p = CC.byId(db, id), t = today(), aw = CC.awayMap(db, t)[id], loc = db.locations[id], place = loc && db.places.find(x => x.id === loc.place), items = {}, add = (d, c, col, txt) => (items[d] = items[d] || []).push({ c, col, txt });
+  const end = CC.addDays(t, 60);
+  db.events.forEach(e => { const mine = (e.pids || []).includes(id), all = !(e.pids || []).length && !CC.AWAY.includes(e.type); if (!mine && !all) return; for (let d = e.start < t ? t : e.start; d <= e.end && d <= end; d = CC.addDays(d, 1)) add(d, e.type, CC.EVT[e.type] || '#667085', (e.title || e.type) + (e.time ? ' ' + e.time : '') + (!CC.AWAY.includes(e.type) ? '' : d === e.start && e.end > e.start ? ' 출발' : d === e.end && e.end > e.start ? ' 복귀' : '')); });
+  for (let d = t; d <= end; d = CC.addDays(d, 1)) { const dd = db.duties[d] || {}; db.dutyTypes.forEach(ty => ty.shifts.forEach((sh, si) => { if (((dd[ty.id] || [])[si] || []).includes(id)) add(d, '근무', '#3b7fc4', ty.name + ' ' + sh); })); }
+  if (p.birth) { for (let d = t; d <= end; d = CC.addDays(d, 1)) if (d.slice(5) === p.birth.slice(5)) add(d, '생일', '#c2588f', '생일'); }
+  const dis = CC.disOf(p); if (dis && dis >= t && dis <= end) add(dis, '전역', '#1a9c5b', '전역');
+  let h = `<div class="row"><b style="font-size:20px">${esc(pl(p))}</b><span class="dim">${esc(p.squad || '')}</span><span class="chip" style="background:${aw ? CC.EVT[aw] || '#667085' : '#1a9c5b'}">${aw ? aw + ' 중' : '영내' + (place ? ' · ' + esc(place.name) : '')}</span></div>`;
+  if (p.cat === '용사' && p.enlist) { const sv = CC.service(p.enlist, p.months, p.miss), tot = CC.diffDays(sv.enlist, sv.dis) + 1, pc = Math.max(0, Math.min(100, (CC.diffDays(sv.enlist, t) + 1) / tot * 100)); h += `<div class="card" style="margin:8px 0"><div class="row"><b>전역 ${sv.dis}</b><b style="color:var(--ac);font-size:18px">D-${CC.diffDays(t, sv.dis)}</b><div class="bar" style="flex:1"><i style="width:${pc}%"></i></div><b>${pc.toFixed(1)}%</b></div></div>`; }
+  const s0 = CC.addDays(t, -CC.dow(t)); let g = CC.DOW.map((w, i) => `<div class="my-h${i === 0 ? ' su' : i === 6 ? ' sa' : ''}">${w}</div>`).join('');
+  for (let i = 0; i < 35; i++) { const d = CC.addDays(s0, i), it = items[d] || []; g += `<div class="my-c${d === t ? ' now' : ''}${d < t ? ' past' : ''}"><span class="my-d">${+d.slice(8) === 1 || i === 0 ? CC.md(d) : +d.slice(8)}</span>${it.map(x => `<span class="my-i" style="background:${x.col}" title="${esc(x.txt)}">${esc(x.c === '근무' ? x.txt : x.c)}</span>`).join('')}</div>`; }
+  h += `<div class="my-g">${g}</div>`;
+  const ds = Object.keys(items).sort();
+  h += `<div class="sec" style="margin-top:10px"><h5>앞으로 60일 <b>${ds.reduce((n, d) => n + items[d].length, 0)}</b>건</h5><div style="max-height:30vh;overflow:auto"><table>${ds.map(d => items[d].map(x => `<tr><td style="white-space:nowrap">${CC.md(d)} (${CC.DOW[CC.dow(d)]})${d === t ? ' <span class="badge">오늘</span>' : ''}</td><td><span class="chip" style="background:${x.col}">${esc(x.c)}</span></td><td class="l">${esc(x.txt)}</td><td class="dim">D-${CC.diffDays(t, d)}</td></tr>`).join('')).join('') || '<tr><td class="dim">예정된 일정 · 근무가 없습니다.</td></tr>'}</table></div></div>`;
+  const sv = CC.svActive(db).filter(s => CC.svTargets(db, s).some(q => q.id === id) && !s.responses[id]);
+  if (sv.length) h += `<div class="sec"><h5>아직 응답하지 않은 인원 종합 <b>${sv.length}</b></h5>${sv.map(s => `<div class="sv" data-act="survey" data-id="${s.id}"><b>${esc(s.title)}</b> <span class="dim">마감 ${esc(s.end.replace('T', ' '))}</span></div>`).join('')}</div>`;
+  big(CC.modal('내 일정 한눈에', h), 900);
+}
+const TOOL = {
+  my() { CC.pickPerson({ title: '내 일정 한눈에 — 이름을 누르세요', people: CC.active(db), onPick: myView }); },
+  pick() { rp.win = []; rpDraw(); }, timer: tmDraw, memo: memoDraw
+};
+Object.assign(A, {
+  'rp-go'() { rpGo(); }, 'rp-ex'(e) { const id = e.dataset.id; rp.ex.has(id) ? rp.ex.delete(id) : rp.ex.add(id); rpDraw(); }, 'rp-reset'() { rp.ex.clear(); rpDraw(); },
+  'rp-exw'() { (rp.lastIds || []).forEach(id => rp.ex.add(id)); rpGo(); },
+  'td-set'(e) { const td = tm.td, ms = e.dataset.v ? +e.dataset.v * 60000 : (+$('#td-m').value || 0) * 60000 + (+$('#td-s').value || 0) * 1000; if (ms <= 0) return; td.run = false; td.set = td.left = ms; tmDraw(); },
+  'td-go'() { const td = tm.td; if (td.run) { td.left = tdNow(); td.run = false; } else { if (td.left <= 0) td.left = td.set; td.end = Date.now() + td.left; td.run = true; } tmDraw(); },
+  'td-reset'() { tm.td.run = false; tm.td.left = tm.td.set; tmDraw(); },
+  'sw-go'() { const sw = tm.sw; if (sw.run) { sw.base = swNow(); sw.run = false; } else { sw.t0 = Date.now(); sw.run = true; } tmDraw(); },
+  'sw-lap'() { if (swNow() > 0) { tm.sw.laps.push(swNow()); tmDraw(); } }, 'sw-reset'() { Object.assign(tm.sw, { run: false, base: 0, laps: [] }); tmDraw(); },
+  'memo-add'() { CC.update(d => d.memos.push({ id: CC.uid(), text: '', at: CC.stamp(), pin: false })); memoDraw(); const ta = memo.m.el.querySelector('textarea'); if (ta) ta.focus(); },
+  'memo-pin'(e) { CC.update(d => { const x = d.memos.find(y => y.id === e.dataset.id); if (x) x.pin = !x.pin; }); memoDraw(); },
+  'memo-del'(e) { const x = db.memos.find(y => y.id === e.dataset.id); if (x && x.text.trim() && !confirm('이 메모를 삭제할까요?')) return; CC.update(d => d.memos = d.memos.filter(y => y.id !== e.dataset.id)); memoDraw(); },
+  tmchip() { tmDraw(); }
+});
+document.addEventListener('change', e => {
+  const t = e.target, d = t.dataset;
+  if (d.rp) { rp[d.rp] = t.type === 'checkbox' ? t.checked : d.rp === 'n' ? Math.max(1, +t.value || 1) : t.value; rpDraw(); }
+  else if (d.memo) CC.update(x => { const m = x.memos.find(y => y.id === d.memo); if (m) { m.text = t.value; m.at = CC.stamp(); } });
+});
 function respond(sid) {
   const s = db.surveys.find(x => x.id === sid); if (!s || CC.svStatus(s) !== '진행중') return CC.toast('마감된 종합입니다');
   CC.pickPerson({
