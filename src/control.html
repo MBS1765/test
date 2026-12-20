@@ -31,11 +31,23 @@ body.dark .nt.sel{color:#1a1305}
 .item.click{cursor:pointer}.item.click:hover{background:var(--pn2)}
 .sv{border:1px solid var(--ln);border-radius:8px;padding:8px 10px;margin-bottom:8px;cursor:pointer;background:var(--pn2)}
 .sv:hover{border-color:var(--ac)}
-.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
-.place{border:1px dashed var(--ln);border-radius:8px;padding:6px;min-height:76px;cursor:pointer}
-.place.over,.place:hover{border-color:var(--ac)}
-.place h4{margin:0 0 4px;font-size:13px;display:flex;justify-content:space-between}
-.place.away{cursor:default;opacity:.7;border-style:solid}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;align-items:start}
+.place{border:1.5px solid color-mix(in srgb,var(--c) 45%,var(--ln));border-radius:10px;background:var(--pn);overflow:hidden;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.place.big{grid-column:1/-1}
+.place h4{margin:0;padding:6px 10px;font-size:14px;display:flex;align-items:center;gap:6px;background:color-mix(in srgb,var(--c) 15%,var(--pn));color:color-mix(in srgb,var(--c) 75%,var(--tx));border-bottom:1.5px solid color-mix(in srgb,var(--c) 45%,var(--ln))}
+.place h4 span{flex:1}.place h4 b{background:var(--c);color:#fff;border-radius:11px;min-width:24px;text-align:center;padding:0 7px;font-size:13px}
+.place .pb{padding:8px}.place .tags{display:flex;flex-wrap:wrap;gap:5px}
+.place .empty{color:var(--dim);font-size:12px;text-align:center;padding:8px 0}
+.place .sqs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+.place .sq{border:1px solid var(--ln);border-radius:8px;padding:6px 8px;background:var(--pn2)}
+.place .sq h5{margin:0 0 5px;font-size:12px;color:var(--dim);display:flex;justify-content:space-between}
+.place.over,.place:hover{border-color:var(--c);box-shadow:0 3px 12px color-mix(in srgb,var(--c) 25%,transparent)}
+.place.away{cursor:default}
+.board .nt{margin:0;display:inline-flex;align-items:center;gap:5px;border:1px solid var(--ln);border-radius:6px;padding:2px 8px 2px 3px;background:var(--pn);font-weight:700;font-size:13.5px;cursor:grab;transition:transform .12s,box-shadow .12s,border-color .12s}
+.board .nt small{font-weight:600;font-size:11px;background:var(--pn2);border-radius:4px;padding:1px 5px;color:var(--dim)}
+.board .nt:hover{border-color:var(--c);transform:translateY(-1px);box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.board .nt.sel{background:var(--ac);color:var(--ac-tx);border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 30%,transparent)}
+.board .nt.off{cursor:default;opacity:.8;font-weight:600}
 .nt{display:inline-block;background:var(--pn2);border:1px solid var(--ln);border-radius:5px;padding:3px 8px;margin:2px;cursor:grab;user-select:none;font-size:13px}
 .nt.sel{background:var(--ac);color:var(--ac-tx);border-color:var(--ac);font-weight:700}
 .tt tr.now td{background:var(--ac);color:var(--ac-tx);font-weight:700}
@@ -117,9 +129,17 @@ const W = {
     body() {
       const t = today(), aw = CC.awayMap(db, t), act = CC.active(db, t), def = (db.places[0] || {}).id;
       const at = p => { const l = db.locations[p.id]; return l && db.places.some(x => x.id === l.place) ? l.place : def; };
-      let h = db.places.map(pc => { const ps = act.filter(p => !aw[p.id] && at(p) === pc.id); return `<div class="place" data-place="${pc.id}"><h4><span>${esc(pc.name)}</span><span class="dim">${ps.length}</span></h4>${ps.map(p => `<span class="nt ${selTag === p.id ? 'sel' : ''}" draggable="true" data-pid="${p.id}" title="${esc((db.locations[p.id] || {}).at || '')}">${esc(pl(p))}</span>`).join('')}</div>`; }).join('');
+      const COL = ['#3d5a2a', '#3b7fc4', '#8468cc', '#b87a2a', '#2f8f8a', '#c2588f', '#b8504a', '#6c7a86'];
+      const tagOf = p => `<span class="nt ${selTag === p.id ? 'sel' : ''}" draggable="true" data-pid="${p.id}" title="${esc((db.locations[p.id] || {}).at || '')}"><small>${esc(CC.rankOf(p, t) || '')}</small>${esc(p.name)}</span>`;
+      const box = (pc, i) => {
+        const ps = act.filter(p => !aw[p.id] && at(p) === pc.id), big = ps.length > 10; let inner;
+        if (big) { const g = {}; ps.forEach(p => (g[p.squad || '기타'] = g[p.squad || '기타'] || []).push(p)); inner = Object.keys(g).map(k => `<div class="sq"><h5>${esc(k)} <span>${g[k].length}</span></h5><div class="tags">${g[k].map(tagOf).join('')}</div></div>`).join(''); }
+        else inner = ps.length ? `<div class="tags">${ps.map(tagOf).join('')}</div>` : '<div class="empty">없음</div>';
+        return `<div class="place ${big ? 'big' : ''}" data-place="${pc.id}" style="--c:${COL[i % COL.length]}"><h4>${CC.icon('map-pin')}<span>${esc(pc.name)}</span><b>${ps.length}</b></h4><div class="pb ${big ? 'sqs' : ''}">${inner}</div></div>`;
+      };
+      let h = db.places.map(box).join('');
       const out = act.filter(p => aw[p.id]);
-      h += `<div class="place away"><h4><span>영외 (휴가 · 외출 · 외박)</span><span class="dim">${out.length}</span></h4>${out.map(p => `<span class="tag">${esc(pl(p))} <span class="dim">${aw[p.id]}</span></span>`).join('')}</div>`;
+      h += `<div class="place away" style="--c:#6c7a86"><h4>${CC.icon('door-open')}<span>영외 (휴가 · 외출 · 외박)</span><b>${out.length}</b></h4><div class="pb">${out.length ? `<div class="tags">${out.map(p => `<span class="nt off"><small>${esc(aw[p.id])}</small>${esc(p.name)}</span>`).join('')}</div>` : '<div class="empty">없음</div>'}</div></div>`;
       return `<div class="board">${h}</div>`;
     }
   },
