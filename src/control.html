@@ -16,6 +16,8 @@ body.dark .nt.sel{color:#1a1305}
 .w{background:var(--pn);border:1px solid var(--ln);border-radius:8px;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
 .w-title{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--ln);font-weight:800;font-size:14px;flex:none}
 .w-title .sp{flex:1}
+.w-ic{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:7px;background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--ac);font-size:13px}
+.opts .ic{width:22px;height:22px;color:var(--ac);margin-right:8px;vertical-align:-5px}
 .w-body{flex:1;min-height:0;overflow:auto;padding:8px 10px}
 #w-calendar .w-body{padding:2px;overflow:auto}
 .sec{margin-bottom:8px}.sec>h5{margin:0 0 2px;font-size:13px;display:flex;gap:6px;align-items:center}
@@ -138,7 +140,7 @@ function render() {
     if (!el) { el = document.createElement('section'); el.className = 'w'; el.id = 'w-' + l.id; el.innerHTML = '<div class="w-title"></div><div class="w-body"></div>'; g.append(el); }
     el.style.gridColumn = `${l.x + 1} / span ${l.w}`; el.style.gridRow = `${l.y + 1} / span ${l.h}`;
     if (el.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
-    el.firstChild.innerHTML = `<span class="w-name">${esc(CC.WIDGETS[l.id])}</span>` + (W[l.id].head ? W[l.id].head() : '');
+    el.firstChild.innerHTML = `<span class="w-ic">${CC.icon(CC.WICON[l.id])}</span><span class="w-name">${esc(CC.WIDGETS[l.id])}</span>` + (W[l.id].head ? W[l.id].head() : '');
     const b = el.lastChild, st = b.scrollTop; b.innerHTML = W[l.id].body(); b.scrollTop = st;
   });
   [...g.children].forEach(c => { if (!keep.has(c.id)) c.remove(); });
@@ -154,7 +156,7 @@ const A = {
   survey(e) { respond(e.dataset.id); },
   svres(e) { const s = db.surveys.find(x => x.id === e.dataset.id); if (s) { const r = CC.svResult(db, s); CC.modal('종합 결과 — ' + s.title, s.options.map(o => `<div class="sec"><h5>${esc(o)} <b>${r.by[o].length}</b></h5><span class="dim">${esc(r.by[o].join(', ')) || '-'}</span></div>`).join('') + `<div class="sec"><h5>미응답 <b>${r.none.length}</b></h5><span class="dim">${esc(r.none.join(', ')) || '-'}</span></div>`); } },
   tools() {
-    CC.modal('편의 기능', `<div class="opts">${[['calc', '전역일 계산기', '상병 전역일까, 병장 전역일까'], ['myduty', '내 근무 조회', '앞으로 2주간 내 근무'], ['dday', '전역 D-day', '용사 전역 순서 · 복무율'], ['bday', '이번 달 생일자', ''], ['tt', '일과 시간표', '']].map(x => `<button data-act="tool" data-v="${x[0]}">${x[1]}<div class="dim" style="font-size:12px;font-weight:400">${x[2]}</div></button>`).join('')}</div>`);
+    CC.modal('편의 기능', `<div class="opts">${[['calc', '전역일 계산기', '상병 전역일까, 병장 전역일까', 'calculator'], ['myduty', '내 근무 조회', '앞으로 2주간 내 근무', 'user-search'], ['dday', '전역 D-day', '용사 전역 순서 · 복무율', 'hourglass'], ['bday', '이번 달 생일자', '', 'cake'], ['tt', '일과 시간표', '', 'clock']].map(x => `<button data-act="tool" data-v="${x[0]}">${CC.icon(x[3])}${x[1]}<div class="dim" style="font-size:12px;font-weight:400">${x[2]}</div></button>`).join('')}</div>`);
   },
   tool(e) {
     document.querySelectorAll('.modal-bg').forEach(m => m.remove()); const v = e.dataset.v, t = today();

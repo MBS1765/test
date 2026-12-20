@@ -18,3 +18,8 @@
 ## 개발
 
 `src/` 를 고친 뒤 `node build.js` 를 실행하면 공용 CSS · JS 가 각 HTML 안에 들어간 완성 파일 3개가 만들어진다.
+
+## 아이콘
+
+`src/icons/` 의 SVG 는 [Lucide](https://lucide.dev) 아이콘(ISC 라이선스, `src/icons/LICENSE`)을 내려받아 둔 것입니다.
+`node build.js` 가 세 HTML 안에 그대로 넣으므로 실행 중 외부 통신은 없습니다.

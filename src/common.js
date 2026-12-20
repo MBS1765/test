@@ -25,6 +25,23 @@ const CC = (function () {
   const EVT = { 휴가: '#3f9463', 외출: '#3b7fc4', 외박: '#8468cc', 파견: '#b87a2a', 입원: '#b8504a', 훈련: '#c94a4a', 행사: '#b8922a', 기타: '#6c7a86' };
   const AWAY = ['휴가', '외출', '외박', '파견', '입원'];
   const BRANCH = { '육군·해병 (18개월)': 18, '해군 (20개월)': 20, '공군·사회복무 (21개월)': 21 };
+  /* ---------- 아이콘 ---------- */
+  const icon = (n, size) => typeof CC_ICONS !== 'undefined' && CC_ICONS[n] ? `<svg class="ic" viewBox="0 0 24 24" ${size ? `style="width:${size}px;height:${size}px"` : ''} fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CC_ICONS[n]}</svg>` : '';
+  const WICON = { calendar: 'calendar-days', remark: 'message-square-text', notice: 'megaphone', today: 'door-open', duty: 'shield', survey: 'clipboard-list', birthday: 'cake', strength: 'users', fill: 'chart-pie', board: 'map-pin', timetable: 'clock', calc: 'calculator', custom: 'puzzle' };
+  const ACTICON = [[/^open-control$/, 'monitor'], [/^open-admin$/, 'sliders-horizontal'], [/^open-editor$/, 'blocks'], [/^tools$/, 'wrench'], [/-add$|^new-/, 'plus'], [/-edit$|^dtype-edit$/, 'pencil'], [/-del$|^rm$|^wipe$/, 'trash-2'], [/print/, 'printer'],
+    [/^backup$|^export$|csv/, 'download'], [/^restore$|^import$/, 'upload'], [/copy|^dup$/, 'copy'], [/-save$/, 'save'], [/confirm|apply/, 'check'], [/^mk-go$/, 'wand-sparkles'], [/^test$/, 'play'], [/^check$/, 'circle-check'], [/^seed$/, 'database'],
+    [/code$/, 'code'], [/swap/, 'repeat'], [/close$/, 'lock'], [/resp$/, 'user-check'], [/reset$/, 'rotate-ccw'], [/bulk$/, 'clipboard-paste'], [/contrib$/, 'history'], [/^duty-set$/, 'user-plus']];
+  const ARROW = { '◀': 'chevron-left', '▶': 'chevron-right', '▲': 'chevron-up', '▼': 'chevron-down' };
+  /* 버튼에 아이콘을 자동으로 붙인다 (화면을 다시 그릴 때마다) */
+  function decorate(root) {
+    (root || document).querySelectorAll('button[data-act]:not([data-ic])').forEach(b => {
+      b.dataset.ic = 1; if (b.querySelector('svg') || b.children.length) return; const a = b.dataset.act, tx = b.textContent.trim();
+      if (ARROW[tx]) { b.innerHTML = icon(ARROW[tx]); b.classList.add('ib'); return; }
+      const n = a === 'theme' ? (b.dataset.v === 'dark' ? 'moon' : 'sun') : (ACTICON.find(x => x[0].test(a)) || [])[1]; if (!n) return;
+      b.innerHTML = icon(n) + '<span>' + esc(tx.replace(/^\+\s*/, '')) + '</span>';
+    });
+  }
+  if (typeof MutationObserver !== 'undefined') addEventListener('DOMContentLoaded', () => { decorate(); new MutationObserver(() => decorate()).observe(document.body, { childList: true, subtree: true }); });
   const WIDGETS = {
     calendar: '월중 행사 달력', remark: 'REMARK 게시판', notice: '공지사항', today: '금일 출타 · 복귀 · 전역',
     duty: '금일 근무자', survey: '인원 종합', birthday: '금일 생일자', strength: '인원 현황', fill: '보직률',
@@ -377,6 +394,6 @@ const CC = (function () {
 
   return { load, update, check, sub: f => subs.push(f), onCmd: f => cmdSubs.push(f), sendCmd, get db() { return db; }, defaults, defLayout,
     pad, ymd, today, pd, addDays, addMonths, diffDays, DOW, dow, nowHM, stamp, uid, esc, md,
-    CATS, RANKS, EVT, AWAY, BRANCH, WIDGETS, service, rankAt, rankCalc, zeroMiss, calcState, rankOf, disOf, pl, byId, names, active, awayMap, awayOn, returnees, discharging, birthdays,
+    CATS, RANKS, EVT, AWAY, BRANCH, WIDGETS, WICON, icon, decorate, service, rankAt, rankCalc, zeroMiss, calcState, rankOf, disOf, pl, byId, names, active, awayMap, awayOn, returnees, discharging, birthdays,
     strength, fill, svStatus, svTargets, svResult, svActive, dayItems, ttToday, view, modal, toast, pickPerson, vars, tpl, applyTheme, runScript, seedSample };
 })();

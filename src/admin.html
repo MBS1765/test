@@ -9,7 +9,7 @@
 body{display:flex;height:100vh;overflow:hidden}
 #nav{width:190px;flex:none;background:var(--pn);color:var(--tx);border-right:1px solid var(--ln);display:flex;flex-direction:column;overflow:auto}
 #nav h1{font-size:16px;margin:0;padding:16px 14px 10px}
-#nav a{display:flex;justify-content:space-between;padding:9px 14px;color:inherit;text-decoration:none;cursor:pointer;border-left:3px solid transparent}
+#nav a{display:flex;align-items:center;gap:9px;padding:9px 14px;color:inherit;text-decoration:none;cursor:pointer;border-left:3px solid transparent}
 #nav a:hover{background:var(--pn2)}#nav a.on{background:var(--pn2);border-left-color:var(--ac);font-weight:700}
 #nav .n{background:#c94a4a;color:#fff;border-radius:9px;padding:0 7px;font-size:12px}
 #nav .ft{margin-top:auto;padding:12px 14px;font-size:12px;color:var(--dim)}
@@ -48,6 +48,7 @@ const { esc, pl, today } = CC; const $ = s => document.querySelector(s);
 let db = CC.load(), tab = location.hash.slice(1) || 'dash';
 let cal = new Date(), dutyDate = today(), calcSt = CC.calcState();
 const mk = { ym: today().slice(0, 7), type: 'd_sol', res: null };
+const TICON = { dash: 'layout-dashboard', people: 'users', events: 'calendar-days', duty: 'shield', roster: 'wand-sparkles', survey: 'clipboard-list', notice: 'megaphone', remark: 'message-square-text', handover: 'file-check', places: 'map-pin', layout: 'layout-grid', timetable: 'clock', tools: 'wrench', setup: 'settings' };
 const TABS = [['dash', '대시보드'], ['people', '인원 · 편제'], ['events', '일정 (달력)'], ['duty', '금일 근무'], ['roster', '당직 메이커'], ['survey', '인원 종합'], ['notice', '공지사항'], ['remark', 'REMARK'], ['handover', '인수인계서'], ['places', '위치판'], ['layout', '관제 화면 배치'], ['timetable', '일과 시간표'], ['tools', '편의 기능'], ['setup', '설정 · 백업']];
 
 /* ---------- 폼 ---------- */
@@ -465,8 +466,8 @@ function render() {
   CC.applyTheme(db);
   if (!T[tab]) tab = 'dash';
   const un = db.handovers.filter(h => !h.confirmedAt).length, nr = db.remarks.filter(r => !r.status || r.status === '접수').length;
-  $('#nav').innerHTML = `<h1>${esc(db.unitName)} 관리</h1>` + TABS.map(([k, n]) => `<a class="${k === tab ? 'on' : ''}" data-act="go" data-v="${k}"><span>${n}</span>${k === 'handover' && un ? `<span class="n">${un}</span>` : k === 'remark' && nr ? `<span class="n">${nr}</span>` : ''}</a>`).join('') + '<div class="ft">서버 통신 없음 · 이 PC에만 저장<br>관제 화면과 실시간 연동</div>';
-  const m = $('#main'), st = m.scrollTop; m.innerHTML = T[tab](); m.scrollTop = st; document.title = db.unitName + ' 관리';
+  $('#nav').innerHTML = `<h1>${esc(db.unitName)} 관리</h1>` + TABS.map(([k, n]) => `<a class="${k === tab ? 'on' : ''}" data-act="go" data-v="${k}">${CC.icon(TICON[k])}<span style="flex:1">${n}</span>${k === 'handover' && un ? `<span class="n">${un}</span>` : k === 'remark' && nr ? `<span class="n">${nr}</span>` : ''}</a>`).join('') + '<div class="ft">서버 통신 없음 · 이 PC에만 저장<br>관제 화면과 실시간 연동</div>';
+  const m = $('#main'), st = m.scrollTop; m.innerHTML = T[tab](); { const h2 = m.querySelector('h2'); if (h2) h2.insertAdjacentHTML('afterbegin', CC.icon(TICON[tab])); } m.scrollTop = st; document.title = db.unitName + ' 관리';
   if (tab === 'layout') drawLayout();
   CC.view.calClip(m);
 }
