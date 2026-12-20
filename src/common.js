@@ -75,7 +75,7 @@ const CC = (function () {
       },
       checklist: ['당직 열쇠', '무전기', '당직 근무일지', 'CCTV 정상 작동', '행정반 시건'],
       layout: defLayout(), scripts: [], theme: 'light',
-      memos: [],
+      memos: [], rolls: {},
       maker: { gap: 3, str: 30, b1: true, b2: true, other: true, hol: {}, per: {}, rest: {} }
     };
   }
