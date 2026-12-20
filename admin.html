@@ -52,7 +52,7 @@ td.l,th.l{text-align:left}
 .cal .grp i,.lgo,.lbk{font-style:normal;font-size:10.5px;font-weight:800;border-radius:3px;padding:0 3px;margin-right:4px;white-space:nowrap}
 .cal .grp i.go,.lgo{background:var(--tx);color:var(--pn)}
 .cal .grp i.bk,.lbk{border:1.5px solid var(--tx);color:var(--tx);padding:0 2px}
-.cal .grp p.midn{font-weight:400;color:var(--dim);font-size:11px}
+.cal .grp p.midn{font-weight:500;color:color-mix(in srgb,var(--tx) 72%,var(--pn))}
 .cal .cell.clip::after{content:"더보기 ▾";position:absolute;left:0;right:0;bottom:0;text-align:right;padding:8px 6px 1px;font-size:11px;font-weight:700;color:var(--ac);background:linear-gradient(transparent,var(--pn) 55%)}
 .cal td.hasn .cell{bottom:21px}
 .cal .lvn{position:absolute;left:4px;bottom:3px;font-size:11px;line-height:16px;color:var(--dim);font-weight:700}.cal .lvn b{display:inline-block;min-width:18px;text-align:center;background:#3f8f5f;color:#fff;border-radius:9px;padding:0 5px;font-size:12px;font-weight:800}
@@ -298,9 +298,9 @@ const CC = (function () {
       if (!(e.start <= day && day <= e.end)) return; const c = EVT[e.type] || EVT.기타;
       if (!AWAY.includes(e.type)) return top.push({ c, t: (e.time && e.start === day ? e.time + ' ' : '') + (e.title || e.type) });
       if (e.type === '휴가') (e.pids || []).forEach(i => lv.add(i));
-      const x = g[e.type] = g[e.type] || { type: e.type, c, go: [], back: [], same: [], mid: 0 }, nm = (e.pids || []).map(i => (byId(d, i) || {}).name || '?');
+      const x = g[e.type] = g[e.type] || { type: e.type, c, go: [], back: [], same: [], mid: [] }, nm = (e.pids || []).map(i => (byId(d, i) || {}).name || '?');
       if (e.start === e.end) x.same.push(...nm.map((n, i) => i === 0 && e.time ? e.time + ' ' + n : n));
-      else if (day === e.start) x.go.push(...nm); else if (day === e.end) x.back.push(...nm); else x.mid += nm.length;
+      else if (day === e.start) x.go.push(...nm); else if (day === e.end) x.back.push(...nm); else x.mid.push(...nm);
     });
     discharging(d, day).forEach(p => etc.push({ c: '#d9722c', tag: '전역', t: p.name }));
     d.people.forEach(p => { if (p.birth && p.birth.slice(5) === day.slice(5)) etc.push({ c: '#c2588f', tag: '생일', t: p.name }); });
@@ -319,12 +319,10 @@ const CC = (function () {
         h += `<tr style="height:${100 / weeks}%">`;
         for (let i = 0; i < 7; i++) {
           const dt = new Date(start); dt.setDate(start.getDate() + w * 7 + i); const s = ymd(dt), it = dayItems(d, s);
-          const li = a => esc(a.slice(0, 8).join(', ')) + (a.length > 8 ? ` 외 ${a.length - 8}` : '');
+          const li = a => esc(a.join(', '));
           h += `<td data-date="${s}" class="${it.leave ? 'hasn ' : ''}${dt.getMonth() !== m ? 'out ' : ''}${s === t ? 'today ' : ''}${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}"><div class="cell"><span class="dn">${dt.getDate()}</span>`
             + it.top.map(x => `<span class="it solid" style="background:${x.c}" title="${esc(x.t)}">${esc(x.t)}</span>`).join('')
-            + it.groups.map(x => (x.go.length || x.back.length || x.same.length)
-              ? `<div class="grp" style="--c:${x.c}"><b>${x.type}</b><div>${x.go.length ? `<p><i class="go">출발</i>${li(x.go)}</p>` : ''}${x.back.length ? `<p><i class="bk">복귀</i>${li(x.back)}</p>` : ''}${x.same.length ? `<p>${li(x.same)}</p>` : ''}${x.mid && x.type !== '휴가' ? `<p class="midn">그 외 ${x.mid}명 ${x.type} 중</p>` : ''}</div></div>`
-              : x.type === '휴가' ? '' : `<span class="it mid" style="--c:${x.c}"><b>${x.type} 중</b> ${x.mid}명</span>`).join('')
+            + it.groups.map(x => `<div class="grp" style="--c:${x.c}"><b>${x.type}</b><div>${x.go.length ? `<p><i class="go">출발</i>${li(x.go)}</p>` : ''}${x.back.length ? `<p><i class="bk">복귀</i>${li(x.back)}</p>` : ''}${x.same.length ? `<p>${li(x.same)}</p>` : ''}${x.mid.length ? `<p class="midn">${li(x.mid)}</p>` : ''}</div></div>`).join('')
             + it.etc.map(x => `<span class="it" style="--c:${x.c}"><b>${x.tag}</b> ${esc(x.t)}</span>`).join('') + '</div>' + (it.leave ? `<span class="lvn" title="이 날 휴가자 ${it.leave}명">휴가 <b>${it.leave}</b></span>` : '') + '</td>';
         }
         h += '</tr>';
