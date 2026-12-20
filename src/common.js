@@ -298,7 +298,7 @@ const CC = (function () {
     const bg = document.createElement('div'); bg.className = 'modal-bg';
     bg.innerHTML = `<div class="modal"><h3>${esc(title)}</h3><div class="mb"></div><div class="mf"></div></div>`;
     const mb = bg.querySelector('.mb'), mf = bg.querySelector('.mf'); if (typeof body === 'string') mb.innerHTML = body; else mb.append(body);
-    const close = () => bg.remove();
+    const close = () => { bg.classList.add('out'); setTimeout(() => bg.remove(), 150); };
     (foot || [['닫기']]).forEach(([t, fn, cls]) => { const b = document.createElement('button'); b.textContent = t; if (cls) b.className = cls; b.onclick = () => { if (!fn || fn(mb) !== false) close(); }; mf.append(b); });
     bg.addEventListener('mousedown', e => { if (e.target === bg) close(); });
     document.body.append(bg); const f = mb.querySelector('input,textarea,select'); if (f) f.focus();

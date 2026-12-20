@@ -85,3 +85,31 @@ details>summary{cursor:pointer;color:var(--dim);padding:4px 0}
 .ic{width:1.15em;height:1.15em;flex:none;vertical-align:-.2em}
 button .ic{margin-right:5px}button.ib .ic{margin:0}button.ib{padding-left:6px;padding-right:6px}
 h2 .ic{margin-right:8px;color:var(--ac)}
+
+/* motion */
+button{transition:background-color .15s,border-color .15s,color .15s,transform .08s,box-shadow .15s}
+button:active{transform:scale(.96)}
+button.pri:hover{box-shadow:0 2px 10px color-mix(in srgb,var(--ac) 40%,transparent)}
+input,select,textarea{transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 22%,transparent)}
+.cal td{transition:border-color .15s,box-shadow .15s,transform .15s}
+.cal td:hover{box-shadow:0 3px 12px rgba(0,0,0,.12);transform:translateY(-1px)}
+@keyframes cc-fade{from{opacity:0}}
+@keyframes cc-pop{from{opacity:0;transform:translateY(14px) scale(.97)}}
+@keyframes cc-up{from{opacity:0;transform:translateY(10px)}}
+@keyframes cc-down{from{opacity:0;transform:translateY(-14px)}}
+@keyframes cc-toast{from{opacity:0;transform:translate(-50%,16px)}}
+@keyframes cc-pulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--ac) 0%,transparent)}0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ac) 45%,transparent)}}
+@keyframes cc-grow{from{width:0}}
+.modal-bg{animation:cc-fade .18s ease-out;transition:opacity .15s}
+.modal{animation:cc-pop .22s cubic-bezier(.2,.9,.3,1.15);transition:transform .15s,opacity .15s;box-shadow:0 18px 50px rgba(0,0,0,.3)}
+.modal-bg.out{opacity:0}.modal-bg.out .modal{transform:translateY(8px) scale(.98);opacity:0}
+.modal .opts>button{animation:cc-up .28s ease-out backwards;transition:transform .15s,border-color .15s,box-shadow .15s}
+.modal .opts>button:nth-child(2){animation-delay:.04s}.modal .opts>button:nth-child(3){animation-delay:.08s}.modal .opts>button:nth-child(4){animation-delay:.12s}.modal .opts>button:nth-child(5){animation-delay:.16s}.modal .opts>button:nth-child(n+6){animation-delay:.2s}
+.modal .opts>button:hover{transform:translateY(-2px);box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.modal .bar>i{animation:cc-grow .6s ease-out}
+.toast{animation:cc-toast .25s cubic-bezier(.2,.9,.3,1.2)}
+.cal td.today{animation:cc-pulse 2.4s ease-in-out 3}
+.enter>*{animation:cc-up .3s ease-out backwards}
+.enter>*:nth-child(2){animation-delay:.04s}.enter>*:nth-child(3){animation-delay:.08s}.enter>*:nth-child(4){animation-delay:.12s}.enter>*:nth-child(n+5){animation-delay:.16s}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

@@ -16,6 +16,11 @@ body.dark .nt.sel{color:#1a1305}
 .w{background:var(--pn);border:1px solid var(--ln);border-radius:8px;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
 .w-title{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--ln);font-weight:800;font-size:14px;flex:none}
 .w-title .sp{flex:1}
+.w{animation:cc-up .45s ease-out backwards;transition:box-shadow .2s,border-color .2s}
+.w:nth-child(2){animation-delay:.05s}.w:nth-child(3){animation-delay:.1s}.w:nth-child(4){animation-delay:.15s}.w:nth-child(5){animation-delay:.2s}.w:nth-child(6){animation-delay:.25s}.w:nth-child(n+7){animation-delay:.3s}
+.w:hover{box-shadow:0 4px 18px rgba(0,0,0,.08)}
+.banner{animation:cc-down .35s cubic-bezier(.2,.9,.3,1.2)}
+.place{transition:border-color .15s,background-color .15s,transform .15s}.place.over{background:color-mix(in srgb,var(--ac) 10%,transparent);transform:scale(1.02)}
 .w-ic{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:7px;background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--ac);font-size:13px}
 .opts .ic{width:22px;height:22px;color:var(--ac);margin-right:8px;vertical-align:-5px}
 .w-body{flex:1;min-height:0;overflow:auto;padding:8px 10px}
