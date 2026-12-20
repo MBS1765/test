@@ -1,0 +1,51 @@
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',system-ui,sans-serif;font-size:14px;line-height:1.45;background:var(--bg);color:var(--tx)}
+body.dark{--bg:#0e1317;--pn:#171f25;--pn2:#1e2830;--ln:#2a3640;--tx:#e7edf1;--dim:#8d9ca8;--ac:#e2a53c;--ac-tx:#1a1305;--ok:#58b47c;--bad:#e06a5f;--in:#111920}
+body.light{--bg:#f1f3f5;--pn:#fff;--pn2:#f6f8f9;--ln:#d9dfe4;--tx:#1b242b;--dim:#62717d;--ac:#1f6f5c;--ac-tx:#fff;--ok:#1f8a52;--bad:#c5443a;--in:#fff}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--ln);background:var(--pn2);border-radius:6px;padding:5px 10px}
+button:hover{border-color:var(--ac)}
+button.pri{background:var(--ac);color:var(--ac-tx);border-color:var(--ac);font-weight:700}
+button.bad{color:var(--bad)}
+button.sm{padding:2px 7px;font-size:12px}
+input,select,textarea{background:var(--in);border:1px solid var(--ln);border-radius:6px;padding:6px 8px;max-width:100%}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+textarea{width:100%;min-height:70px;resize:vertical}
+table{border-collapse:collapse;width:100%}
+th,td{border:1px solid var(--ln);padding:5px 7px;text-align:center}
+th{background:var(--pn2);font-weight:700;white-space:nowrap}
+td.l,th.l{text-align:left}
+.dim{color:var(--dim)}.ok{color:var(--ok)}.badc{color:var(--bad)}.b{font-weight:700}.r{text-align:right}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp{flex:1}
+.chip{display:inline-block;border-radius:4px;padding:0 6px;font-size:12px;color:#fff;white-space:nowrap}
+.badge{display:inline-block;border:1px solid var(--ln);border-radius:10px;padding:0 8px;font-size:12px;color:var(--dim)}
+.tag{display:inline-block;background:var(--pn2);border:1px solid var(--ln);border-radius:5px;padding:2px 8px;margin:2px;white-space:nowrap}
+/* calendar */
+.cal{table-layout:fixed;height:100%}
+.cal th{padding:2px;font-size:12px;height:22px}
+.cal td{vertical-align:top;text-align:left;padding:2px 3px;overflow:hidden;cursor:pointer}
+.cal td:hover{background:var(--pn2)}
+.cal td.out{opacity:.35}
+.cal td.today{outline:2px solid var(--ac);outline-offset:-2px}
+.cal .dn{font-weight:700;font-size:12px}
+.cal .sun .dn,.cal th.sun{color:#e06a5f}.cal .sat .dn,.cal th.sat{color:#5a9be0}
+.cal .it{display:block;font-size:11px;line-height:1.35;border-radius:3px;padding:0 4px;margin-top:1px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal .more{font-size:11px;color:var(--dim)}
+/* modal */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px}
+.modal{background:var(--pn);border:1px solid var(--ln);border-radius:10px;max-width:min(760px,100%);width:100%;max-height:100%;display:flex;flex-direction:column}
+.modal>h3{margin:0;padding:12px 16px;border-bottom:1px solid var(--ln);font-size:16px}
+.modal>.mb{padding:14px 16px;overflow:auto}
+.modal>.mf{padding:10px 16px;border-top:1px solid var(--ln);display:flex;gap:8px;justify-content:flex-end}
+.fld{margin-bottom:10px}.fld>label{display:block;font-size:12px;color:var(--dim);margin-bottom:3px}
+.fld input:not([type=checkbox]),.fld select{width:100%}
+.plist{max-height:220px;overflow:auto;border:1px solid var(--ln);border-radius:6px;padding:6px;display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:2px}
+.plist label{display:flex;gap:5px;align-items:center;font-size:13px;color:var(--tx);margin:0}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px}
+.pick button{padding:10px 4px;font-size:15px}
+.pick button.done{opacity:.45}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ac);color:var(--ac-tx);padding:9px 18px;border-radius:8px;font-weight:700;z-index:200;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+.bar{height:10px;background:var(--pn2);border:1px solid var(--ln);border-radius:5px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--ac)}
+@media print{.noprint{display:none!important}body{background:#fff;color:#000}}

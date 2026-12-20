@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>중대 관제 개발 에디터</title>
+<style>
+/*@common.css*/
+body{display:grid;grid-template-columns:230px minmax(0,1fr) 290px;height:100vh;overflow:hidden}
+aside,main{overflow:auto;padding:12px}
+aside{background:var(--pn);border-right:1px solid var(--ln)}
+aside.right{border-right:0;border-left:1px solid var(--ln)}
+h1{font-size:16px;margin:0 0 10px}h4{margin:14px 0 6px;font-size:13px;color:var(--dim)}
+.sc{display:flex;align-items:center;gap:6px;padding:7px 8px;border:1px solid var(--ln);border-radius:6px;margin-bottom:6px;cursor:pointer}
+.sc.on{border-color:var(--ac);background:var(--pn2)}
+.sc .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sc .off{opacity:.45}
+.hat{background:#b8922a;color:#fff;border-radius:10px 10px 4px 4px;padding:8px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-weight:700;max-width:720px}
+.hat select,.hat input{color:#111;background:#fff}
+.ws{max-width:720px;padding:4px 0 60px}
+.blk{border-left:6px solid var(--c);background:var(--pn);border-radius:6px;border-top:1px solid var(--ln);border-right:1px solid var(--ln);border-bottom:1px solid var(--ln)}
+.bh{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 8px}
+.bh .grip{cursor:grab;font-weight:700;color:var(--c);filter:brightness(1.5);user-select:none;white-space:nowrap}
+.bh input,.bh select{padding:3px 6px}.bh input[type=text]{flex:1;min-width:120px}.bh input[type=number]{width:64px}.bh input[type=color]{padding:0;width:34px;height:28px}
+.bh textarea{flex-basis:100%;min-height:54px;font-family:Consolas,monospace;font-size:13px}
+.bh .x{margin-left:auto;border:0;background:none;color:var(--dim)}
+.kids{margin:0 0 0 18px;padding:2px 0 2px 8px;border-left:2px dashed var(--ln);min-height:26px}
+.else{margin-left:18px;font-size:12px;font-weight:700;color:var(--dim);padding:2px 8px}
+.dz{height:8px;border-radius:4px;transition:height .1s}
+body.dragging .dz{height:22px;background:rgba(226,165,60,.12);outline:1px dashed var(--ac)}
+body.dragging .dz.over{background:var(--ac)}
+.pal{border-left:6px solid var(--c);background:var(--pn2);border-radius:6px;padding:7px 10px;margin-bottom:6px;cursor:grab;user-select:none}
+.pal small{display:block;color:var(--dim)}
+.var{display:inline-block;font-family:Consolas,monospace;font-size:12px;background:var(--pn2);border:1px solid var(--ln);border-radius:4px;padding:1px 5px;margin:2px;cursor:pointer}
+.code{display:flex;border:1px solid var(--ln);border-radius:6px;overflow:hidden;height:calc(100vh - 250px);min-height:240px;background:var(--in)}
+.code pre{margin:0;padding:10px 8px;text-align:right;color:var(--dim);background:var(--pn2);overflow:hidden;user-select:none;min-width:38px}
+.code textarea{flex:1;border:0;border-radius:0;resize:none;padding:10px;white-space:pre;overflow:auto;outline:none!important;tab-size:2}
+.code pre,.code textarea{font-family:Consolas,'D2Coding',monospace;font-size:13px;line-height:1.5}
+.ref code{font-family:Consolas,monospace;font-size:12px;color:var(--ac)}
+.ref div{margin-bottom:6px;font-size:12px}
+#msg{font-family:Consolas,monospace;font-size:13px;margin-top:6px;min-height:20px}
+</style>
+</head>
+<body class="dark">
+<aside id="left"></aside>
+<main id="mid"></main>
+<aside class="right" id="right"></aside>
+<script>
+/*@common.js*/
+</script>
+<script>
+'use strict';
+const { esc } = CC; const $ = s => document.querySelector(s);
+let db = CC.load(), scripts = JSON.parse(JSON.stringify(db.scripts)), cur = scripts[0] ? scripts[0].id : null, reg = [], zones = [], drag = null, saveT = 0;
+
+const TARGETS = [['body', '화면 전체'], ['#hd', '상단 줄'], ['#unit', '부대명 글자'], ['#clock', '시계']]
+  .concat(...Object.entries(CC.WIDGETS).map(([k, n]) => [['#w-' + k, n + ' 위젯'], [`#w-${k} .w-name`, n + ' 제목 글자'], [`#w-${k} .w-body`, n + ' 내용']]), [['custom', '직접 입력 (CSS 선택자)']]);
+const PROPS = [['background', '배경색'], ['color', '글자색'], ['font-size', '글자 크기'], ['border-color', '테두리색'], ['font-weight', '글자 굵기'], ['opacity', '투명도'], ['zoom', '확대 배율']];
+const OPS = ['=', '≠', '>', '<', '≥', '≤', '포함'];
+const TG = { k: 'target', t: 'select', o: TARGETS, d: '#w-calendar' };
+const B = {
+  banner: { n: '알림 배너 띄우기', h: '화면 위에 큰 알림', c: '#3b7fc4', f: [{ k: 'text', l: '내용', d: '{시각} 저녁점호 10분 전입니다' }, { k: 'color', t: 'color', d: '#3b7fc4' }, { k: 'sec', t: 'number', l: '초', d: 10 }] },
+  beep: { n: '알림음 울리기', h: '짧은 삐 소리', c: '#3b7fc4', f: [] },
+  widget: { n: '위젯 카드 추가', h: '커스텀 위젯에 내용 표시', c: '#3f9463', f: [{ k: 'title', l: '제목', d: '오늘 현황' }, { k: 'body', l: '내용', d: '현재원 {현재원}명 / 휴가 {휴가자수}명' }] },
+  css: { n: '모양 바꾸기', h: '색 · 크기 등 수정', c: '#8468cc', f: [TG, { k: 'prop', t: 'select', o: PROPS, d: 'background' }, { k: 'value', l: '값', d: '#402020' }] },
+  hide: { n: '숨기기', h: '화면에서 감춤', c: '#8468cc', f: [TG] },
+  text: { n: '글자 바꾸기', h: '제목 등 문구 교체', c: '#8468cc', f: [Object.assign({}, TG, { d: '#w-calendar .w-name' }), { k: 'text', l: '새 글자', d: '{부대명} 월중 계획' }] },
+  if: { n: '만약', h: '조건이 맞을 때만 실행', c: '#c98a2a', f: [{ k: 'a', l: '값', d: '{미응답수}' }, { k: 'op', t: 'select', o: OPS, d: '>' }, { k: 'b', l: '값', d: '0' }], kids: 1 },
+  setvar: { n: '변수 정하기', h: '{이름}으로 다시 사용', c: '#c98a2a', f: [{ k: 'name', l: '이름', d: '문구' }, { k: 'value', l: '값', d: '{날짜} ({요일})' }] },
+  js: { n: '자바스크립트 실행', h: '블록 안에 코드 직접 작성', c: '#6c7a86', f: [{ k: 'code', t: 'area', d: "api.banner('안녕하세요', '#3f9463', 5);" }] }
+};
+const TRIG = [['load', '관제 화면이 열릴 때'], ['minute', '매 분마다'], ['time', '정해진 시각에'], ['data', '자료가 바뀔 때마다']];
+const newBlock = t => { const b = { type: t, args: {} }; B[t].f.forEach(f => b.args[f.k] = f.d); if (B[t].kids) { b.children = []; b.else = []; } return b; };
+const S = () => scripts.find(s => s.id === cur);
+const EX = {
+  '저녁점호 알림 (블록)': { kind: 'block', trigger: { type: 'time', at: '21:20' }, blocks: [newBlock('beep'), newBlock('banner')] },
+  '미응답자 독촉 카드 (블록)': { kind: 'block', trigger: { type: 'data', at: '' }, blocks: [Object.assign(newBlock('if'), { children: [{ type: 'widget', args: { title: '인원 종합 미응답', body: '아직 {미응답수}건이 응답되지 않았습니다. 관제 화면에서 본인 이름을 눌러 주세요.' } }, { type: 'css', args: { target: '#w-survey', prop: 'border-color', value: '#e06a5f' } }] })] },
+  '생일 축하 배너 (블록)': { kind: 'block', trigger: { type: 'load', at: '' }, blocks: [Object.assign(newBlock('if'), { args: { a: '{생일자수}', op: '>', b: '0' }, children: [{ type: 'banner', args: { text: '오늘은 {생일자} 생일입니다. 축하해 주세요!', color: '#c2588f', sec: 15 } }] })] },
+  '전역 임박자 카드 (코드)': { kind: 'code', trigger: { type: 'data', at: '' }, code: "// 30일 안에 전역하는 인원을 커스텀 위젯에 표시\nconst t = CC.today();\nconst list = CC.active(db)\n  .map(p => ({ p, dis: CC.disOf(p) }))\n  .filter(x => x.dis && CC.diffDays(t, x.dis) <= 30)\n  .sort((a, b) => a.dis < b.dis ? -1 : 1);\nif (list.length) {\n  api.card('전역 30일 이내', list.map(x => CC.pl(x.p) + '  D-' + CC.diffDays(t, x.dis)).join('\\n'));\n}\n" },
+  '화면 꾸미기 CSS (코드)': { kind: 'code', trigger: { type: 'load', at: '' }, code: "// CSS 규칙을 그대로 넣을 수 있습니다\napi.css('#w-notice { border-color: #e2a53c !important; }');\napi.css('.w-title { letter-spacing: .05em; }');\n// 선택자, 속성, 값으로도 가능\napi.css('#clock', 'color', '#7fd1a0');\n" }
+};
+
+/* ---------- 저장 ---------- */
+function save(now) { clearTimeout(saveT); const go = () => CC.update(d => d.scripts = JSON.parse(JSON.stringify(scripts))); if (now) go(); else saveT = setTimeout(go, 400); }
+function add(o, name) { const s = Object.assign({ id: CC.uid(), name, enabled: true, kind: 'block', trigger: { type: 'load', at: '' }, blocks: [], code: '' }, JSON.parse(JSON.stringify(o)), { name }); scripts.push(s); cur = s.id; save(1); render(); }
+
+/* ---------- 블록 → 코드 ---------- */
+const q = s => JSON.stringify(String(s == null ? '' : s));
+function toCode(list, ind) {
+  ind = ind || ''; return (list || []).map(b => {
+    const a = b.args || {}, sel = q(a.target === 'custom' ? (a.sel || 'body') : a.target);
+    switch (b.type) {
+      case 'banner': return `${ind}api.banner(${q(a.text)}, ${q(a.color)}, ${+a.sec || 8});`;
+      case 'beep': return `${ind}api.beep();`;
+      case 'widget': return `${ind}api.card(${q(a.title)}, ${q(a.body)});`;
+      case 'css': return `${ind}api.css(${sel}, ${q(a.prop)}, ${q(a.value)});`;
+      case 'hide': return `${ind}api.hide(${sel});`;
+      case 'text': return `${ind}api.text(${sel}, ${q(a.text)});`;
+      case 'setvar': return `${ind}vars[${q(a.name)}] = api.t(${q(a.value)});`;
+      case 'if': return `${ind}if (api.cmp(api.t(${q(a.a)}), ${q(a.op)}, api.t(${q(a.b)}))) {\n${toCode(b.children, ind + '  ')}\n${ind}}` + ((b.else || []).length ? ` else {\n${toCode(b.else, ind + '  ')}\n${ind}}` : '');
+      case 'js': return String(a.code || '').split('\n').map(l => ind + l).join('\n');
+    }
+  }).join('\n');
+}
+
+/* ---------- 그리기 ---------- */
+function fieldHTML(bi, b, f) {
+  const v = b.args[f.k] == null ? '' : b.args[f.k], a = `data-b="${bi}" data-f="${f.k}"`, lb = f.l ? `<span class="dim">${f.l}</span>` : '';
+  if (f.t === 'select') return lb + `<select ${a}>${f.o.map(o => { const [x, n] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(x)}" ${x === v ? 'selected' : ''}>${esc(n)}</option>`; }).join('')}</select>` + (f.k === 'target' && v === 'custom' ? `<input type="text" data-b="${bi}" data-f="sel" value="${esc(b.args.sel || '')}" placeholder="#w-duty table th">` : '');
+  if (f.t === 'area') return `<textarea ${a} spellcheck="false">${esc(v)}</textarea>`;
+  return lb + `<input type="${f.t || 'text'}" ${a} value="${esc(v)}">`;
+}
+const zone = (list, i) => `<div class="dz" data-z="${zones.push({ list, i }) - 1}"></div>`;
+function blocksHTML(list) {
+  let h = zone(list, 0);
+  list.forEach((b, i) => {
+    const d = B[b.type]; if (!d) return; const bi = reg.push({ list, b }) - 1;
+    h += `<div class="blk" style="--c:${d.c}"><div class="bh"><span class="grip" draggable="true" data-b="${bi}" title="끌어서 이동">⠿ ${d.n}</span>${d.f.map(f => fieldHTML(bi, b, f)).join('')}<button class="x" data-rm="${bi}" title="삭제">✕</button></div>`
+      + (d.kids ? `<div class="kids">${blocksHTML(b.children)}</div><div class="else">아니면</div><div class="kids">${blocksHTML(b.else = b.else || [])}</div>` : '') + '</div>' + zone(list, i + 1);
+  });
+  return h;
+}
+function render() {
+  const s = S();
+  $('#left').innerHTML = `<h1>개발 에디터</h1><div class="row" style="margin-bottom:10px"><button class="pri" data-act="new-block">+ 블록</button><button class="pri" data-act="new-code">+ 코드</button></div>`
+    + scripts.map(x => `<div class="sc ${x.id === cur ? 'on' : ''}" data-sel="${x.id}"><input type="checkbox" data-en="${x.id}" ${x.enabled ? 'checked' : ''} title="사용"><span class="nm ${x.enabled ? '' : 'off'}">${esc(x.name)}</span><span class="badge">${x.kind === 'code' ? '코드' : '블록'}</span></div>`).join('')
+    + `<h4>예제 불러오기</h4>${Object.keys(EX).map(k => `<div class="var" data-ex="${esc(k)}">${esc(k)}</div>`).join('')}`
+    + `<h4>파일</h4><div class="row"><button class="sm" data-act="export">내보내기</button><button class="sm" data-act="import">가져오기</button><input type="file" id="ifile" accept=".json" hidden></div>`
+    + `<h4>바로가기</h4><div class="row"><button class="sm" data-act="open-control">관제 화면</button><button class="sm" data-act="open-admin">관리 화면</button></div>`
+    + `<p class="dim" style="font-size:12px;margin-top:14px">여기서 만든 스크립트는 저장 즉시 관제 화면에서 실행됩니다. 문제가 생기면 왼쪽 체크를 꺼서 바로 되돌릴 수 있습니다.</p>`;
+  reg = []; zones = [];
+  if (!s) {
+    $('#mid').innerHTML = `<h2 style="margin-top:0">스크립트가 없습니다</h2><p class="dim">블록을 끼워 맞추거나 코드를 직접 써서 관제 화면을 고치고 기능을 추가합니다.<br>왼쪽의 "+ 블록", "+ 코드" 또는 예제를 눌러 시작하세요.</p>`; $('#right').innerHTML = refHTML(); return;
+  }
+  const head = `<div class="hat"><input type="text" id="sname" value="${esc(s.name)}" style="width:200px"><span>언제:</span><select id="trig">${TRIG.map(([k, n]) => `<option value="${k}" ${s.trigger.type === k ? 'selected' : ''}>${n}</option>`).join('')}</select>${s.trigger.type === 'time' ? `<input type="time" id="tat" value="${esc(s.trigger.at || '21:20')}">` : ''}<span class="sp"></span><button data-act="test">관제에서 지금 실행</button></div>`
+    + `<div class="row" style="margin:8px 0">${s.kind === 'code' ? '<button class="sm" data-act="check">문법 검사</button>' : '<button class="sm" data-act="view-code">코드 보기</button><button class="sm" data-act="to-code">코드 스크립트로 변환</button>'}<button class="sm" data-act="dup">복제</button><button class="sm bad" data-act="rm">삭제</button></div>`;
+  if (s.kind === 'code') {
+    $('#mid').innerHTML = head + `<div class="code"><pre id="ln"></pre><textarea id="code" spellcheck="false">${esc(s.code)}</textarea></div><div id="msg" class="dim">Tab: 들여쓰기 · Ctrl+Enter: 관제에서 실행</div>`;
+    lines();
+  } else {
+    $('#mid').innerHTML = head + `<div class="ws">${blocksHTML(s.blocks)}${s.blocks.length ? '' : '<p class="dim">오른쪽 블록을 끌어다 놓거나 눌러서 추가하세요.</p>'}</div>`;
+  }
+  $('#right').innerHTML = (s.kind === 'code' ? '' : `<h4 style="margin-top:0">블록</h4>` + Object.entries(B).map(([k, d]) => `<div class="pal" draggable="true" data-new="${k}" style="--c:${d.c}"><b>${d.n}</b><small>${d.h}</small></div>`).join('')) + refHTML(s.kind === 'code');
+}
+function refHTML(code) {
+  const v = CC.vars(db);
+  return `<h4 ${code ? 'style="margin-top:0"' : ''}>쓸 수 있는 값 <span style="font-weight:400">(눌러서 넣기)</span></h4>` + Object.entries(v).map(([k, x]) => `<span class="var" data-var="{${k}}" title="지금 값: ${esc(x)}">{${k}}</span>`).join('')
+    + (code ? `<h4>코드에서 쓰는 명령</h4><div class="ref">
+<div><code>api.banner(글, 색, 초)</code><br>화면 위 알림 배너</div><div><code>api.card(제목, 내용)</code><br>커스텀 위젯에 카드 추가</div>
+<div><code>api.css(선택자, 속성, 값)</code> / <code>api.css('규칙')</code><br>모양 바꾸기</div><div><code>api.hide(선택자)</code> · <code>api.text(선택자, 글)</code></div>
+<div><code>api.beep()</code> · <code>api.toast(글)</code></div><div><code>api.t('{현재원}명')</code><br>{값} 을 실제 값으로 바꾼 글</div>
+<div><code>vars.현재원</code><br>위 값들을 직접 읽기</div><div><code>db</code><br>전체 자료 (db.people, db.events, db.duties, db.surveys, db.notices …)</div>
+<div><code>CC.today()</code> <code>CC.pl(사람)</code> <code>CC.active(db)</code> <code>CC.awayOn(db, 날짜, '휴가')</code> <code>CC.birthdays(db, 날짜)</code> <code>CC.disOf(사람)</code> <code>CC.diffDays(a, b)</code></div>
+<div class="dim">위젯 선택자: ${Object.keys(CC.WIDGETS).map(k => '#w-' + k).join(', ')}</div>
+<div class="dim">자료를 고치려면 <code>CC.update(d =&gt; { … })</code> — 매 분 실행되는 스크립트 안에서는 쓰지 마세요.</div></div>` : '');
+}
+function lines() { const c = $('#code'); if (c) { $('#ln').textContent = c.value.split('\n').map((_, i) => i + 1).join('\n'); $('#ln').scrollTop = c.scrollTop; } }
+function insert(el, text) { const a = el.selectionStart, b = el.selectionEnd; el.setRangeText(text, a, b, 'end'); el.dispatchEvent(new Event('input', { bubbles: true })); el.focus(); }
+function check(s) { try { new Function('CC', 'db', 'vars', 'api', s.code); return ''; } catch (e) { return e.message; } }
+
+/* ---------- 이벤트 ---------- */
+let lastField = null;
+const A = {
+  'new-block'() { add({ kind: 'block' }, '새 블록 스크립트 ' + (scripts.length + 1)); },
+  'new-code'() { add({ kind: 'code', code: "// 관제 화면에서 실행되는 자바스크립트입니다.\n// 오른쪽 '코드에서 쓰는 명령'을 참고하세요.\napi.banner('현재원 {현재원}명', '#3b7fc4', 5);\n" }, '새 코드 스크립트 ' + (scripts.length + 1)); },
+  test() { save(1); const s = S(); const e = s.kind === 'code' ? check(s) : ''; if (e) return msg('문법 오류: ' + e, 1); CC.sendCmd({ run: s.id }); CC.toast('관제 화면에서 실행했습니다 (관제 화면이 열려 있어야 합니다)'); },
+  check() { const e = check(S()); msg(e ? '문법 오류: ' + e : '문법 이상 없음', e); },
+  'view-code'() { CC.modal('생성된 코드', `<pre style="white-space:pre-wrap;font-family:Consolas,monospace;font-size:13px;margin:0">${esc(toCode(S().blocks) || '// 블록이 없습니다')}</pre>`); },
+  'to-code'() { const s = S(); s.enabled = false; add({ kind: 'code', trigger: s.trigger, code: `// "${s.name}" 블록에서 변환됨\n${toCode(s.blocks)}\n` }, s.name + ' (코드)'); CC.toast('코드 스크립트를 새로 만들고, 원래 블록 스크립트는 꺼 두었습니다'); },
+  dup() { const s = S(); add(Object.assign({}, s, { id: undefined }), s.name + ' 복사본'); },
+  rm() { const s = S(); if (confirm(`"${s.name}" 스크립트를 삭제할까요?`)) { scripts = scripts.filter(x => x !== s); cur = scripts[0] ? scripts[0].id : null; save(1); render(); } },
+  export() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(scripts, null, 1)], { type: 'application/json' })); a.download = `관제_스크립트_${CC.today()}.json`; a.click(); },
+  import() { $('#ifile').click(); },
+  'open-control'() { window.open('control.html', 'cc_control'); }, 'open-admin'() { window.open('admin.html', 'cc_admin'); }
+};
+function msg(t, bad) { const m = $('#msg'); if (m) { m.textContent = t; m.className = bad ? 'badc' : 'ok'; } else CC.toast(t); }
+document.addEventListener('click', e => {
+  const t = e.target;
+  if (t.dataset.en) { scripts.find(s => s.id === t.dataset.en).enabled = t.checked; save(1); return render(); }
+  const a = t.closest('[data-act]'); if (a) return A[a.dataset.act]();
+  if (t.dataset.rm) { const r = reg[+t.dataset.rm]; r.list.splice(r.list.indexOf(r.b), 1); save(1); return render(); }
+  if (t.dataset.ex) return add(EX[t.dataset.ex], t.dataset.ex.replace(/ \(.*/, ''));
+  if (t.dataset.var) { const el = lastField && document.contains(lastField) ? lastField : $('#code'); if (el) insert(el, t.dataset.var); else CC.toast('먼저 값을 넣을 입력칸을 누르세요'); return; }
+  const p = t.closest('.pal'); if (p && S()) { S().blocks.push(newBlock(p.dataset.new)); save(1); return render(); }
+  const sc = t.closest('[data-sel]'); if (sc) { cur = sc.dataset.sel; render(); }
+});
+document.addEventListener('focusin', e => { if (e.target.matches('.bh input[type=text],.bh textarea,#code')) lastField = e.target; });
+document.addEventListener('input', e => {
+  const t = e.target, s = S();
+  if (t.dataset.b !== undefined && t.dataset.f) { reg[+t.dataset.b].b.args[t.dataset.f] = t.type === 'number' ? +t.value : t.value; save(); if (t.dataset.f === 'target') render(); }
+  else if (t.id === 'code') { s.code = t.value; lines(); save(); }
+  else if (t.id === 'sname') { s.name = t.value; save(); }
+  else if (t.id === 'tat') { s.trigger.at = t.value; save(); }
+  else if (t.id === 'trig') { s.trigger.type = t.value; if (t.value === 'time' && !s.trigger.at) s.trigger.at = '21:20'; save(1); render(); }
+});
+document.addEventListener('change', e => {
+  const t = e.target; if (t.id === 'sname') render();
+  if (t.id === 'ifile' && t.files[0]) { const r = new FileReader(); r.onload = () => { try { const a = JSON.parse(r.result); if (!Array.isArray(a)) throw 0; a.forEach(s => { s.id = CC.uid(); s.enabled = false; scripts.push(s); }); save(1); render(); CC.toast(a.length + '개를 가져왔습니다 (꺼진 상태)'); } catch (x) { alert('스크립트 파일을 읽을 수 없습니다.'); } }; r.readAsText(t.files[0]); }
+});
+document.addEventListener('scroll', e => { if (e.target.id === 'code') $('#ln').scrollTop = e.target.scrollTop; }, true);
+document.addEventListener('keydown', e => {
+  if (e.target.id !== 'code') return;
+  if (e.key === 'Tab') { e.preventDefault(); insert(e.target, '  '); }
+  else if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); A.test(); }
+  else if (e.key === 'Enter') { e.preventDefault(); const v = e.target.value, a = e.target.selectionStart, ls = v.lastIndexOf('\n', a - 1) + 1, ind = v.slice(ls, a).match(/^\s*/)[0] + (/[{(\[]\s*$/.test(v.slice(ls, a)) ? '  ' : ''); insert(e.target, '\n' + ind); }
+});
+/* 끌어다 놓기 */
+document.addEventListener('dragstart', e => {
+  const t = e.target; if (!t.dataset) return;
+  if (t.dataset.new) drag = { type: t.dataset.new }; else if (t.classList.contains('grip')) { drag = { r: reg[+t.dataset.b] }; try { e.dataTransfer.setDragImage(t.closest('.blk'), 10, 10); } catch (x) { } } else return;
+  e.dataTransfer.setData('text/plain', 'b'); e.dataTransfer.effectAllowed = 'move'; setTimeout(() => document.body.classList.add('dragging'));
+});
+document.addEventListener('dragend', () => { drag = null; document.body.classList.remove('dragging'); document.querySelectorAll('.dz.over').forEach(z => z.classList.remove('over')); });
+document.addEventListener('dragover', e => { const z = e.target.closest && e.target.closest('.dz'); document.querySelectorAll('.dz.over').forEach(x => x !== z && x.classList.remove('over')); if (z && drag) { e.preventDefault(); z.classList.add('over'); } });
+const inside = (b, list) => b.children === list || b.else === list || (b.children || []).concat(b.else || []).some(c => inside(c, list));
+document.addEventListener('drop', e => {
+  const z = e.target.closest && e.target.closest('.dz'); if (!z || !drag) return; e.preventDefault();
+  const tg = zones[+z.dataset.z]; let i = tg.i;
+  if (drag.type) tg.list.splice(i, 0, newBlock(drag.type));
+  else { const { list, b } = drag.r; if (inside(b, tg.list)) return CC.toast('블록을 자기 자신 안으로는 옮길 수 없습니다'); const si = list.indexOf(b); list.splice(si, 1); if (list === tg.list && si < i) i--; tg.list.splice(i, 0, b); }
+  drag = null; document.body.classList.remove('dragging'); save(1); render();
+});
+CC.sub((d, local) => { db = d; if (local) return; const ae = document.activeElement; if (ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) return; scripts = JSON.parse(JSON.stringify(db.scripts)); if (!S()) cur = scripts[0] ? scripts[0].id : null; render(); });
+render();
+</script>
+</body>
+</html>
