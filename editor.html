@@ -23,7 +23,7 @@ table{border-collapse:collapse;width:100%}
 th,td{border:1px solid var(--ln);padding:5px 7px;text-align:center}
 th{background:var(--pn2);font-weight:700;white-space:nowrap}
 td.l,th.l{text-align:left}
-.brand{display:inline-block;font-weight:800;font-size:.72em;letter-spacing:.02em;padding:2px 9px;margin-right:8px;border-radius:99px;background:var(--ac);color:var(--ac-tx);vertical-align:middle;white-space:nowrap}
+.brand{display:inline-block;font-weight:800;font-size:max(.72em,13px);letter-spacing:.02em;padding:2px 9px;margin-right:8px;border-radius:99px;background:var(--ac);color:var(--ac-tx);vertical-align:middle;white-space:nowrap}
 .dim{color:var(--dim)}.ok{color:var(--ok)}.badc{color:var(--bad)}.b{font-weight:700}.r{text-align:right}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp{flex:1}
 .chip{display:inline-block;border-radius:4px;padding:0 6px;font-size:12px;color:#fff;white-space:nowrap}
@@ -120,6 +120,15 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--ac);box-sha
 .cal td.today{animation:cc-pulse 2.4s ease-in-out 3}
 .enter>*{animation:cc-up .3s ease-out backwards}
 .enter>*:nth-child(2){animation-delay:.04s}.enter>*:nth-child(3){animation-delay:.08s}.enter>*:nth-child(4){animation-delay:.12s}.enter>*:nth-child(n+5){animation-delay:.16s}
+/* 마우스 포인터와 상호작용: 눈동자가 포인터를 따라가고, 카드에 포인터 주변 빛이 비치고, 버튼을 누르면 물결이 퍼진다 */
+.eye{display:inline-block;position:relative;width:1.05em;height:1.05em;border-radius:50%;background:#fff;margin-right:5px;vertical-align:-.16em;animation:cc-blink 5.5s infinite;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.eye>i{position:absolute;left:27%;top:27%;width:46%;height:46%;border-radius:50%;background:#1b1f27;transition:transform .09s ease-out}
+@keyframes cc-blink{0%,94%,100%{transform:scaleY(1)}96.5%{transform:scaleY(.08)}}
+.card,.w,.place,.opts button{background-image:radial-gradient(380px circle at var(--mx,-999px) var(--my,-999px),color-mix(in srgb,var(--c,var(--ac)) 11%,transparent),transparent 68%);background-repeat:no-repeat}
+.opts button{transition:transform .12s ease-out,box-shadow .15s;transform:perspective(600px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
+.rpl{position:relative;overflow:hidden}
+.rpl-i{position:absolute;border-radius:50%;pointer-events:none;background:currentColor;opacity:.22;transform:scale(0);animation:cc-rpl .5s ease-out forwards}
+@keyframes cc-rpl{to{transform:scale(1);opacity:0}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 body{display:grid;grid-template-columns:230px minmax(0,1fr) 290px;height:100vh;overflow:hidden}
@@ -559,6 +568,28 @@ const CC = (function () {
     });
   }
 
+  /* 마우스 포인터 효과 (동작 줄이기 설정이면 끈다) */
+  (function pointerFx() {
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    let last = null, raf = 0, ev = null;
+    const clear = el => ['--mx', '--my', '--rx', '--ry'].forEach(k => el.style.removeProperty(k));
+    function tick() {
+      raf = 0; const e = ev, t = e.target.closest ? e.target.closest('.card,.w,.place,.opts button') : null;
+      if (last && last !== t) clear(last);
+      if (t) { const r = t.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; t.style.setProperty('--mx', x + 'px'); t.style.setProperty('--my', y + 'px');
+        if (t.tagName === 'BUTTON') { t.style.setProperty('--ry', ((x / r.width - .5) * 12).toFixed(1) + 'deg'); t.style.setProperty('--rx', ((.5 - y / r.height) * 12).toFixed(1) + 'deg'); } }
+      last = t;
+      document.querySelectorAll('.eye').forEach(eye => { const r = eye.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), d = Math.hypot(dx, dy) || 1, m = Math.min(r.width * .22, d / 10); eye.firstElementChild.style.transform = `translate(${(dx / d * m).toFixed(1)}px,${(dy / d * m).toFixed(1)}px)`; });
+    }
+    addEventListener('mousemove', e => { ev = e; if (!raf) raf = requestAnimationFrame(tick); }, { passive: true });
+    document.addEventListener('mouseleave', () => { if (last) { clear(last); last = null; } });
+    addEventListener('pointerdown', e => {
+      const b = e.target.closest && e.target.closest('button'); if (!b || b.disabled) return;
+      if (getComputedStyle(b).position === 'static') b.classList.add('rpl'); else if (getComputedStyle(b).overflow !== 'hidden') return;
+      const r = b.getBoundingClientRect(), s = Math.max(r.width, r.height) * 2.2, i = document.createElement('span'); i.className = 'rpl-i';
+      i.style.cssText = `width:${s}px;height:${s}px;left:${e.clientX - r.left - s / 2}px;top:${e.clientY - r.top - s / 2}px`; b.append(i); setTimeout(() => i.remove(), 520);
+    }, { passive: true });
+  })();
   // 통합 파일(한눈에.html)에서는 같은 파일을 ?control 처럼 열고, 나눠진 파일에서는 control.html 을 연다
   const page = n => window.CC_ALL ? location.href.split(/[?#]/)[0] + '?' + n : n + '.html';
   return { page, load, update, check, sub: f => subs.push(f), onCmd: f => cmdSubs.push(f), sendCmd, get db() { return db; }, defaults, defLayout,
@@ -643,7 +674,7 @@ function blocksHTML(list) {
 function render() {
   CC.applyTheme(db);
   const s = S();
-  $('#left').innerHTML = `<h1><span class="brand">한눈에</span>개발 에디터</h1><div class="row" style="margin-bottom:10px"><button class="pri" data-act="new-block">+ 블록</button><button class="pri" data-act="new-code">+ 코드</button></div>`
+  $('#left').innerHTML = `<h1><span class="brand"><i class="eye"><i></i></i>한눈에</span>개발 에디터</h1><div class="row" style="margin-bottom:10px"><button class="pri" data-act="new-block">+ 블록</button><button class="pri" data-act="new-code">+ 코드</button></div>`
     + scripts.map(x => `<div class="sc ${x.id === cur ? 'on' : ''}" data-sel="${x.id}"><input type="checkbox" data-en="${x.id}" ${x.enabled ? 'checked' : ''} title="사용"><span class="nm ${x.enabled ? '' : 'off'}">${esc(x.name)}</span><span class="badge">${x.kind === 'code' ? '코드' : '블록'}</span></div>`).join('')
     + `<h4>예제 불러오기</h4>${Object.keys(EX).map(k => `<div class="var" data-ex="${esc(k)}">${esc(k)}</div>`).join('')}`
     + `<h4>파일</h4><div class="row"><button class="sm" data-act="export">내보내기</button><button class="sm" data-act="import">가져오기</button><input type="file" id="ifile" accept=".json" hidden></div>`

@@ -324,7 +324,7 @@ function render() {
   CC.applyTheme(db);
   if (!T[tab]) tab = 'dash';
   const un = db.handovers.filter(h => !h.confirmedAt).length, nr = db.remarks.filter(r => !r.status || r.status === '접수').length;
-  $('#nav').innerHTML = `<h1><span class="brand">한눈에</span>${esc(db.unitName)} 관리</h1>` + TABS.map(([k, n]) => `<a class="${k === tab ? 'on' : ''}" data-act="go" data-v="${k}">${CC.icon(TICON[k])}<span style="flex:1">${n}</span>${k === 'handover' && un ? `<span class="n">${un}</span>` : k === 'remark' && nr ? `<span class="n">${nr}</span>` : ''}</a>`).join('');
+  $('#nav').innerHTML = `<h1><span class="brand"><i class="eye"><i></i></i>한눈에</span>${esc(db.unitName)} 관리</h1>` + TABS.map(([k, n]) => `<a class="${k === tab ? 'on' : ''}" data-act="go" data-v="${k}">${CC.icon(TICON[k])}<span style="flex:1">${n}</span>${k === 'handover' && un ? `<span class="n">${un}</span>` : k === 'remark' && nr ? `<span class="n">${nr}</span>` : ''}</a>`).join('');
   const m = $('#main'), st = m.scrollTop; m.innerHTML = T[tab](); { const h2 = m.querySelector('h2'); if (h2) h2.insertAdjacentHTML('afterbegin', CC.icon(TICON[tab])); } m.scrollTop = st; document.title = '한눈에 · ' + db.unitName + ' 관리';
   if (tab === 'layout') drawLayout();
   CC.view.calClip(m);

@@ -393,6 +393,28 @@ const CC = (function () {
     });
   }
 
+  /* 마우스 포인터 효과 (동작 줄이기 설정이면 끈다) */
+  (function pointerFx() {
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    let last = null, raf = 0, ev = null;
+    const clear = el => ['--mx', '--my', '--rx', '--ry'].forEach(k => el.style.removeProperty(k));
+    function tick() {
+      raf = 0; const e = ev, t = e.target.closest ? e.target.closest('.card,.w,.place,.opts button') : null;
+      if (last && last !== t) clear(last);
+      if (t) { const r = t.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; t.style.setProperty('--mx', x + 'px'); t.style.setProperty('--my', y + 'px');
+        if (t.tagName === 'BUTTON') { t.style.setProperty('--ry', ((x / r.width - .5) * 12).toFixed(1) + 'deg'); t.style.setProperty('--rx', ((.5 - y / r.height) * 12).toFixed(1) + 'deg'); } }
+      last = t;
+      document.querySelectorAll('.eye').forEach(eye => { const r = eye.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), d = Math.hypot(dx, dy) || 1, m = Math.min(r.width * .22, d / 10); eye.firstElementChild.style.transform = `translate(${(dx / d * m).toFixed(1)}px,${(dy / d * m).toFixed(1)}px)`; });
+    }
+    addEventListener('mousemove', e => { ev = e; if (!raf) raf = requestAnimationFrame(tick); }, { passive: true });
+    document.addEventListener('mouseleave', () => { if (last) { clear(last); last = null; } });
+    addEventListener('pointerdown', e => {
+      const b = e.target.closest && e.target.closest('button'); if (!b || b.disabled) return;
+      if (getComputedStyle(b).position === 'static') b.classList.add('rpl'); else if (getComputedStyle(b).overflow !== 'hidden') return;
+      const r = b.getBoundingClientRect(), s = Math.max(r.width, r.height) * 2.2, i = document.createElement('span'); i.className = 'rpl-i';
+      i.style.cssText = `width:${s}px;height:${s}px;left:${e.clientX - r.left - s / 2}px;top:${e.clientY - r.top - s / 2}px`; b.append(i); setTimeout(() => i.remove(), 520);
+    }, { passive: true });
+  })();
   // 통합 파일(한눈에.html)에서는 같은 파일을 ?control 처럼 열고, 나눠진 파일에서는 control.html 을 연다
   const page = n => window.CC_ALL ? location.href.split(/[?#]/)[0] + '?' + n : n + '.html';
   return { page, load, update, check, sub: f => subs.push(f), onCmd: f => cmdSubs.push(f), sendCmd, get db() { return db; }, defaults, defLayout,
