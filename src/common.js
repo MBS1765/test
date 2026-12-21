@@ -1,5 +1,5 @@
 'use strict';
-/* 중대 통합 관제 - 공용 코드 (데이터 저장/동기화, 계산, 공용 화면 조각). 서버 통신 없음: localStorage 만 사용 */
+/* 한눈에 (중대 통합 관제) - 공용 코드 (데이터 저장/동기화, 계산, 공용 화면 조각). 서버 통신 없음: localStorage 만 사용 */
 const CC = (function () {
   const KEY = 'cc_db_v1', REV = 'cc_rev_v1', CMD = 'cc_cmd_v1';
   const pad = n => String(n).padStart(2, '0');
@@ -393,7 +393,7 @@ const CC = (function () {
     });
   }
 
-  // 통합 파일(중대관제.html)에서는 같은 파일을 ?control 처럼 열고, 나눠진 파일에서는 control.html 을 연다
+  // 통합 파일(한눈에.html)에서는 같은 파일을 ?control 처럼 열고, 나눠진 파일에서는 control.html 을 연다
   const page = n => window.CC_ALL ? location.href.split(/[?#]/)[0] + '?' + n : n + '.html';
   return { page, load, update, check, sub: f => subs.push(f), onCmd: f => cmdSubs.push(f), sendCmd, get db() { return db; }, defaults, defLayout,
     pad, ymd, today, pd, addDays, addMonths, diffDays, DOW, dow, nowHM, stamp, uid, esc, md,

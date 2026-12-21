@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>중대 관제 개발 에디터</title>
+<title>한눈에 · 개발 에디터</title>
 <style>
 /*@common.css*/
 body{display:grid;grid-template-columns:230px minmax(0,1fr) 290px;height:100vh;overflow:hidden}
@@ -123,7 +123,7 @@ function blocksHTML(list) {
 function render() {
   CC.applyTheme(db);
   const s = S();
-  $('#left').innerHTML = `<h1>개발 에디터</h1><div class="row" style="margin-bottom:10px"><button class="pri" data-act="new-block">+ 블록</button><button class="pri" data-act="new-code">+ 코드</button></div>`
+  $('#left').innerHTML = `<h1><span class="brand">한눈에</span>개발 에디터</h1><div class="row" style="margin-bottom:10px"><button class="pri" data-act="new-block">+ 블록</button><button class="pri" data-act="new-code">+ 코드</button></div>`
     + scripts.map(x => `<div class="sc ${x.id === cur ? 'on' : ''}" data-sel="${x.id}"><input type="checkbox" data-en="${x.id}" ${x.enabled ? 'checked' : ''} title="사용"><span class="nm ${x.enabled ? '' : 'off'}">${esc(x.name)}</span><span class="badge">${x.kind === 'code' ? '코드' : '블록'}</span></div>`).join('')
     + `<h4>예제 불러오기</h4>${Object.keys(EX).map(k => `<div class="var" data-ex="${esc(k)}">${esc(k)}</div>`).join('')}`
     + `<h4>파일</h4><div class="row"><button class="sm" data-act="export">내보내기</button><button class="sm" data-act="import">가져오기</button><input type="file" id="ifile" accept=".json" hidden></div>`

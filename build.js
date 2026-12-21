@@ -14,15 +14,15 @@ for (const f of ['control.html', 'admin.html', 'editor.html']) {
 // 세 화면을 파일 하나로 합친 통합본. 그냥 열면 선택 화면, ?control / ?admin / ?editor 를 붙이면 해당 화면.
 const pages = {}; for (const n of ['control', 'admin', 'editor']) pages[n] = fs.readFileSync(path.join(__dirname, n + '.html'), 'utf8');
 const all = `<!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>중대 통합 관제</title>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>한눈에</title>
 <style>body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;font-family:'Malgun Gothic','Apple SD Gothic Neo',sans-serif;background:#f3f4ef;color:#1b1f27}
-h1{margin:0;font-size:30px}.g{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
+h1{margin:0;font-size:44px;color:#3f5f2a;letter-spacing:.04em}.g{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
 a{display:block;width:230px;padding:28px 20px;border-radius:14px;background:#fff;border:1px solid #d6d9cf;text-decoration:none;color:inherit;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.06);transition:transform .15s,box-shadow .15s,border-color .15s}
 a:hover{transform:translateY(-4px);box-shadow:0 10px 26px rgba(0,0,0,.14);border-color:#3f5f2a}a b{display:block;font-size:22px;margin-bottom:8px;color:#3f5f2a}a span{font-size:13px;color:#667085}</style></head>
-<body><h1>중대 통합 관제</h1><div class="g"><a href="?control" target="cc_control"><b>관제</b><span>상황판 · 모니터에 띄워 두는 화면</span></a><a href="?admin" target="cc_admin"><b>관리</b><span>인원 · 일정 · 근무 · 연명부 입력</span></a><a href="?editor" target="cc_editor"><b>에디터</b><span>블록 · 코드로 관제 화면 꾸미기</span></a></div>
+<body><div style="text-align:center"><h1>한눈에</h1><p style="margin:8px 0 0;color:#667085">중대 현황을 한눈에</p></div><div class="g"><a href="?control" target="cc_control"><b>관제</b><span>상황판 · 모니터에 띄워 두는 화면</span></a><a href="?admin" target="cc_admin"><b>관리</b><span>인원 · 일정 · 근무 · 연명부 입력</span></a><a href="?editor" target="cc_editor"><b>에디터</b><span>블록 · 코드로 관제 화면 꾸미기</span></a></div>
 <script>
 window.CC_ALL = true;
 (function () { var P = ${JSON.stringify(pages).replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--')}, n = location.search.slice(1); if (!P[n]) return; document.documentElement.style.visibility = 'hidden'; /* 문서를 다 읽은 뒤에 통째로 바꿔 쓴다 (읽는 도중에 쓰면 뒤에 덧붙는다) */ addEventListener('DOMContentLoaded', function () { document.open(); document.write(P[n]); document.close(); }); })();
 </script></body></html>`;
-fs.writeFileSync(path.join(__dirname, '중대관제.html'), all);
-console.log('중대관제.html', (all.length / 1024).toFixed(1) + ' KB');
+fs.writeFileSync(path.join(__dirname, '한눈에.html'), all);
+console.log('한눈에.html', (all.length / 1024).toFixed(1) + ' KB');

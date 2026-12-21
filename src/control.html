@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>중대 관제</title>
+<title>한눈에 · 관제</title>
 <style>
 /*@common.css*/
 body{overflow-y:auto}
@@ -71,7 +71,7 @@ body.dark .nt.sel{color:#1a1305}
 </style>
 </head>
 <body class="light">
-<div id="hd"><span class="unit" id="unit"></span><span class="dim" id="date"></span><span class="tick" id="tick"></span><button class="pri" data-act="tools">편의 기능</button><button id="tmchip" data-act="tmchip" data-ic="" style="display:none;font-weight:800;font-variant-numeric:tabular-nums"></button><span class="clock" id="clock"></span></div>
+<div id="hd"><span class="brand">한눈에</span><span class="unit" id="unit"></span><span class="dim" id="date"></span><span class="tick" id="tick"></span><button class="pri" data-act="tools">편의 기능</button><button id="tmchip" data-act="tmchip" data-ic="" style="display:none;font-weight:800;font-variant-numeric:tabular-nums"></button><span class="clock" id="clock"></span></div>
 <div id="grid"></div>
 <div id="banners"></div>
 <style id="fxcss"></style>
@@ -166,7 +166,7 @@ const W = {
 
 function render() {
   CC.applyTheme(db);
-  $('#unit').textContent = db.unitName; document.title = db.unitName + ' 관제';
+  $('#unit').textContent = db.unitName; document.title = '한눈에 · ' + db.unitName + ' 관제';
   const d = new Date(); $('#date').textContent = `${today()} (${CC.DOW[d.getDay()]})`; $('#clock').textContent = CC.nowHM();
   const urgent = db.notices.filter(n => n.level === '긴급' && (!n.start || n.start <= today()) && (!n.end || n.end >= today()));
   $('#tick').innerHTML = urgent.map(n => `<span class="chip" style="background:#c94a4a">긴급</span> <b>${esc(n.title)}</b>`).join(' &nbsp; ');

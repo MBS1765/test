@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>중대 관리</title>
+<title>한눈에 · 관리</title>
 <style>
 /*@common.css*/
 body{display:flex;height:100vh;overflow:hidden}
@@ -272,7 +272,7 @@ const A = {
   theme(e) { CC.update(d => d.theme = e.dataset.v); },
   'unit-save'() { const v = $('#unit').value.trim(); if (v) CC.update(d => d.unitName = v); CC.toast('저장했습니다'); },
   'chk-save'() { const v = $('#chk').value.split('\n').map(s => s.trim()).filter(Boolean); CC.update(d => d.checklist = v); CC.toast('저장했습니다'); },
-  backup() { download(`중대관제_백업_${today()}.json`, JSON.stringify(db, null, 1), 'application/json'); },
+  backup() { download(`한눈에_백업_${today()}.json`, JSON.stringify(db, null, 1), 'application/json'); },
   restore() { $('#rfile').click(); },
   wipe() { if (confirm('모든 자료를 지웁니다. 되돌릴 수 없습니다. 먼저 백업을 받으셨나요?') && confirm('정말 전체 초기화할까요?')) CC.update(d => { const z = CC.defaults(); Object.keys(d).forEach(k => delete d[k]); Object.assign(d, z); }); }
 };
@@ -324,8 +324,8 @@ function render() {
   CC.applyTheme(db);
   if (!T[tab]) tab = 'dash';
   const un = db.handovers.filter(h => !h.confirmedAt).length, nr = db.remarks.filter(r => !r.status || r.status === '접수').length;
-  $('#nav').innerHTML = `<h1>${esc(db.unitName)} 관리</h1>` + TABS.map(([k, n]) => `<a class="${k === tab ? 'on' : ''}" data-act="go" data-v="${k}">${CC.icon(TICON[k])}<span style="flex:1">${n}</span>${k === 'handover' && un ? `<span class="n">${un}</span>` : k === 'remark' && nr ? `<span class="n">${nr}</span>` : ''}</a>`).join('');
-  const m = $('#main'), st = m.scrollTop; m.innerHTML = T[tab](); { const h2 = m.querySelector('h2'); if (h2) h2.insertAdjacentHTML('afterbegin', CC.icon(TICON[tab])); } m.scrollTop = st; document.title = db.unitName + ' 관리';
+  $('#nav').innerHTML = `<h1><span class="brand">한눈에</span>${esc(db.unitName)} 관리</h1>` + TABS.map(([k, n]) => `<a class="${k === tab ? 'on' : ''}" data-act="go" data-v="${k}">${CC.icon(TICON[k])}<span style="flex:1">${n}</span>${k === 'handover' && un ? `<span class="n">${un}</span>` : k === 'remark' && nr ? `<span class="n">${nr}</span>` : ''}</a>`).join('');
+  const m = $('#main'), st = m.scrollTop; m.innerHTML = T[tab](); { const h2 = m.querySelector('h2'); if (h2) h2.insertAdjacentHTML('afterbegin', CC.icon(TICON[tab])); } m.scrollTop = st; document.title = '한눈에 · ' + db.unitName + ' 관리';
   if (tab === 'layout') drawLayout();
   CC.view.calClip(m);
 }
