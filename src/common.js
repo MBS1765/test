@@ -86,6 +86,14 @@ const CC = (function () {
   let bc = null; try { bc = new BroadcastChannel('cc_sync'); bc.onmessage = () => check(); } catch (e) { }
   function norm() {
     Object.keys(WIDGETS).forEach(id => { if (!db.layout.find(l => l.id === id)) db.layout.push(Object.assign({}, defLayout().find(l => l.id === id), { on: false })); });
+    // 예전의 따로 있던 스크립트는 "스크립트" 화면 안의 개체로 옮긴다 (UI 와 스크립트를 한 트리에서 다룸)
+    if (db.scripts && db.scripts.length) {
+      const RO = { load: 'Load', minute: 'Minute', time: 'Time', data: 'Data' }, tr = s => s.trigger || { type: 'load', at: '' };
+      const k = db.scripts.map(s => s.kind === 'lua' ? { id: s.id, c: 'LocalScript', p: { Name: s.name, Source: s.code || '', Disabled: !s.enabled, RunOn: RO[tr(s).type] || 'Load', At: tr(s).at || '21:20' }, k: [] }
+        : { id: s.id, c: 'BlockScript', p: { Name: s.name, Disabled: !s.enabled, Trig: { type: tr(s).type, at: tr(s).at || '' }, Blocks: s.kind === 'code' ? [{ type: 'js', args: { code: s.code || '' } }] : s.blocks || [] }, k: [] });
+      let g = (db.guis = db.guis || []).find(x => x.id === 'scripts'); if (!g) { g = { id: 'scripts', name: '스크립트', on: true, place: 'screen', w: 1280, h: 720, def: { id: 'scripts-root', c: 'ScreenGui', p: { Name: '스크립트' }, k: [] } }; db.guis.push(g); }
+      g.def.k.push(...k); db.scripts = [];
+    }
     // 에디터에서 만든 GUI 중 "위젯" 으로 두는 것은 배치 목록에 함께 넣는다
     const gw = (db.guis || []).filter(g => g.place === 'widget').map(g => 'gui:' + g.id);
     db.layout = db.layout.filter(l => WIDGETS[l.id] || gw.includes(l.id));

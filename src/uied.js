@@ -8,9 +8,10 @@ const UE = (() => {
     Position: '위치', Size: '크기', AnchorPoint: '기준점', LayoutOrder: '줄 순서', Text: '글자', TextColor3: '글자색', TextSize: '글자 크기', Font: '글꼴', TextScaled: '크기 자동 맞춤', TextWrapped: '줄바꿈', TextXAlignment: '가로 정렬', TextYAlignment: '세로 정렬',
     TextTransparency: '글자 투명도', Image: '그림', ImageColor3: '그림 색', ImageTransparency: '그림 투명도', ScaleType: '맞춤 방식', AutoButtonColor: '누름 효과', PlaceholderText: '안내 글', MultiLine: '여러 줄', ClearTextOnFocus: '누르면 비우기',
     CanvasSize: '안쪽 크기', CornerRadius: '둥글기', Color: '색', Thickness: '두께', Transparency: '투명도', PaddingTop: '위 여백', PaddingBottom: '아래 여백', PaddingLeft: '왼쪽 여백', PaddingRight: '오른쪽 여백', FillDirection: '방향', Padding: '간격',
-    HorizontalAlignment: '가로 정렬', VerticalAlignment: '세로 정렬', SortOrder: '정렬 기준', Enabled: '켜기', Disabled: '끄기' };
+    HorizontalAlignment: '가로 정렬', VerticalAlignment: '세로 정렬', SortOrder: '정렬 기준', Enabled: '켜기', Disabled: '끄기', RunOn: '언제 실행', At: '시각' };
+  const ENKO = { Load: '관제 화면이 열릴 때', Minute: '매 분마다', Time: '정해진 시각에', Data: '자료가 바뀔 때마다' };
   const ICON = { ScreenGui: 'app-window', Frame: 'square', TextLabel: 'type', TextButton: 'mouse-pointer-click', TextBox: 'text-cursor-input', ImageLabel: 'image', ImageButton: 'image', ScrollingFrame: 'panel-top',
-    UICorner: 'squircle', UIStroke: 'square-dashed-bottom', UIPadding: 'space', UIListLayout: 'rows-3', UIGradient: 'blend', LocalScript: 'file-code' };
+    UICorner: 'squircle', UIStroke: 'square-dashed-bottom', UIPadding: 'space', UIListLayout: 'rows-3', UIGradient: 'blend', LocalScript: 'file-code', BlockScript: 'blocks' };
   const GREEN = [61, 90, 42];
   const NEW = {
     Frame: () => ({ p: { Size: [0, 220, 0, 130] }, k: [{ c: 'UICorner', p: { CornerRadius: [0, 10] } }, { c: 'UIStroke', p: { Color: [214, 217, 207] } }] }),
@@ -25,8 +26,10 @@ const UE = (() => {
       ? '-- script.Parent 는 이 스크립트가 들어 있는 개체(버튼)입니다\nlocal button = script.Parent\n\nbutton.MouseButton1Click:Connect(function()\n\tbutton.Text = "눌렀습니다"\n\tData:Toast("현재원 {현재원}명")\nend)\n'
       : '-- script.Parent 는 이 스크립트가 들어 있는 개체입니다\nlocal parent = script.Parent\n\nprint("현재원", Data:Get("현재원"))\n' } })
   };
+  NEW.BlockScript = () => ({ p: { Trig: { type: 'load', at: '' }, Blocks: [] } });
+  const isScr = n => !!n && (n.c === 'LocalScript' || n.c === 'BlockScript');
   const each = (n, f, par) => { f(n, par); (n.k || []).forEach(c => each(c, f, n)); };
-  const fix = n => each(n, x => { if (!x.id) x.id = CC.uid(); x.p = x.p || {}; x.k = x.k || []; if (!x.p.Name) x.p.Name = x.c; });
+  const fix = n => each(n, x => { if (!x.id) x.id = CC.uid(); x.p = x.p || {}; x.k = x.k || []; if (!x.p.Name) x.p.Name = x.c; if (x.c === 'BlockScript') { x.p.Trig = x.p.Trig || { type: 'load', at: '' }; x.p.Blocks = x.p.Blocks || []; } });
   const find = (id, n, par) => { n = n || g.def; if (n.id === id) return { n, par: par || null }; for (const c of n.k) { const r = find(id, c, n); if (r) return r; } return null; };
   const node = id => (find(id) || {}).n, prim = () => node(sel[sel.length - 1]);
   const isGo = n => !!(n && GUI.CLS[n.c].go), isBox = n => !!n && (n.c === 'ScreenGui' || isGo(n));
@@ -36,7 +39,7 @@ const UE = (() => {
 
   /* ---------- 바꾸기 · 되돌리기 ---------- */
   function mut(fn) { hist.push(JSON.stringify(g.def)); if (hist.length > 80) hist.shift(); redo = []; fn(); sel = sel.filter(node); changed(true); }
-  function changed(full) { onChange(); if (full) { mountNow(); tree(); props(); bar(); } ov(); }
+  function changed(full) { onChange(); if (full) { if (prim() && prim().c === 'BlockScript' && !play) main(); else mountNow(); tree(); props(); bar(); } ov(); }
   function undo(dir) { const a = dir ? redo : hist, b = dir ? hist : redo; if (!a.length) return; b.push(JSON.stringify(g.def)); g.def = JSON.parse(a.pop()); sel = sel.filter(node); changed(true); }
 
   /* ---------- 화면 ---------- */
@@ -48,9 +51,9 @@ const UE = (() => {
     $('#mid').innerHTML = `<div class="hat ue-hat"><input type="text" id="ue-name" value="${esc(g.name)}" style="width:150px"><select id="ue-place"><option value="widget" ${g.place === 'widget' ? 'selected' : ''}>위젯으로 표시</option><option value="screen" ${g.place !== 'widget' ? 'selected' : ''}>화면 전체 위에 표시</option></select>
 <label style="font-weight:400"><input type="checkbox" id="ue-on" ${g.on ? 'checked' : ''}> 관제에 표시</label><span class="sp"></span><span style="font-weight:400;font-size:12px">미리보기</span><input type="number" id="ue-w" value="${g.w || 480}" style="width:64px">×<input type="number" id="ue-h" value="${g.h || 360}" style="width:64px"></div>
 <div class="ue-bar" id="ue-bar"></div>
-<div class="ue-pal">${A('Frame', '상자')}${A('TextLabel', '글자')}${A('TextButton', '버튼')}${A('TextBox', '입력칸')}${A('ImageLabel', '그림')}${A('ScrollingFrame', '스크롤 상자')}<i></i>${A('UICorner', '둥근 모서리')}${A('UIStroke', '테두리')}${A('UIPadding', '안쪽 여백')}${A('UIListLayout', '줄 세우기')}${A('UIGradient', '그라데이션')}<i></i>${A('LocalScript', '스크립트')}</div>
+<div class="ue-pal">${A('Frame', '상자')}${A('TextLabel', '글자')}${A('TextButton', '버튼')}${A('TextBox', '입력칸')}${A('ImageLabel', '그림')}${A('ScrollingFrame', '스크롤 상자')}<i></i>${A('UICorner', '둥근 모서리')}${A('UIStroke', '테두리')}${A('UIPadding', '안쪽 여백')}${A('UIListLayout', '줄 세우기')}${A('UIGradient', '그라데이션')}<i></i>${A('LocalScript', '스크립트')}${A('BlockScript', '블록 스크립트')}</div>
 <div id="ue-main"></div><div class="ue-out" id="ue-out"></div>`;
-    $('#right').innerHTML = `<h4 style="margin-top:0">탐색기</h4><div class="ue-tree" id="ue-tree"></div><h4>속성</h4><div id="ue-props"></div>`;
+    $('#right').innerHTML = `<h4 style="margin-top:0">속성</h4><div id="ue-props"></div>`;
     bar(); main(); tree(); props(); out();
   }
   function bar() {
@@ -64,21 +67,25 @@ const UE = (() => {
     const el = $('#ue-main'), p = prim(); if (!el) return;
     if (p && p.c === 'LocalScript' && !play) {
       if (M) { M.destroy(); M = null; }
-      el.innerHTML = `<div class="row" style="margin:6px 0"><button class="sm" data-ue="back">${CC.icon('chevron-left')} 화면으로</button><b>${esc(path(p.id))}</b><span class="sp"></span><button class="sm" data-ue="check">${CC.icon('circle-check')} 문법 검사</button></div>
+      el.innerHTML = `<div class="row" style="margin:6px 0"><button class="sm" data-ue="back">${CC.icon('chevron-left')} 화면으로</button><b>${esc(path(p.id))}</b><span class="sp"></span><button class="sm" data-ue="send">관제에서 지금 실행</button><button class="sm" data-ue="check">${CC.icon('circle-check')} 문법 검사</button></div>
 <div class="code ue-code"><pre id="ln"></pre><textarea id="code" spellcheck="false">${esc(p.p.Source || '')}</textarea></div><div id="msg" class="dim">Luau · 자동완성: 치면 뜨고 Enter/Tab 으로 고름 (Ctrl+Space) · Ctrl+Enter: 테스트</div>`;
       GUI.engine().then(() => lint()).catch(() => { }); return 'code';
+    }
+    if (p && p.c === 'BlockScript' && !play) {
+      if (M) { M.destroy(); M = null; }
+      el.innerHTML = `<div class="row" style="margin:6px 0"><button class="sm" data-ue="back">${CC.icon('chevron-left')} 화면으로</button><b>${esc(path(p.id))}</b><span class="sp"></span><button class="sm" data-ue="send">관제에서 지금 실행</button></div>` + api.blockView(p); return 'block';
     }
     el.innerHTML = `<div class="ue-wrap" id="ue-wrap"><div class="ue-stage ${g.place === 'widget' ? '' : 'scr'}" id="ue-stage"></div><div class="ue-ov" id="ue-ov"></div></div>`;
     mountNow();
   }
   const path = id => { const r = []; (function f(n, a) { if (n.id === id) { r.push(...a, n.p.Name); return true; } return n.k.some(c => f(c, a.concat(n.p.Name))); })(g.def, []); return r.join('.'); };
   function mountNow() {
-    const st = $('#ue-stage'); if (!st) { if (!$('#code')) main(); return; }
+    const st = $('#ue-stage'); if (!st) { if (!$('#code') && !(prim() && prim().c === 'BlockScript')) main(); return; }
     if (M) M.destroy(); st.innerHTML = '';
     const w = g.w || 480, h = g.h || 360, wr = $('#ue-wrap'); k = Math.min(1, (wr.clientWidth - 24) / w, (wr.clientHeight - 24) / h); if (!(k > 0)) k = 1;
     Object.assign(st.style, { width: w + 'px', height: h + 'px', transform: `scale(${k})`, left: Math.max(12, (wr.clientWidth - w * k) / 2) + 'px', top: Math.max(12, (wr.clientHeight - h * k) / 2) + 'px' });
     M = GUI.mount(st, g.def, { edit: !play, tpl: s => CC.tpl(s, CC.vars(CC.load())), log });
-    st.classList.toggle('play', play); if (play) GUI.run(M);
+    st.classList.toggle('play', play); if (play) GUI.run(M, true);
     ov();
   }
   const instOf = id => M && M.find(id);
@@ -152,12 +159,12 @@ const UE = (() => {
   function add(cls) {
     const p = prim() || g.def, C = GUI.CLS[cls]; let par = p;
     if (C.go) { while (par && !(par.c === 'ScreenGui' || par.c === 'Frame' || par.c === 'ScrollingFrame')) par = find(par.id).par; par = par || g.def; }
-    else if (cls === 'LocalScript') { while (par && !isBox(par)) par = find(par.id).par; par = par || g.def; }
+    else if (isScr({ c: cls })) { while (par && !isBox(par)) par = find(par.id).par; par = par || g.def; }
     else if (C.mod) { if (!isGo(par)) return CC.toast('먼저 꾸밀 개체(상자 · 글자 · 버튼 …)를 고르세요'); if (par.k.some(c => c.c === cls)) return CC.toast(`이미 ${C.ko}이(가) 들어 있습니다`); }
     const d = NEW[cls](par), n = { id: CC.uid(), c: cls, p: Object.assign({ Name: uniq(par, cls) }, d.p || {}), k: d.k || [] }; fix(n);
     if (C.go && !par.k.some(c => c.c === 'UIListLayout')) { const cnt = par.k.filter(isGo).length; n.p.Position = [0, 16 + cnt % 8 * 14, 0, 16 + cnt % 8 * 14]; }
-    mut(() => { par.k.push(n); sel = [C.mod ? par.id : n.id]; if (cls === 'LocalScript') sel = [n.id]; });
-    if (cls === 'LocalScript') main();
+    mut(() => { par.k.push(n); sel = [C.mod ? par.id : n.id]; if (isScr(n)) sel = [n.id]; });
+    if (isScr(n)) main();
   }
   const uniq = (par, base) => { let n = base, i = 1; while (par.k.some(c => c.p.Name === n)) n = base + (++i); return n; };
   function del() { const ids = sel.filter(id => id !== g.def.id); if (!ids.length) return; mut(() => { ids.forEach(id => { const f = find(id); if (f && f.par) f.par.k.splice(f.par.k.indexOf(f.n), 1); }); sel = []; }); main(); }
@@ -207,7 +214,8 @@ const UE = (() => {
     if (t === 'udim2') return `<div class="u2"><span>가로</span>${num(v[0], 0, .05, '비율 (Scale): 1 = 부모 크기 전체')}${num(v[1], 1, 1, '픽셀 (Offset)')}<span>세로</span>${num(v[2], 2, .05, '비율 (Scale)')}${num(v[3], 3, 1, '픽셀 (Offset)')}</div>`;
     if (t === 'udim') return `<div class="u2">${num(v[0], 0, .05, '비율 (Scale)')}${num(v[1], 1, 1, '픽셀 (Offset)')}</div>`;
     if (t === 'vec2') return `<div class="u2">${num(v[0], 0, .1, 'X: 0 = 왼쪽, 0.5 = 가운데, 1 = 오른쪽')}${num(v[1], 1, .1, 'Y: 0 = 위, 0.5 = 가운데, 1 = 아래')}</div>`;
-    if (t.startsWith('enum:')) return `<select ${a}>${GUI.ENUMS[t.slice(5)].map(o => `<option ${o === v ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
+    if (t.startsWith('enum:')) return `<select ${a}>${GUI.ENUMS[t.slice(5)].map(o => `<option value="${o}" ${o === v ? 'selected' : ''}>${nm === 'RunOn' ? ENKO[o] : o}</option>`).join('')}</select>`;
+    if (nm === 'At') return `<input type="time" ${a} value="${esc(v)}">`;
     if (t === 'text') return `<textarea ${a} rows="2">${esc(v)}</textarea><details class="vd"><summary>자료 값 넣기</summary>${Object.keys(CC.vars(CC.load())).map(x => `<span class="var" data-uev="{${x}}">{${x}}</span>`).join('')}</details>`;
     if (t === 'image') return `<div class="row">${v ? `<span class="imgpv">${v.startsWith('icon:') ? CC.icon(v.slice(5)) : `<img src="${esc(v)}">`}</span>` : ''}<button class="sm" data-ue="icon">아이콘</button><button class="sm" data-ue="img">그림 파일</button>${v ? '<button class="sm" data-ue="noimg">지우기</button>' : ''}<input type="file" id="ue-file" accept="image/*" hidden></div>`;
     return `<input type="text" ${a} value="${esc(v)}">`;
@@ -216,7 +224,7 @@ const UE = (() => {
     const el = $('#ue-props'); if (!el) return; const n = prim();
     if (!n) { el.innerHTML = '<p class="dim" style="font-size:12px">캔버스나 탐색기에서 개체를 누르면 속성이 나옵니다. 위쪽 버튼으로 상자 · 글자 · 버튼을 넣으세요.</p>'; return; }
     let h = `<div class="ue-ph">${CC.icon(ICON[n.c])}<b>${esc(n.p.Name)}</b><span class="dim">${n.c}${sel.length > 1 ? ` 외 ${sel.length - 1}개` : ''}</span></div>`, grp = '';
-    GUI.CLS[n.c].props.forEach(([nm, t, , gname]) => { if (t === 'src') return; if (gname !== grp) { grp = gname; h += `<h5>${gname}</h5>`; } h += `<div class="pr ${t === 'text' || t === 'udim2' || t === 'image' ? 'wide' : ''}"><label title="${nm}">${KO[nm] || nm}<small>${nm}</small></label><div>${field(n, nm, t)}</div></div>`; });
+    GUI.CLS[n.c].props.forEach(([nm, t, , gname]) => { if (t === 'src' || (nm === 'At' && gv(n, 'RunOn') !== 'Time')) return; if (gname !== grp) { grp = gname; h += `<h5>${gname}</h5>`; } h += `<div class="pr ${t === 'text' || t === 'udim2' || t === 'image' ? 'wide' : ''}"><label title="${nm}">${KO[nm] || nm}<small>${nm}</small></label><div>${field(n, nm, t)}</div></div>`; });
     if (n.c === 'LocalScript') h += `<details class="vd" open><summary>Luau 도움말</summary><div class="ref">
 <div><code>script.Parent</code> 이 스크립트가 든 개체 · <code>script.Parent.이름</code> 자식</div><div><code>버튼.MouseButton1Click:Connect(function() … end)</code></div>
 <div><code>개체.Text = "글"</code> · <code>.Visible</code> · <code>.BackgroundColor3 = Color3.fromRGB(r, g, b)</code></div><div><code>.Position = UDim2.new(xs, xo, ys, yo)</code> · <code>UDim2.fromScale</code> · <code>fromOffset</code></div>
@@ -224,6 +232,7 @@ const UE = (() => {
 <div><code>game:GetService("TweenService"):Create(개체, TweenInfo.new(0.3), {Size = …}):Play()</code></div>
 <div><code>Data:Get("현재원")</code> · <code>Data:Format("{휴가자수}명")</code> · <code>Data:GetPeople()</code> · <code>Data:GetAway("휴가")</code> · <code>Data:GetDuty(0)</code> · <code>Data:GetNotices()</code> · <code>Data:GetEvents(0)</code></div>
 <div><code>Data.Changed:Connect(f)</code> 자료가 바뀔 때 · <code>Data:Banner(글, 색, 초)</code> · <code>Data:Toast(글)</code> · <code>Data:Beep()</code> · <code>Data:OpenTool("timer")</code></div></div></details>`;
+    if (n.c === 'BlockScript') h += api.blockSide(n);
     el.innerHTML = h;
   }
   function setProp(t) {
@@ -239,7 +248,7 @@ const UE = (() => {
   let lintT = 0;
   function lint() { const c = $('#code'), m = $('#msg'), p = prim(); if (!c || !m || !p || p.c !== 'LocalScript' || !GUI.ready()) return ''; const e = GUI.check(c.value, p.p.Name); m.textContent = e ? '문법 오류: ' + e : '문법 이상 없음'; m.className = e ? 'badc' : 'ok'; return e; }
   function codeInput(v) { const p = prim(); if (!p || p.c !== 'LocalScript') return; if (!pend) { pend = JSON.stringify(g.def); } p.p.Source = v; clearTimeout(lintT); lintT = setTimeout(lint, 500); /* 문법이 맞을 때만 바로 저장 (치는 도중의 코드가 관제에서 오류를 내지 않게). 틀린 채로 두면 칸을 벗어날 때 저장 */ if (!GUI.ready() || !GUI.check(v, p.p.Name)) onChange(); }
-  function togglePlay() { const c = $('#code'); if (c && pend) { hist.push(pend); pend = null; } play = !play; logs = []; if (play && prim() && prim().c === 'LocalScript') sel = []; bar(); main(); tree(); props(); out(); if (play) CC.toast('테스트 중 — 버튼을 눌러 보세요. 정지를 누르면 편집으로 돌아갑니다'); }
+  function togglePlay() { const c = $('#code'); if (c && pend) { hist.push(pend); pend = null; } play = !play; logs = []; if (play && isScr(prim())) sel = []; bar(); main(); tree(); props(); out(); if (play) CC.toast('테스트 중 — 버튼을 눌러 보세요. 정지를 누르면 편집으로 돌아갑니다'); }
 
   /* ---------- 입력 ---------- */
   function click(e) {
@@ -248,13 +257,14 @@ const UE = (() => {
       const a = b.dataset.ue;
       if (a === 'add') { if (play) togglePlay(); add(b.dataset.c); } else if (a === 'play') togglePlay(); else if (a === 'undo') undo(0); else if (a === 'redo') undo(1); else if (a === 'del') del(); else if (a === 'dup') paste(sel.filter(id => id !== g.def.id && !sel.some(o => o !== id && inside(node(o), id))).map(node), true);
       else if (a === 'tools') { const m = CC.modal('UI 도구', `<div class="ue-tools">${TOOLS.map(([x, n]) => `<button data-t="${x}">${n}</button>`).join('')}</div><p class="dim" style="font-size:12px">맞춤 · 같은 크기는 Shift 로 여러 개를 고른 뒤 누릅니다. 마지막에 고른 것이 기준입니다.</p>`); m.el.addEventListener('click', ev => { const x = ev.target.closest('[data-t]'); if (x) { m.close(); tool(x.dataset.t); } }); }
+      else if (a === 'send') { onChange(true); CC.sendCmd({ run: prim().id }); CC.toast('관제 화면에서 실행했습니다 (관제 화면이 열려 있어야 합니다)'); }
       else if (a === 'back') { const f = find(prim().id); sel = [f.par.id]; main(); tree(); props(); } else if (a === 'check') GUI.engine().then(() => lint() !== '' || CC.toast('문법 이상 없음'));
       else if (a === 'icon') pickIcon(); else if (a === 'img') $('#ue-file').click(); else if (a === 'noimg') setAll('Image', '');
       return true;
     }
     if (t.dataset.uev) { const ta = t.closest('.pr').querySelector('textarea'); ta.setRangeText(t.dataset.uev, ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input', { bubbles: true })); ta.dispatchEvent(new Event('change', { bubbles: true })); return true; }
     const tr = t.closest('.tr[data-n]');
-    if (tr) { const id = tr.dataset.n, was = prim(); if (e.shiftKey || e.ctrlKey) sel = sel.includes(id) ? sel.filter(x => x !== id) : sel.concat(id); else sel = [id]; const now = prim(); if ((was && was.c === 'LocalScript') !== (now && now.c === 'LocalScript') || (now && now.c === 'LocalScript')) main(); tree(); props(); ov(); return true; }
+    if (tr) { const id = tr.dataset.n, was = prim(); if (e.shiftKey || e.ctrlKey) sel = sel.includes(id) ? sel.filter(x => x !== id) : sel.concat(id); else sel = [id]; const now = prim(); if (isScr(was) || isScr(now)) main(); tree(); props(); ov(); return true; }
     return false;
   }
   function down(e) {
@@ -273,7 +283,7 @@ const UE = (() => {
   }
   function change(e) {
     const t = e.target;
-    if (t.dataset.p && t.closest('#ue-props')) { if (pend && pend !== JSON.stringify(g.def)) { hist.push(pend); redo = []; } pend = null; const ty = GUI.TYPE[prim().c][t.dataset.p]; mountNow(); tree(); bar(); if (ty === 'bool' || ty === 'image' || t.dataset.p === 'Name') props(); return true; }
+    if (t.dataset.p && t.closest('#ue-props')) { if (pend && pend !== JSON.stringify(g.def)) { hist.push(pend); redo = []; } pend = null; const ty = GUI.TYPE[prim().c][t.dataset.p]; mountNow(); tree(); bar(); if (ty === 'bool' || ty === 'image' || t.dataset.p === 'Name' || t.dataset.p === 'RunOn') props(); return true; }
     if (t.id === 'code') { onChange(); if (pend && pend !== JSON.stringify(g.def)) { hist.push(pend); redo = []; } pend = null; return true; }
     if (t.id === 'ue-place') { g.place = t.value; if (t.value !== 'widget' && (g.w || 480) < 900) { g.w = 1280; g.h = 720; } else if (t.value === 'widget' && g.w > 900) { g.w = 480; g.h = 360; } onChange(); draw(); return true; }
     if (t.id === 'ue-on') { g.on = t.checked; onChange(); return true; }
@@ -305,5 +315,9 @@ const UE = (() => {
     return true;
   }
   addEventListener('resize', () => { if (g && $('#ue-stage')) mountNow(); });
-  return { open, close, click, down, input, change, key, dragstart, dragover, drop, codeInput, togglePlay, active: () => !!g, fix, scriptCtx: () => { const p = g && prim(); return p && p.c === 'LocalScript' ? { root: g.def, script: p } : null; } };
+  /* 준비된 개체(예제 스크립트 등)를 고른 상자 안에 넣는다 */
+  function addNode(d) { let par = prim() || g.def; while (par && !isBox(par)) par = find(par.id).par; par = par || g.def; const n = clone(d); fix(n); each(n, x => { x.id = CC.uid(); }); n.p.Name = uniq(par, n.p.Name); mut(() => { par.k.push(n); sel = [n.id]; }); main(); return n; }
+  const api = { blockView: () => '', blockSide: () => '', prim, snap() { hist.push(JSON.stringify(g.def)); if (hist.length > 80) hist.shift(); redo = []; }, addNode, redraw() { main(); tree(); props(); bar(); },
+    open, close, click, down, input, change, key, dragstart, dragover, drop, codeInput, togglePlay, active: () => !!g, fix, scriptCtx: () => { const p = g && prim(); return p && p.c === 'LocalScript' ? { root: g.def, script: p } : null; } };
+  return api;
 })();

@@ -7,7 +7,7 @@ const GUI = (() => {
     Font: ['SourceSans', 'SourceSansBold', 'Gotham', 'GothamMedium', 'GothamBold', 'GothamBlack', 'Code'],
     TextXAlignment: ['Left', 'Center', 'Right'], TextYAlignment: ['Top', 'Center', 'Bottom'], ScaleType: ['Stretch', 'Fit', 'Crop'],
     FillDirection: ['Vertical', 'Horizontal'], HorizontalAlignment: ['Left', 'Center', 'Right'], VerticalAlignment: ['Top', 'Center', 'Bottom'], SortOrder: ['LayoutOrder', 'Name'],
-    EasingStyle: ['Linear', 'Sine', 'Quad', 'Cubic', 'Quart', 'Quint', 'Back', 'Bounce', 'Elastic', 'Exponential'], EasingDirection: ['In', 'Out', 'InOut']
+    RunOn: ['Load', 'Minute', 'Time', 'Data'], EasingStyle: ['Linear', 'Sine', 'Quad', 'Cubic', 'Quart', 'Quint', 'Back', 'Bounce', 'Elastic', 'Exponential'], EasingDirection: ['In', 'Out', 'InOut']
   };
   const FONT = { SourceSans: 400, SourceSansBold: 700, Gotham: 400, GothamMedium: 600, GothamBold: 700, GothamBlack: 900, Code: 400 };
   // [이름, 타입, 기본값, 묶음]
@@ -33,7 +33,8 @@ const GUI = (() => {
     UIPadding: { mod: 1, props: [...base, ['PaddingTop', 'udim', [0, 0], '기본'], ['PaddingBottom', 'udim', [0, 0], '기본'], ['PaddingLeft', 'udim', [0, 0], '기본'], ['PaddingRight', 'udim', [0, 0], '기본']], ko: '안쪽 여백' },
     UIListLayout: { mod: 1, props: [...base, ['FillDirection', 'enum:FillDirection', 'Vertical', '기본'], ['Padding', 'udim', [0, 4], '기본'], ['HorizontalAlignment', 'enum:HorizontalAlignment', 'Left', '기본'], ['VerticalAlignment', 'enum:VerticalAlignment', 'Top', '기본'], ['SortOrder', 'enum:SortOrder', 'LayoutOrder', '기본']], ko: '줄 세우기' },
     UIGradient: { mod: 1, props: [...base, ['Color', 'cseq', [[61, 90, 42], [217, 165, 20]], '기본'], ['Rotation', 'num', 0, '기본']], ko: '그라데이션' },
-    LocalScript: { props: [...base, ['Disabled', 'bool', false, '기본'], ['Source', 'src', '', '기본']], ko: '스크립트' }
+    LocalScript: { props: [...base, ['Disabled', 'bool', false, '기본'], ['RunOn', 'enum:RunOn', 'Load', '기본'], ['At', 'str', '21:20', '기본'], ['Source', 'src', '', '기본']], ko: '스크립트' },
+    BlockScript: { props: [...base, ['Disabled', 'bool', false, '기본'], ['Trig', 'src', { type: 'load', at: '' }, '기본'], ['Blocks', 'src', [], '기본']], ko: '블록 스크립트' }
   };
   const DEF = {}, TYPE = {};
   for (const c in CLS) { DEF[c] = {}; TYPE[c] = {}; CLS[c].props.forEach(([n, t, d]) => { DEF[c][n] = d; TYPE[c][n] = t; }); }
@@ -164,7 +165,8 @@ const GUI = (() => {
     return M;
   }
   function kill(M) {
-    if (M.dead) return; M.dead = true; MS.delete(M.id); M.timers.forEach(clearTimeout); M.tweens.forEach(t => t.stop());
+    if (Object.prototype.hasOwnProperty.call(M, 'subs')) M.subs.forEach(kill);
+    if (Object.prototype.hasOwnProperty.call(M, 'dead') && M.dead) return; M.dead = true; MS.delete(M.id); M.timers.forEach(clearTimeout); M.tweens.forEach(t => t.stop());
     M.conns.forEach(c => unlisten(c)); if (eng) { try { eng.global.get('__kill')(M.id); } catch (e) { } }
   }
 
@@ -291,12 +293,33 @@ const GUI = (() => {
     try { eng.global.get('__prep')(M.id, scriptInst ? scriptInst.id : null); eng.doStringSync(wrapSrc(src), '=' + name); }
     catch (e) { log(M, 'error', e.message); }
   }
-  /** 올린 GUI 안의 LocalScript 를 모두 실행 */
-  async function run(M) {
-    const list = []; walk(M.root, i => { if (i.cls === 'LocalScript' && !gp(i, 'Disabled')) list.push(i); });
-    if (!list.length) return; await engine(); if (M.dead) return;
-    list.forEach(i => { if (!i.dead) runSrc(M, gp(i, 'Source'), M.root.p.Name + '.' + i.p.Name, i); });
+  /* 스크립트마다 따로 죽일 수 있는 작은 문맥 (다시 실행할 때 앞 실행의 연결 · 타이머만 끊는다) */
+  function sub(M, i) {
+    if (!Object.prototype.hasOwnProperty.call(M, 'subs')) M.subs = new Map();
+    const old = M.subs.get(i.id); if (old) kill(old);
+    const S = Object.create(M); Object.assign(S, { id: 'c' + (++SEQ), conns: new Set(), timers: new Set(), tweens: new Set(), dead: false, vars: null, after: false, fx: M.fxOf ? M.fxOf(i) : null }); delete S.subs;
+    MS.set(S.id, S); M.subs.set(i.id, S); return S;
   }
+  const scripts = M => { const l = []; walk(M.root, i => { if ((i.cls === 'LocalScript' || i.cls === 'BlockScript') && !gp(i, 'Disabled')) l.push(i); }); return l; };
+  const when = i => i.cls === 'BlockScript' ? (gp(i, 'Trig') || {}).type || 'load' : gp(i, 'RunOn').toLowerCase(), atOf = i => i.cls === 'BlockScript' ? (gp(i, 'Trig') || {}).at : gp(i, 'At');
+  function runOne(M, i) {
+    if (i.dead || M.dead) return; const S = sub(M, i), name = M.root.p.Name + '.' + i.p.Name;
+    if (i.cls === 'BlockScript') { try { const r = CC.runScript({ name: i.p.Name, kind: 'block', blocks: gp(i, 'Blocks') || [] }, HOST.db(), HOST.api || { banner: HOST.banner || (() => { }), beep: HOST.beep || (() => { }), toast: HOST.toast || CC.toast }); if (S.fx) Object.assign(S.fx, r); } catch (e) { log(M, 'error', e.message); } }
+    else runSrc(S, gp(i, 'Source'), name, i);
+    S.after = true; if (S.fx && HOST.refresh) HOST.refresh();
+  }
+  /** 올린 GUI 안의 스크립트를 실행 (정해진 시각 스크립트는 그 시각에만) */
+  async function run(M, all) {
+    const list = scripts(M).filter(i => all || when(i) !== 'time'); if (!list.length) return;
+    if (list.some(i => i.cls === 'LocalScript')) await engine(); if (M.dead) return; list.forEach(i => runOne(M, i));
+  }
+  /** 매 분 · 정해진 시각 · 자료가 바뀔 때 다시 도는 스크립트 */
+  async function trigger(M, types, at) {
+    const list = scripts(M).filter(i => { const w = when(i); return w !== 'load' && types.includes(w) && (w !== 'time' || atOf(i) === at); }); if (!list.length) return;
+    if (list.some(i => i.cls === 'LocalScript')) await engine(); if (M.dead) return; list.forEach(i => runOne(M, i));
+  }
+  /** 에디터의 "관제에서 지금 실행" — 개체 id 로 스크립트 하나를 바로 실행 */
+  async function runNow(M, did) { const i = M.find(did); if (!i || (i.cls !== 'LocalScript' && i.cls !== 'BlockScript')) return; if (i.cls === 'LocalScript') await engine(); if (!M.dead) runOne(M, i); }
   /** 개체 없이 도는 Luau 스크립트 (관제의 "언제 실행" 스크립트). ctx = { fx, log } → 죽이는 함수 */
   function script(src, name, ctx) {
     const M = Object.assign({ id: 's' + (++SEQ), all: new Set(), conns: new Set(), timers: new Set(), tweens: new Set() }, ctx || {}); MS.set(M.id, M);
@@ -509,5 +532,5 @@ for _, m in {'Get', 'GetAll', 'Format', 'GetPeople', 'GetAway', 'GetDuty', 'GetN
 end
 `;
 
-  return { CLS, DEF, TYPE, ENUMS, EVENTS, HOST, mount, run, script, check, engine, set, gp, apply, setParent, destroy, toDef, walk, rgb, dataChanged, ready: () => !!eng };
+  return { CLS, DEF, TYPE, ENUMS, EVENTS, HOST, mount, run, trigger, runNow, script, check, engine, set, gp, apply, setParent, destroy, toDef, walk, rgb, dataChanged, ready: () => !!eng };
 })();

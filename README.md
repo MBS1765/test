@@ -59,7 +59,7 @@ rbxe 스튜디오와 같은 방식으로 관제 화면에 올릴 UI 를 직접 �
   - `script.Parent`, `Instance.new`, `UDim2` · `Color3` · `Vector2` · `Enum`, `:Connect`, `task.wait/spawn/delay`, `TweenService`, `RunService.Heartbeat`
   - 한눈에 자료: `Data:Get("현재원")`, `Data:GetPeople()`, `Data:GetAway("휴가")`, `Data:GetDuty(0)`, `Data:GetNotices()`, `Data:GetEvents(0)`, `Data.Changed:Connect(f)`,
     `Data:Banner(글, 색, 초)`, `Data:Toast(글)`, `Data:Beep()`, `Data:OpenTool("timer")`
-- **언제 실행 스크립트**: `+ 코드` 는 Luau 스크립트를 만든다 (`Data:Banner` · `Data:Card` · `Data:Css` · `Data:Hide` · `Data:SetText`). 블록의 "코드 스크립트로 변환"도 Luau 로 바뀐다. 예전 자바스크립트 스크립트는 그대로 동작한다.
+- **UI 와 스크립트는 한 탐색기**: 스크립트 목록이 따로 없다. 왼쪽 탐색기의 UI 를 펼치면 개체 트리가 나오고, 스크립트(Luau) · 블록 스크립트도 개체 안에 들어간다. 스크립트의 `언제 실행`(열릴 때 · 매 분 · 정해진 시각 · 자료가 바뀔 때)은 속성에서 고른다. 화면에 보일 것이 없는 스크립트는 "화면 전체" UI 안에 두면 된다. 예전에 따로 만들어 둔 스크립트는 "스크립트" UI 안으로 자동으로 옮겨진다. 블록의 "Luau 스크립트로 변환"도 Luau 로 바꿔 준다 (`Data:Banner` · `Data:Card` · `Data:Css` · `Data:Hide` · `Data:SetText`).
 
 - **자동완성** (rbxe 방식): 코드를 치면 커서 앞 식의 타입을 추론해 자식 이름 · 속성 · 이벤트 · 메서드를 보여 준다. `script.Parent.` `:` `Enum.` `Data:` `GetService("` `Instance.new("` 등. Enter/Tab 으로 고르고 Ctrl+Space 로 연다. Enter 는 들여쓰기를 맞추고 `end` 를 붙인다.
 
