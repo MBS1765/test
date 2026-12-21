@@ -51,6 +51,8 @@ body.dark .nt.sel{color:#1a1305}
 .nt{display:inline-block;background:var(--pn2);border:1px solid var(--ln);border-radius:5px;padding:3px 8px;margin:2px;cursor:grab;user-select:none;font-size:13px}
 .nt.sel{background:var(--ac);color:var(--ac-tx);border-color:var(--ac);font-weight:700}
 .tt tr.now td{background:var(--ac);color:var(--ac-tx);font-weight:700}
+#guis{position:fixed;inset:0;z-index:80;pointer-events:none}#guis .gbox{position:absolute;inset:0}#guis .g{pointer-events:auto}
+.w.w-gui{padding:0;overflow:hidden;display:block}.w-gui .gbox{position:relative;width:100%;height:100%}
 #banners{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:90;display:flex;flex-direction:column;gap:6px;width:min(720px,92vw)}
 .banner{padding:12px 18px;border-radius:8px;color:#fff;font-size:17px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4);cursor:pointer}
 .opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
@@ -73,10 +75,12 @@ body.dark .nt.sel{color:#1a1305}
 <body class="light" data-art="eye,monitor">
 <div id="hd"><span class="brand"><i class="eye"><i></i></i>한눈에</span><span class="unit" id="unit"></span><span class="dim" id="date"></span><span class="tick" id="tick"></span><button class="pri" data-act="tools">편의 기능</button><button id="tmchip" data-act="tmchip" data-ic="" style="display:none;font-weight:800;font-variant-numeric:tabular-nums"></button><span class="clock" id="clock"></span></div>
 <div id="grid"></div>
+<div id="guis"></div>
 <div id="banners"></div>
 <style id="fxcss"></style>
 <script>
 /*@common.js*/
+/*@gui.js*/
 </script>
 <script>
 'use strict';
@@ -164,6 +168,21 @@ const W = {
   }
 };
 
+/* 에디터에서 만든 GUI: 위젯 칸 또는 화면 전체 위에 올리고 그 안의 LocalScript(Luau)를 돌린다 */
+const GM = {};
+function guiSync() {
+  const seen = new Set();
+  (db.guis || []).forEach(gd => {
+    seen.add(gd.id); const sig = JSON.stringify(gd), o = GM[gd.id];
+    if (o && o.sig === sig) return; if (o) { o.M.destroy(); o.box.remove(); delete GM[gd.id]; }
+    if (!gd.on) return;
+    const box = document.createElement('div'); box.className = 'gbox'; if (gd.place !== 'widget') $('#guis').append(box);
+    const M = GUI.mount(box, gd.def, { tpl: s => CC.tpl(s, CC.vars(db)), log: (lv, m) => { if (lv === 'error') api.banner(`"${gd.name}" 스크립트 오류: ${m}`, '#c94a4a', 12); else console.log('[' + gd.name + ']', m); } });
+    GM[gd.id] = { sig, M, box }; GUI.run(M);
+  });
+  Object.keys(GM).forEach(id => { if (!seen.has(id)) { GM[id].M.destroy(); GM[id].box.remove(); delete GM[id]; } });
+  Object.values(GM).forEach(o => o.M.refresh());
+}
 /* 에디터에서 고친 위젯 코드. 오류가 나면 내장 코드로 돌아간다. */
 const WC = {};
 function wOf(id) {
@@ -178,8 +197,12 @@ function render() {
   const d = new Date(); $('#date').textContent = `${today()} (${CC.DOW[d.getDay()]})`; $('#clock').textContent = CC.nowHM();
   const urgent = db.notices.filter(n => n.level === '긴급' && (!n.start || n.start <= today()) && (!n.end || n.end >= today()));
   $('#tick').innerHTML = urgent.map(n => `<span class="chip" style="background:#c94a4a">긴급</span> <b>${esc(n.title)}</b>`).join(' &nbsp; ');
+  guiSync();
   const g = $('#grid'), keep = new Set();
   db.layout.forEach(l => {
+    if (l.on && l.id.slice(0, 4) === 'gui:') { const gm = GM[l.id.slice(4)]; if (!gm) return; keep.add('w-' + l.id);
+      let el = document.getElementById('w-' + l.id); if (!el) { el = document.createElement('section'); el.className = 'w w-gui'; el.id = 'w-' + l.id; g.append(el); }
+      el.style.gridColumn = `${l.x + 1} / span ${l.w}`; el.style.gridRow = `${l.y + 1} / span ${l.h}`; if (gm.box.parentNode !== el) el.append(gm.box); return; }
     if (!l.on || !W[l.id]) return; keep.add('w-' + l.id);
     let el = document.getElementById('w-' + l.id);
     if (!el) { el = document.createElement('section'); el.className = 'w'; el.id = 'w-' + l.id; el.innerHTML = '<div class="w-title"></div><div class="w-body"></div>'; g.append(el); }
@@ -361,18 +384,26 @@ function applyFx() {
   const all = Object.values(fx); $('#fxcss').textContent = [].concat(...all.map(f => f.css)).join('\n');
   all.forEach(f => f.texts.forEach(t => { try { document.querySelectorAll(t.sel).forEach(el => el.textContent = t.text); } catch (e) { } }));
 }
-const sigs = {};
+const sigs = {}, LK = {};
+/* 스크립트 한 번 실행: Luau 스크립트는 엔진이 준비되면 돌고, 화면에 주는 효과는 fx 에 쌓인다 */
+function runS(s) {
+  if (s.kind !== 'lua') { fx[s.id] = CC.runScript(s, db, api); return; }
+  if (LK[s.id]) LK[s.id]();
+  const f = fx[s.id] = { css: [], cards: [], texts: [] };
+  LK[s.id] = GUI.script(s.code, s.name, { fx: f, log: (lv, m) => { if (lv === 'error') api.banner(`스크립트 "${s.name}" 오류: ${m}`, '#c94a4a', 10); else console.log('[' + s.name + ']', m); } });
+}
+Object.assign(GUI.HOST, { db: () => db, banner: api.banner, beep: api.beep, toast: CC.toast, tool: v => A.tool({ dataset: { v } }), refresh: () => render() });
 function runTrig(types, at) {
-  const ids = new Set(db.scripts.map(s => s.id)); Object.keys(fx).forEach(k => { if (!ids.has(k)) { delete fx[k]; delete sigs[k]; } });
+  const ids = new Set(db.scripts.map(s => s.id)); Object.keys(fx).forEach(k => { if (!ids.has(k)) { delete fx[k]; delete sigs[k]; if (LK[k]) { LK[k](); delete LK[k]; } } });
   db.scripts.forEach(s => {
     const sig = JSON.stringify(s), changed = sigs[s.id] !== sig; sigs[s.id] = sig;
-    if (!s.enabled) { delete fx[s.id]; return; }
+    if (!s.enabled) { delete fx[s.id]; if (LK[s.id]) { LK[s.id](); delete LK[s.id]; } return; }
     // 내용이 바뀐 스크립트는 다시 실행 (정해진 시각 스크립트는 그 시각에만)
-    if (s.trigger.type === 'time' ? (types.includes('time') && s.trigger.at === at) : (changed || types.includes(s.trigger.type))) fx[s.id] = CC.runScript(s, db, api);
+    if (s.trigger.type === 'time' ? (types.includes('time') && s.trigger.at === at) : (changed || types.includes(s.trigger.type))) runS(s);
   });
 }
-CC.sub(d => { db = d; runTrig(['data']); render(); });
-CC.onCmd(c => { if (c.run) { const s = db.scripts.find(x => x.id === c.run); if (s) { fx[s.id] = CC.runScript(s, db, api); render(); } } });
+CC.sub(d => { db = d; runTrig(['data']); render(); GUI.dataChanged(); });
+CC.onCmd(c => { if (c.run) { const s = db.scripts.find(x => x.id === c.run); if (s) { runS(s); render(); } } });
 let lastMin = CC.nowHM();
 setInterval(() => { const n = CC.nowHM(); $('#clock').textContent = n; if (n !== lastMin) { lastMin = n; runTrig(['minute', 'time'], n); render(); } }, 1000);
 runTrig(['load']); render();

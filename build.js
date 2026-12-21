@@ -5,6 +5,9 @@ const src = f => fs.readFileSync(path.join(__dirname, 'src', f), 'utf8');
 const idir = path.join(__dirname, 'src', 'icons'), icons = {};
 fs.readdirSync(idir).filter(f => f.endsWith('.svg')).forEach(f => { icons[f.slice(0, -4)] = fs.readFileSync(path.join(idir, f), 'utf8').replace(/<!--[\s\S]*?-->/, '').replace(/<svg[\s\S]*?>/, '').replace('</svg>', '').replace(/\s*\n\s*/g, '').trim(); });
 const iconJs = '/* icons: Lucide (ISC License, Copyright (c) Lucide Icons and Contributors) */\nconst CC_ICONS = ' + JSON.stringify(icons) + ';\n';
+// Luau 엔진 (rbxe 의 luau.wasm + engine.ts 를 묶은 것). wasm 은 base64 로 HTML 안에 넣는다. 외부 통신 없음.
+const WASM = fs.readFileSync(path.join(__dirname, 'src', 'vendor', 'luau.wasm')).toString('base64');
+const luauJs = '/* Luau (MIT License, Copyright (c) Roblox Corporation) */\n' + src('vendor/luau-engine.js') + '\nconst CC_LUAU_WASM = "' + WASM + '";\n';
 // 관제 위젯의 내장 코드를 에디터에서 불러올 수 있게 위젯별로 잘라 둔다.
 function wsrc() {
   const t = src('control.html'), a = t.indexOf('const W = {\n'), b = t.indexOf('\n};\n', a); if (a < 0 || b < 0) throw new Error('W 를 찾을 수 없음');
@@ -14,13 +17,14 @@ function wsrc() {
   return o;
 }
 for (const f of ['control.html', 'admin.html', 'editor.html']) {
-  const out = src(f).replace('/*@common.css*/', () => src('common.css')).replace('/*@common.js*/', () => iconJs + src('common.js')).replace('/*@maker.js*/', () => src('maker.js')).replace('/*@roll.js*/', () => src('roll.js')).replace('/*@wsrc*/', () => 'const WSRC = ' + JSON.stringify(wsrc()).replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--') + ';');
+  const out = src(f).replace('/*@common.css*/', () => src('common.css')).replace('/*@common.js*/', () => iconJs + src('common.js')).replace('/*@maker.js*/', () => src('maker.js')).replace('/*@roll.js*/', () => src('roll.js')).replace('/*@gui.js*/', () => luauJs + src('gui.js')).replace('/*@uied.js*/', () => src('uied.js')).replace('/*@wsrc*/', () => 'const WSRC = ' + JSON.stringify(wsrc()).replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--') + ';');
   fs.writeFileSync(path.join(__dirname, f), out);
   console.log(f, (out.length / 1024).toFixed(1) + ' KB');
 }
 
 // 세 화면을 파일 하나로 합친 통합본. 그냥 열면 선택 화면, ?control / ?admin / ?editor 를 붙이면 해당 화면.
-const pages = {}; for (const n of ['control', 'admin', 'editor']) pages[n] = fs.readFileSync(path.join(__dirname, n + '.html'), 'utf8');
+// wasm 은 통합본에 한 번만 넣고, 화면을 쓸 때 제자리에 끼운다.
+const pages = {}; for (const n of ['control', 'admin', 'editor']) pages[n] = fs.readFileSync(path.join(__dirname, n + '.html'), 'utf8').split(WASM).join('@@LUAU_WASM@@');
 const all = `<!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>한눈에</title>
 <style>body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;font-family:'Malgun Gothic','Apple SD Gothic Neo',sans-serif;background:#f3f4ef;color:#1b1f27}
@@ -42,7 +46,7 @@ a b{display:block;font-size:22px;margin-bottom:8px;color:#3f5f2a}a span{font-siz
 window.CC_ALL = true;
 addEventListener('mousemove', function (e) { var bg = document.getElementById('bg'); bg.style.setProperty('--px', e.clientX / innerWidth - .5); bg.style.setProperty('--py', e.clientY / innerHeight - .5); document.querySelectorAll('.eye').forEach(function (eye) { var r = eye.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), d = Math.hypot(dx, dy) || 1, m = Math.min(r.width * .24, d / 8); eye.firstElementChild.style.transform = 'translate(' + dx / d * m + 'px,' + dy / d * m + 'px)'; });
   document.querySelectorAll('.g a').forEach(function (a) { var r = a.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, on = x >= 0 && y >= 0 && x <= r.width && y <= r.height; a.style.setProperty('--mx', on ? x + 'px' : '-999px'); a.style.setProperty('--my', y + 'px'); a.style.setProperty('--ry', on ? (x / r.width - .5) * 14 + 'deg' : '0deg'); a.style.setProperty('--rx', on ? (.5 - y / r.height) * 14 + 'deg' : '0deg'); }); });
-(function () { var P = ${JSON.stringify(pages).replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--')}, n = location.search.slice(1); if (!P[n]) return; document.documentElement.style.visibility = 'hidden'; /* 문서를 다 읽은 뒤에 통째로 바꿔 쓴다 (읽는 도중에 쓰면 뒤에 덧붙는다) */ addEventListener('DOMContentLoaded', function () { document.open(); document.write(P[n]); document.close(); }); })();
+(function () { var W = "${WASM}", P = ${JSON.stringify(pages).replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--')}, n = location.search.slice(1); if (!P[n]) return; document.documentElement.style.visibility = 'hidden'; /* 문서를 다 읽은 뒤에 통째로 바꿔 쓴다 (읽는 도중에 쓰면 뒤에 덧붙는다) */ addEventListener('DOMContentLoaded', function () { document.open(); document.write(P[n].split('@@LUAU_WASM@@').join(W)); document.close(); }); })();
 </script></body></html>`;
 fs.writeFileSync(path.join(__dirname, '한눈에.html'), all);
 console.log('한눈에.html', (all.length / 1024).toFixed(1) + ' KB');

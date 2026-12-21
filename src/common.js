@@ -47,6 +47,7 @@ const CC = (function () {
     duty: '금일 근무자', survey: '인원 종합', birthday: '금일 생일자', strength: '인원 현황', fill: '보직률',
     board: '인원 위치판', timetable: '일과 시간표', calc: '전역일 계산기', custom: '커스텀 (에디터)'
   };
+  const wname = (d, id) => WIDGETS[id] || ((d.guis || []).find(g => 'gui:' + g.id === id) || {}).name || id;
   const applyTheme = d => { document.body.className = d.theme === 'dark' ? 'dark' : 'light'; };
   const defLayout = () => [
     { id: 'calendar', x: 0, y: 0, w: 7, h: 8 }, { id: 'remark', x: 0, y: 8, w: 7, h: 4 }, { id: 'notice', x: 7, y: 0, w: 5, h: 2 },
@@ -75,7 +76,7 @@ const CC = (function () {
       },
       checklist: ['당직 열쇠', '무전기', '당직 근무일지', 'CCTV 정상 작동', '행정반 시건'],
       layout: defLayout(), scripts: [], theme: 'light',
-      memos: [], rolls: {}, widgetCode: {},
+      memos: [], rolls: {}, widgetCode: {}, guis: [],
       maker: { gap: 3, str: 30, b1: true, b2: true, other: true, hol: {}, per: {}, rest: {} }
     };
   }
@@ -83,17 +84,24 @@ const CC = (function () {
   /* ---------- 저장 / 실시간 동기화 ---------- */
   let db = null, rev = -1; const subs = [], cmdSubs = [];
   let bc = null; try { bc = new BroadcastChannel('cc_sync'); bc.onmessage = () => check(); } catch (e) { }
+  function norm() {
+    Object.keys(WIDGETS).forEach(id => { if (!db.layout.find(l => l.id === id)) db.layout.push(Object.assign({}, defLayout().find(l => l.id === id), { on: false })); });
+    // 에디터에서 만든 GUI 중 "위젯" 으로 두는 것은 배치 목록에 함께 넣는다
+    const gw = (db.guis || []).filter(g => g.place === 'widget').map(g => 'gui:' + g.id);
+    db.layout = db.layout.filter(l => WIDGETS[l.id] || gw.includes(l.id));
+    gw.forEach(id => { if (!db.layout.find(l => l.id === id)) db.layout.push({ id, x: 0, y: Math.max(0, ...db.layout.filter(l => l.on).map(l => l.y + l.h)), w: 4, h: 4, on: true }); });
+  }
   function load() {
     let o = null; try { o = JSON.parse(localStorage.getItem(KEY)); } catch (e) { }
     const d = defaults(); db = o && typeof o === 'object' ? o : d;
     for (const k in d) if (db[k] === undefined) db[k] = d[k];
-    Object.keys(WIDGETS).forEach(id => { if (!db.layout.find(l => l.id === id)) db.layout.push(Object.assign({}, defLayout().find(l => l.id === id), { on: false })); });
+    norm();
     rev = db.rev || 0; return db;
   }
   function emit(local) { subs.forEach(f => { try { f(db, local); } catch (e) { console.error(e); } }); }
   /* 모든 수정은 update(fn) 으로: 최신 데이터를 다시 읽고 고친 뒤 저장 → 두 화면이 서로 덮어쓰지 않음 */
   function update(fn) {
-    load(); fn(db); db.rev = (db.rev || 0) + 1; rev = db.rev;
+    load(); fn(db); norm(); db.rev = (db.rev || 0) + 1; rev = db.rev;
     try { localStorage.setItem(KEY, JSON.stringify(db)); localStorage.setItem(REV, String(rev)); }
     catch (e) { alert('저장 실패: 브라우저 저장 공간이 부족합니다. 관리 화면에서 백업 후 오래된 자료를 정리하세요.'); }
     try { bc && bc.postMessage(rev); } catch (e) { }
@@ -425,6 +433,6 @@ const CC = (function () {
   const page = n => window.CC_ALL ? location.href.split(/[?#]/)[0] + '?' + n : n + '.html';
   return { page, load, update, check, sub: f => subs.push(f), onCmd: f => cmdSubs.push(f), sendCmd, get db() { return db; }, defaults, defLayout,
     pad, ymd, today, pd, addDays, addMonths, diffDays, DOW, dow, nowHM, stamp, uid, esc, md,
-    CATS, RANKS, EVT, AWAY, BRANCH, WIDGETS, WICON, icon, decorate, service, rankAt, rankCalc, zeroMiss, calcState, rankOf, disOf, pl, byId, names, active, awayMap, awayOn, returnees, discharging, birthdays,
+    CATS, RANKS, EVT, AWAY, BRANCH, WIDGETS, wname, tpl, cmp, WICON, icon, decorate, service, rankAt, rankCalc, zeroMiss, calcState, rankOf, disOf, pl, byId, names, active, awayMap, awayOn, returnees, discharging, birthdays,
     strength, fill, svStatus, svTargets, svResult, svActive, dayItems, ttToday, view, modal, toast, pickPerson, vars, tpl, applyTheme, runScript, seedSample };
 })();

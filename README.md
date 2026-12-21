@@ -44,3 +44,23 @@
 
 `node build.js` 는 세 화면을 하나로 합친 `한눈에.html` 도 함께 만든다. 그냥 열면 선택 화면이 나오고,
 관제 · 관리 · 에디터가 각각 새 창(`?control` · `?admin` · `?editor`)으로 열린다. 자료는 나눠진 파일과 같은 저장소를 쓴다.
+
+## UI 에디터 · Luau 스크립트 (에디터 화면)
+
+rbxe 스튜디오와 같은 방식으로 관제 화면에 올릴 UI 를 직접 만든다. CSS 를 쓸 필요가 없다.
+
+- **UI 화면**: 에디터 왼쪽 `+ UI` → 위쪽 버튼으로 상자(Frame) · 글자(TextLabel) · 버튼(TextButton) · 입력칸(TextBox) · 그림(ImageLabel) · 스크롤 상자(ScrollingFrame) 를 넣고,
+  캔버스에서 끌어 옮기고 8방향 손잡이로 크기를 바꾼다. 맞춤선 스냅(Alt = 끔), 방향키 1px(Shift 10px), Ctrl+Z/Y, Ctrl+D, Ctrl+C/V, Delete.
+- **꾸미기**: UICorner(둥근 모서리) · UIStroke(테두리) · UIPadding(안쪽 여백) · UIListLayout(줄 세우기) · UIGradient(그라데이션).
+- **탐색기 · 속성 창**: 오른쪽. 탐색기에서 줄을 끌어 다른 개체 안으로 옮긴다. 위치 · 크기는 UDim2 (비율 Scale + 픽셀 Offset).
+- **UI 도구**: 부모 가운데 · 꽉 채우기 · Offset↔Scale · 기준점 가운데 · 여러 개 맞춤 · 같은 크기.
+- **글자에 자료 넣기**: Text 에 `{현재원}` `{휴가자수}` 처럼 쓰면 관제에서 실제 값으로 바뀐다.
+- **표시 위치**: "위젯으로 표시"(관리 → 관제 화면 배치에서 자리 조정) 또는 "화면 전체 위에 표시".
+- **스크립트**: 개체 안에 LocalScript 를 넣고 Luau 로 쓴다. `▶ 테스트` 로 에디터 안에서 바로 실행.
+  - `script.Parent`, `Instance.new`, `UDim2` · `Color3` · `Vector2` · `Enum`, `:Connect`, `task.wait/spawn/delay`, `TweenService`, `RunService.Heartbeat`
+  - 한눈에 자료: `Data:Get("현재원")`, `Data:GetPeople()`, `Data:GetAway("휴가")`, `Data:GetDuty(0)`, `Data:GetNotices()`, `Data:GetEvents(0)`, `Data.Changed:Connect(f)`,
+    `Data:Banner(글, 색, 초)`, `Data:Toast(글)`, `Data:Beep()`, `Data:OpenTool("timer")`
+- **언제 실행 스크립트**: `+ 코드` 는 Luau 스크립트를 만든다 (`Data:Banner` · `Data:Card` · `Data:Css` · `Data:Hide` · `Data:SetText`). 블록의 "코드 스크립트로 변환"도 Luau 로 바뀐다. 예전 자바스크립트 스크립트는 그대로 동작한다.
+
+Luau 엔진은 rbxe 의 `luau.wasm` 과 `engine.ts` 를 묶어 HTML 안에 넣은 것이다 (`src/vendor/`, Luau 는 MIT 라이선스). 외부 통신은 없다.
+기본 위젯 13개는 내부가 자바스크립트라 UI 에디터로는 열 수 없고, "기본 위젯 코드"에서 코드로만 고칠 수 있다.

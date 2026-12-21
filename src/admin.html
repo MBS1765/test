@@ -168,7 +168,7 @@ const T = {
   },
   layout() {
     return `<div class="row"><h2>관제 화면 배치</h2><span class="sp"></span><button data-act="lay-reset">기본 배치로 되돌리기</button></div><p class="hint">상자를 끌어 옮기고, 오른쪽 아래 모서리를 끌어 크기를 바꿉니다. 놓는 즉시 관제 화면에 적용됩니다. 가로 12칸, 세로 12칸이 모니터 한 화면이며 빨간 점선 아래는 스크롤해야 보입니다.</p>`
-      + `<div class="card"><div class="row">${db.layout.map(l => `<label><input type="checkbox" data-layon="${l.id}" ${l.on ? 'checked' : ''}> ${esc(CC.WIDGETS[l.id])}</label>`).join('')}</div></div><div id="lay"></div>`;
+      + `<div class="card"><div class="row">${db.layout.map(l => `<label><input type="checkbox" data-layon="${l.id}" ${l.on ? 'checked' : ''}> ${esc(CC.wname(db, l.id))}</label>`).join('')}</div></div><div id="lay"></div>`;
   },
   timetable() {
     const txt = k => db.timetable[k].map(r => `${r[0]}~${r[1]} ${r[2]}`).join('\n');
@@ -304,7 +304,7 @@ A['dtype-edit'] = e => {
 function drawLayout() {
   const el = $('#lay'); if (!el) return; const CH = 30, rows = Math.max(14, ...db.layout.filter(l => l.on).map(l => l.y + l.h)) + 3, cw = el.clientWidth / 12;
   el.style.height = rows * CH + 'px';
-  el.innerHTML = db.layout.filter(l => l.on).map(l => `<div class="bx" data-id="${l.id}" style="left:${l.x * cw + 2}px;top:${l.y * CH + 2}px;width:${l.w * cw - 4}px;height:${l.h * CH - 4}px">${esc(CC.WIDGETS[l.id])}<i></i></div>`).join('')
+  el.innerHTML = db.layout.filter(l => l.on).map(l => `<div class="bx" data-id="${l.id}" style="left:${l.x * cw + 2}px;top:${l.y * CH + 2}px;width:${l.w * cw - 4}px;height:${l.h * CH - 4}px">${esc(CC.wname(db, l.id))}<i></i></div>`).join('')
     + `<div class="scr" style="top:${12 * CH}px"><span>여기까지 한 화면</span></div>`;
   el.onpointerdown = e => {
     const bx = e.target.closest('.bx'); if (!bx) return; e.preventDefault();
