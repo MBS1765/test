@@ -109,36 +109,75 @@ const calcSync = () => { if (calcBox && document.contains(calcBox)) calcBox.inne
 const list = (ps, empty) => ps.length ? ps.map(p => `<span class="tag">${esc(pl(p))}</span>`).join('') : `<span class="dim">${empty || '없음'}</span>`;
 const W = {
   calendar: {
-    head: () => `<button class="sm" data-act="cal" data-v="-1">◀</button><b style="font-size:17px">${cal.getFullYear()}년 ${cal.getMonth() + 1}월</b><button class="sm" data-act="cal" data-v="1">▶</button><button class="sm" data-act="cal" data-v="0">오늘</button><span class="sp"></span>${CC.view.calLegend()}`,
+    head: () =>
+      `<button class="sm" data-act="cal" data-v="-1">◀</button><b style="font-size:17px">${cal.getFullYear()}년 ${cal.getMonth() + 1}월</b><button class="sm" data-act="cal" data-v="1">▶</button><button class="sm" data-act="cal" data-v="0">오늘</button><span class="sp"></span>${CC.view.calLegend()}`,
     body: () => CC.view.calendar(db, cal.getFullYear(), cal.getMonth(), 5)
   },
   today: {
     body() {
-      const t = today(), sec = (n, ps) => `<div class="sec"><h5>${n} <b>${ps.length}</b></h5>${list(ps)}</div>`;
-      const soon = CC.active(db, t).map(p => [p, CC.disOf(p)]).filter(x => x[1] && x[1] > t && CC.diffDays(t, x[1]) <= 14).sort((a, b) => a[1] < b[1] ? -1 : 1);
-      return sec('휴가', CC.awayOn(db, t, '휴가')) + sec('외출', CC.awayOn(db, t, '외출')) + sec('외박', CC.awayOn(db, t, '외박'))
-        + ['파견', '입원'].filter(k => CC.awayOn(db, t, k).length).map(k => sec(k, CC.awayOn(db, t, k))).join('')
-        + sec('금일 복귀 예정', CC.returnees(db, t)) + sec('금일 전역', CC.discharging(db, t))
-        + (soon.length ? `<div class="sec"><h5>전역 임박 (2주 이내)</h5>${soon.map(x => `<span class="tag">${esc(pl(x[0]))} <span class="dim">D-${CC.diffDays(t, x[1])}</span></span>`).join('')}</div>` : '');
+      const t = today(),
+        sec = (n, ps) => `<div class="sec"><h5>${n} <b>${ps.length}</b></h5>${list(ps)}</div>`;
+      const soon = CC.active(db, t)
+        .map(p => [p, CC.disOf(p)])
+        .filter(x => x[1] && x[1] > t && CC.diffDays(t, x[1]) <= 14)
+        .sort((a, b) => (a[1] < b[1] ? -1 : 1));
+      return (
+        sec('휴가', CC.awayOn(db, t, '휴가')) +
+        sec('외출', CC.awayOn(db, t, '외출')) +
+        sec('외박', CC.awayOn(db, t, '외박')) +
+        ['파견', '입원']
+          .filter(k => CC.awayOn(db, t, k).length)
+          .map(k => sec(k, CC.awayOn(db, t, k)))
+          .join('') +
+        sec('금일 복귀 예정', CC.returnees(db, t)) +
+        sec('금일 전역', CC.discharging(db, t)) +
+        (soon.length
+          ? `<div class="sec"><h5>전역 임박 (2주 이내)</h5>${soon.map(x => `<span class="tag">${esc(pl(x[0]))} <span class="dim">D-${CC.diffDays(t, x[1])}</span></span>`).join('')}</div>`
+          : '')
+      );
     }
   },
   notice: {
     body() {
-      const t = today(), ns = db.notices.filter(n => (!n.start || n.start <= t) && (!n.end || n.end >= t)).sort((a, b) => (b.pin - a.pin) || (a.at < b.at ? 1 : -1));
+      const t = today(),
+        ns = db.notices
+          .filter(n => (!n.start || n.start <= t) && (!n.end || n.end >= t))
+          .sort((a, b) => b.pin - a.pin || (a.at < b.at ? 1 : -1));
       const col = { 긴급: '#c94a4a', 중요: '#b8922a', 일반: '#6c7a86' };
-      return ns.length ? ns.map(n => `<div class="item click" data-act="notice" data-id="${n.id}"><span class="chip" style="background:${col[n.level] || col.일반}">${esc(n.level)}</span> ${n.pin ? '<span class="badge">고정</span> ' : ''}<b>${esc(n.title)}</b><div class="dim" style="font-size:12px">${esc(n.author || '')} · ${esc((n.at || '').slice(5))}</div></div>`).join('') : '<p class="dim">공지사항이 없습니다.</p>';
+      return ns.length
+        ? ns
+            .map(
+              n =>
+                `<div class="item click" data-act="notice" data-id="${n.id}"><span class="chip" style="background:${col[n.level] || col.일반}">${esc(n.level)}</span> ${n.pin ? '<span class="badge">고정</span> ' : ''}<b>${esc(n.title)}</b><div class="dim" style="font-size:12px">${esc(n.author || '')} · ${esc((n.at || '').slice(5))}</div></div>`
+            )
+            .join('')
+        : '<p class="dim">공지사항이 없습니다.</p>';
     }
   },
   duty: {
-    head: () => `<span class="sp"></span><button class="sm ${dutyDay ? '' : 'pri'}" data-act="dday" data-v="0">오늘</button><button class="sm ${dutyDay ? 'pri' : ''}" data-act="dday" data-v="1">내일</button>`,
+    head: () =>
+      `<span class="sp"></span><button class="sm ${dutyDay ? '' : 'pri'}" data-act="dday" data-v="0">오늘</button><button class="sm ${dutyDay ? 'pri' : ''}" data-act="dday" data-v="1">내일</button>`,
     body: () => CC.view.duty(db, CC.addDays(today(), dutyDay))
   },
   survey: {
     body() {
-      const now = CC.stamp().replace(' ', 'T'), act = CC.svActive(db);
-      const ended = db.surveys.filter(s => CC.svStatus(s) === '종료' && CC.diffDays(s.end.slice(0, 10), today()) <= 1);
-      let h = act.map(s => { const r = CC.svResult(db, s); return `<div class="sv" data-act="survey" data-id="${s.id}"><div class="row"><span class="chip" style="background:#3b7fc4">${esc(s.kind)}</span><b>${esc(s.title)}</b><span class="sp"></span><span class="dim">마감 ${esc(s.end.replace('T', ' ').slice(5))}</span></div><div class="row" style="margin-top:6px"><div class="bar" style="flex:1"><i style="width:${r.total ? r.done / r.total * 100 : 0}%"></i></div><span>${r.done} / ${r.total}명</span></div><div class="dim" style="font-size:12px;margin-top:3px">눌러서 응답하기 · ${s.options.map(o => `${esc(o)} ${r.by[o].length}`).join(' · ')}</div></div>`; }).join('');
-      h += ended.map(s => { const r = CC.svResult(db, s); return `<div class="sv" data-act="svres" data-id="${s.id}"><div class="row"><span class="chip" style="background:#6c7a86">종합 결과</span><b>${esc(s.title)}</b></div><div style="margin-top:4px">${s.options.map(o => `${esc(o)} <b>${r.by[o].length}</b>`).join(' · ')} · 미응답 <b>${r.none.length}</b></div></div>`; }).join('');
+      const now = CC.stamp().replace(' ', 'T'),
+        act = CC.svActive(db);
+      const ended = db.surveys.filter(
+        s => CC.svStatus(s) === '종료' && CC.diffDays(s.end.slice(0, 10), today()) <= 1
+      );
+      let h = act
+        .map(s => {
+          const r = CC.svResult(db, s);
+          return `<div class="sv" data-act="survey" data-id="${s.id}"><div class="row"><span class="chip" style="background:#3b7fc4">${esc(s.kind)}</span><b>${esc(s.title)}</b><span class="sp"></span><span class="dim">마감 ${esc(s.end.replace('T', ' ').slice(5))}</span></div><div class="row" style="margin-top:6px"><div class="bar" style="flex:1"><i style="width:${r.total ? (r.done / r.total) * 100 : 0}%"></i></div><span>${r.done} / ${r.total}명</span></div><div class="dim" style="font-size:12px;margin-top:3px">눌러서 응답하기 · ${s.options.map(o => `${esc(o)} ${r.by[o].length}`).join(' · ')}</div></div>`;
+        })
+        .join('');
+      h += ended
+        .map(s => {
+          const r = CC.svResult(db, s);
+          return `<div class="sv" data-act="svres" data-id="${s.id}"><div class="row"><span class="chip" style="background:#6c7a86">종합 결과</span><b>${esc(s.title)}</b></div><div style="margin-top:4px">${s.options.map(o => `${esc(o)} <b>${r.by[o].length}</b>`).join(' · ')} · 미응답 <b>${r.none.length}</b></div></div>`;
+        })
+        .join('');
       return h || '<p class="dim">진행 중인 인원 종합이 없습니다.</p>';
     }
   },
@@ -146,25 +185,65 @@ const W = {
     head: () => '<span class="sp"></span><button class="sm pri" data-act="remark-add">+ 작성</button>',
     body() {
       const col = { 물품: '#3b7fc4', '시설 개선': '#3f9463', 기타: '#6c7a86' };
-      return db.remarks.length ? db.remarks.slice().reverse().map(r => `<div class="item"><span class="chip" style="background:${col[r.cat] || col.기타}">${esc(r.cat)}</span> ${r.status && r.status !== '접수' ? `<span class="badge">${esc(r.status)}</span> ` : ''}<span style="white-space:pre-wrap">${esc(r.text)}</span><div class="dim" style="font-size:12px">작성자 ${esc(r.author)} · ${esc((r.at || '').slice(5))}${r.reply ? ` · <span class="ok">답변: ${esc(r.reply)}</span>` : ''}</div></div>`).join('') : '<p class="dim">필요 물품, 시설 개선 의견, 기타 사항을 자유롭게 남겨 주세요.</p>';
+      return db.remarks.length
+        ? db.remarks
+            .slice()
+            .reverse()
+            .map(
+              r =>
+                `<div class="item"><span class="chip" style="background:${col[r.cat] || col.기타}">${esc(r.cat)}</span> ${r.status && r.status !== '접수' ? `<span class="badge">${esc(r.status)}</span> ` : ''}<span style="white-space:pre-wrap">${esc(r.text)}</span><div class="dim" style="font-size:12px">작성자 ${esc(r.author)} · ${esc((r.at || '').slice(5))}${r.reply ? ` · <span class="ok">답변: ${esc(r.reply)}</span>` : ''}</div></div>`
+            )
+            .join('')
+        : '<p class="dim">필요 물품, 시설 개선 의견, 기타 사항을 자유롭게 남겨 주세요.</p>';
     }
   },
   birthday: {
-    body() { const b = CC.birthdays(db, today()); return b.length ? b.map(p => `<div class="bd"><span class="chip" style="background:#c2588f">생일</span><b>${esc(pl(p))}</b><span class="dim">${esc(p.squad || '')}</span></div>`).join('') + '<div class="dim">생일을 축하합니다!</div>' : '<p class="dim">오늘 생일자가 없습니다.</p>'; }
+    body() {
+      const b = CC.birthdays(db, today());
+      return b.length
+        ? b
+            .map(
+              p =>
+                `<div class="bd"><span class="chip" style="background:#c2588f">생일</span><b>${esc(pl(p))}</b><span class="dim">${esc(p.squad || '')}</span></div>`
+            )
+            .join('') + '<div class="dim">생일을 축하합니다!</div>'
+        : '<p class="dim">오늘 생일자가 없습니다.</p>';
+    }
   },
   strength: { body: () => CC.view.strength(db) },
   fill: { body: () => CC.view.fill(db) },
   board: {
-    head: () => `<span class="dim" style="font-weight:400;font-size:12px">${selTag ? `<b style="color:var(--ac)">${esc(pl(CC.byId(db, selTag)))}</b> — 이동할 장소를 누르세요` : '이름표를 누른 뒤 갈 곳을 누르거나, 끌어다 놓으세요'}</span>`,
+    head: () =>
+      `<span class="dim" style="font-weight:400;font-size:12px">${selTag ? `<b style="color:var(--ac)">${esc(pl(CC.byId(db, selTag)))}</b> — 이동할 장소를 누르세요` : '이름표를 누른 뒤 갈 곳을 누르거나, 끌어다 놓으세요'}</span>`,
     body() {
-      const t = today(), aw = CC.awayMap(db, t), act = CC.active(db, t), def = (db.places[0] || {}).id;
-      const at = p => { const l = db.locations[p.id]; return l && db.places.some(x => x.id === l.place) ? l.place : def; };
+      const t = today(),
+        aw = CC.awayMap(db, t),
+        act = CC.active(db, t),
+        def = (db.places[0] || {}).id;
+      const at = p => {
+        const l = db.locations[p.id];
+        return l && db.places.some(x => x.id === l.place) ? l.place : def;
+      };
       const COL = ['#3d5a2a', '#3b7fc4', '#8468cc', '#b87a2a', '#2f8f8a', '#c2588f', '#b8504a', '#6c7a86'];
-      const tagOf = p => `<span class="nt ${selTag === p.id ? 'sel' : ''}" draggable="true" data-pid="${p.id}" title="${esc((db.locations[p.id] || {}).at || '')}"><small>${esc(CC.rankOf(p, t) || '')}</small>${esc(p.name)}</span>`;
+      const tagOf = p =>
+        `<span class="nt ${selTag === p.id ? 'sel' : ''}" draggable="true" data-pid="${p.id}" title="${esc((db.locations[p.id] || {}).at || '')}"><small>${esc(CC.rankOf(p, t) || '')}</small>${esc(p.name)}</span>`;
       const box = (pc, i) => {
-        const ps = act.filter(p => !aw[p.id] && at(p) === pc.id), big = ps.length > 10; let inner;
-        if (big) { const g = {}; ps.forEach(p => (g[p.squad || '기타'] = g[p.squad || '기타'] || []).push(p)); inner = Object.keys(g).map(k => `<div class="sq"><h5>${esc(k)} <span>${g[k].length}</span></h5><div class="tags">${g[k].map(tagOf).join('')}</div></div>`).join(''); }
-        else inner = ps.length ? `<div class="tags">${ps.map(tagOf).join('')}</div>` : '<div class="empty">없음</div>';
+        const ps = act.filter(p => !aw[p.id] && at(p) === pc.id),
+          big = ps.length > 10;
+        let inner;
+        if (big) {
+          const g = {};
+          ps.forEach(p => (g[p.squad || '기타'] = g[p.squad || '기타'] || []).push(p));
+          inner = Object.keys(g)
+            .map(
+              k =>
+                `<div class="sq"><h5>${esc(k)} <span>${g[k].length}</span></h5><div class="tags">${g[k].map(tagOf).join('')}</div></div>`
+            )
+            .join('');
+        } else
+          inner = ps.length
+            ? `<div class="tags">${ps.map(tagOf).join('')}</div>`
+            : '<div class="empty">없음</div>';
         return `<div class="place ${big ? 'big' : ''}" data-place="${pc.id}" style="--c:${COL[i % COL.length]}"><h4>${CC.icon('map-pin')}<span>${esc(pc.name)}</span><b>${ps.length}</b></h4><div class="pb ${big ? 'sqs' : ''}">${inner}</div></div>`;
       };
       let h = db.places.map(box).join('');
@@ -174,11 +253,33 @@ const W = {
     }
   },
   timetable: {
-    body() { const n = CC.nowHM(); return '<table class="tt">' + CC.ttToday(db).map(r => { const on = r[0] <= r[1] ? (r[0] <= n && n < r[1]) : (n >= r[0] || n < r[1]); return `<tr class="${on ? 'now' : ''}"><td style="width:42%">${esc(r[0])} ~ ${esc(r[1])}</td><td class="l">${esc(r[2])}</td></tr>`; }).join('') + '</table>'; }
+    body() {
+      const n = CC.nowHM();
+      return (
+        '<table class="tt">' +
+        CC.ttToday(db)
+          .map(r => {
+            const on = r[0] <= r[1] ? r[0] <= n && n < r[1] : n >= r[0] || n < r[1];
+            return `<tr class="${on ? 'now' : ''}"><td style="width:42%">${esc(r[0])} ~ ${esc(r[1])}</td><td class="l">${esc(r[2])}</td></tr>`;
+          })
+          .join('') +
+        '</table>'
+      );
+    }
   },
   calc: { body: () => calcHTML() },
   custom: {
-    body() { const cs = [].concat(...Object.values(fx).map(f => f.cards)); return cs.length ? cs.map(c => `<div class="item"><b>${esc(c.title)}</b><div style="white-space:pre-wrap">${esc(c.body)}</div></div>`).join('') : '<p class="dim">개발 에디터에서 "위젯 카드 추가" 블록을 쓰면 여기에 표시됩니다.</p>'; }
+    body() {
+      const cs = [].concat(...Object.values(fx).map(f => f.cards));
+      return cs.length
+        ? cs
+            .map(
+              c =>
+                `<div class="item"><b>${esc(c.title)}</b><div style="white-space:pre-wrap">${esc(c.body)}</div></div>`
+            )
+            .join('')
+        : '<p class="dim">개발 에디터에서 "위젯 카드 추가" 블록을 쓰면 여기에 표시됩니다.</p>';
+    }
   }
 };
 

@@ -35,6 +35,9 @@ body.dragging .dz.over{background:var(--ac)}
 .code{display:flex;border:1px solid var(--ln);border-radius:6px;overflow:hidden;height:calc(100vh - 250px);min-height:240px;background:var(--in)}
 .code pre{margin:0;padding:10px 8px;text-align:right;color:var(--dim);background:var(--pn2);overflow:hidden;user-select:none;min-width:38px}
 .code textarea{flex:1;border:0;border-radius:0;resize:none;padding:10px;white-space:pre;overflow:auto;outline:none!important;tab-size:2}
+/* 줄바꿈 보기: 긴 줄을 창 너비에서 접고, 줄 번호는 접힌 만큼 띄운다 */
+.code.wrap textarea,.code-mir{white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal}.code.wrap textarea{overflow-x:hidden}
+.code-mir{position:absolute;visibility:hidden;pointer-events:none;left:-9999px;top:0;font-family:Consolas,'D2Coding',monospace;font-size:13px;line-height:1.5;tab-size:2}
 .code pre,.code textarea{font-family:Consolas,'D2Coding',monospace;font-size:13px;line-height:1.5}
 .ref code{font-family:Consolas,monospace;font-size:12px;color:var(--ac)}
 .ref div{margin-bottom:6px;font-size:12px}
@@ -203,7 +206,7 @@ function render() {
   UE.close();
   if (isW()) {
     const k = wid(), o = wcode[k];
-    $('#mid').innerHTML = `<div class="hat"><b style="font-size:16px">${esc(CC.WIDGETS[k] || k)} 위젯</b><span class="badge" style="background:#fff;color:#3d5a2a;border-color:#fff">${o ? (o.on ? '수정본 사용 중' : '수정본 꺼짐') : '기본 코드'}</span><span class="sp"></span><button class="sm" data-act="wcheck" style="color:#1f2a1a;background:#fff">문법 검사</button><button class="sm bad" data-act="wreset" ${o ? '' : 'disabled'}>기본 코드로 되돌리기</button></div>`
+    $('#mid').innerHTML = `<div class="hat"><b style="font-size:16px">${esc(CC.WIDGETS[k] || k)} 위젯</b><span class="badge" style="background:#fff;color:#3d5a2a;border-color:#fff">${o ? (o.on ? '수정본 사용 중' : '수정본 꺼짐') : '기본 코드'}</span><span class="sp"></span><label style="font-weight:400;font-size:13px"><input type="checkbox" id="wrapon" ${wrapOn ? 'checked' : ''}> 긴 줄 접기</label><button class="sm" data-act="wcheck" style="color:#1f2a1a;background:#fff">문법 검사</button><button class="sm bad" data-act="wreset" ${o ? '' : 'disabled'}>기본 코드로 되돌리기</button></div>`
       + `<div class="code"><pre id="ln"></pre><textarea id="code" spellcheck="false">${esc(o ? o.code : WSRC[k])}</textarea></div><div id="msg" class="dim">고치면 바로 관제 화면에 반영됩니다. 오류가 나면 관제는 기본 코드로 계속 동작합니다.</div>`;
     lines();
     $('#right').innerHTML = `<h4 style="margin-top:0">위젯 코드 구조</h4><div class="ref"><div><code>head()</code><br>제목 줄 오른쪽에 들어갈 HTML (없어도 됨)</div><div><code>body()</code><br>위젯 내용 HTML 을 돌려주는 함수</div><div><code>db</code> <code>CC</code> <code>esc()</code> <code>today()</code> <code>pl(사람)</code> <code>list(사람들)</code> 을 그대로 쓸 수 있습니다.</div></div>` + refHTML(true);
@@ -234,7 +237,18 @@ function refHTML(code) {
 <div class="dim">위젯 선택자: ${Object.keys(CC.WIDGETS).map(k => '#w-' + k).join(', ')}</div>
 <div class="dim">자료를 고치려면 <code>CC.update(d =&gt; { … })</code> — 매 분 실행되는 스크립트 안에서는 쓰지 마세요.</div></div>` : '');
 }
-function lines() { const c = $('#code'); if (c) { $('#ln').textContent = c.value.split('\n').map((_, i) => i + 1).join('\n'); $('#ln').scrollTop = c.scrollTop; } }
+let wrapOn = localStorage.getItem('cc_wrap') !== '0';
+function lines() {
+  const c = $('#code'); if (!c) return; const wrap = wrapOn && isW(), L = c.value.split('\n'); c.parentNode.classList.toggle('wrap', wrap);
+  if (!wrap) $('#ln').textContent = L.map((_, i) => i + 1).join('\n');
+  else { // 줄마다 화면에서 몇 줄을 차지하는지 재서 번호 사이를 띄운다
+    let m = $('.code-mir'); if (!m) { m = document.createElement('div'); m.className = 'code-mir'; document.body.append(m); }
+    m.style.width = (c.clientWidth - 20) + 'px'; m.innerHTML = L.map(l => `<div>${esc(l) || '&#8203;'}</div>`).join('');
+    const lh = 19.5; $('#ln').textContent = [...m.children].map((d, i) => (i + 1) + '\n'.repeat(Math.max(1, Math.round(d.offsetHeight / lh)) - 1)).join('\n'); m.innerHTML = '';
+  }
+  $('#ln').scrollTop = c.scrollTop;
+}
+addEventListener('resize', () => { if (isW()) lines(); });
 function insert(el, text) { const a = el.selectionStart, b = el.selectionEnd; el.setRangeText(text, a, b, 'end'); el.dispatchEvent(new Event('input', { bubbles: true })); el.focus(); }
 
 /* ---------- 이벤트 ---------- */
@@ -275,7 +289,7 @@ document.addEventListener('input', e => {
   else if (t.id === 'trig' && s) { UE.snap(); s.trigger.type = t.value; if (t.value === 'time' && !s.trigger.at) s.trigger.at = '21:20'; save(1); UE.redraw(); }
 });
 document.addEventListener('change', e => {
-  const t = e.target; if (isG() && G() && UE.change(e)) { if (t.id === 'ue-name' || t.id === 'ue-place' || t.id === 'ue-on') { const a = document.activeElement; $('#left').querySelectorAll('.sc.on .nm').forEach(x => x.textContent = G().name); } return; } if (t.id === 'sname') render();
+  const t = e.target; if (t.id === 'wrapon') { wrapOn = t.checked; localStorage.setItem('cc_wrap', wrapOn ? '1' : '0'); return lines(); } if (isG() && G() && UE.change(e)) { if (t.id === 'ue-name' || t.id === 'ue-place' || t.id === 'ue-on') { const a = document.activeElement; $('#left').querySelectorAll('.sc.on .nm').forEach(x => x.textContent = G().name); } return; } if (t.id === 'sname') render();
   if (t.id === 'ifile' && t.files[0]) { const r = new FileReader(); r.onload = () => { try { const a = JSON.parse(r.result); if (!Array.isArray(a) || !a.length) throw 0;
     if (a[0].def) { a.forEach(x => { x.id = CC.uid(); x.on = false; UE.fix(x.def); guis.push(x); }); save(1); }
     else { save(1); CC.update(d => { d.scripts = a.map(x => Object.assign({ trigger: { type: 'load', at: '' }, blocks: [], code: '' }, x, { id: CC.uid(), enabled: false })); }); guis = JSON.parse(JSON.stringify(CC.load().guis)); } // 예전 스크립트 파일 → "스크립트" UI 안으로
