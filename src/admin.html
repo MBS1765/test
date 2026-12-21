@@ -1,365 +1,1737 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>한눈에 · 관리</title>
-<style>
-/*@common.css*/
-body{display:flex;height:100vh;overflow:hidden}
-#nav{width:190px;flex:none;background:var(--pn);color:var(--tx);border-right:1px solid var(--ln);display:flex;flex-direction:column;overflow:auto}
-#nav h1{font-size:16px;margin:0;padding:16px 14px 10px}
-#nav a{transition:background-color .15s,border-color .15s,padding-left .15s;display:flex;align-items:center;gap:9px;padding:9px 14px;color:inherit;text-decoration:none;cursor:pointer;border-left:3px solid transparent}
-#nav a:hover{background:var(--pn2);padding-left:18px}#nav a.on{background:var(--pn2);border-left-color:var(--ac);font-weight:700}
-#nav .n{background:#c94a4a;color:#fff;border-radius:9px;padding:0 7px;font-size:12px}
-#nav .ft{margin-top:auto;padding:12px 14px;font-size:12px;color:var(--dim)}
-#main{flex:1;overflow:auto;padding:18px 22px}
-h2{margin:0 0 12px;font-size:20px}h3{font-size:15px;margin:18px 0 8px}
-.card{background:color-mix(in srgb,var(--pn) 92%,transparent);border:1px solid var(--ln);border-radius:8px;padding:12px 14px;margin-bottom:14px}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
-.cols>.card{margin:0}
-.hint{color:var(--dim);font-size:13px;margin:0 0 10px}
-.acts{white-space:nowrap}
-.calwrap{height:640px;padding:6px}
-#lay{position:relative;background:repeating-linear-gradient(90deg,var(--pn2) 0 calc(100%/12 - 1px),var(--ln) calc(100%/12 - 1px) calc(100%/12));border:1px solid var(--ln);border-radius:6px;user-select:none;touch-action:none}
-#lay .bx{position:absolute;background:rgba(61,90,42,.14);border:2px solid var(--ac);border-radius:6px;padding:3px 6px;font-size:12px;font-weight:700;cursor:move;overflow:hidden}
-#lay .bx.off{opacity:.35;border-style:dashed}
-#lay .bx i{position:absolute;right:0;bottom:0;width:14px;height:14px;background:var(--ac);cursor:nwse-resize;border-radius:4px 0 4px 0}
-#lay .scr{position:absolute;left:0;right:0;border-top:2px dashed var(--bad);pointer-events:none}
-#lay .scr span{position:absolute;right:4px;top:-18px;font-size:11px;color:var(--bad)}
-.cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
-.ch{text-align:center;font-size:12px;color:var(--dim);padding:4px 0}.ch.su,.dn.su{color:#d92d20}.ch.sa,.dn.sa{color:#2f5bea}
-.cc{min-height:64px;border-radius:6px;padding:3px 5px;display:flex;flex-direction:column;gap:1px;border:1px solid var(--ln);overflow:hidden;color:#1b1f27}.cc.e{border:0}
-.cc .dn{font-size:11px;color:#667085}.cc .nm{font-size:12px;font-weight:700;line-height:1.25}.cc .rs{font-size:10px;color:#667085;line-height:1.2}
-.t평당,.cc.평당{background:#e8f0ff}.t금당,.cc.금당{background:#fff4d6}.t토당,.cc.토당{background:#e3f7ea}.t일당,.cc.일당{background:#fde8e8}
-.tt{padding:1px 8px;border-radius:99px;font-size:12px;color:#1b1f27}
-.cc.ck{cursor:pointer;transition:transform .12s,box-shadow .12s}.cc.ck:hover{transform:translateY(-2px);box-shadow:0 3px 10px rgba(0,0,0,.18)}.cc.dimc{opacity:.28}
-.ed{color:#b54708;font-weight:800}.pv{font-size:11px;color:var(--dim);max-width:150px}.pvbox{margin-top:10px;border:1px solid var(--ln);border-radius:8px;padding:10px;background:var(--pn2)}
-.lvb{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:700;color:#fff}.lv0{background:#1a9c5b}.lv1{background:#c79a00}.lv2{background:#e07b00}.lv3{background:#d92d20}
-button.wd{padding:2px 5px;font-size:11px;min-width:0;margin:0 1px;border-radius:5px}button.wd.on{background:var(--bad);color:#fff;border-color:var(--bad)}
-.subtabs{margin:4px 0 12px}.subtabs>button{padding:8px 18px;font-weight:700}
-.plist label{position:relative}.ckx{margin-left:auto;padding:0 7px;min-width:0;font-size:14px;line-height:20px;border-radius:99px;color:var(--bad);opacity:.55}.ckx:hover{opacity:1;background:var(--bad);color:#fff}
-.rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(520px,1fr));gap:0 12px;align-items:start}
-.why ul{margin:6px 0;padding-left:18px}.why details details{margin-left:10px}.why summary{color:var(--tx);font-weight:700}.why details details>summary{font-weight:500}
-</style>
-</head>
-<body class="light" data-art="shield,eye">
-<nav id="nav"></nav>
-<main id="main"></main>
-<script>
-/*@common.js*/
-</script>
-<script>
-'use strict';
-const { esc, pl, today } = CC; const $ = s => document.querySelector(s);
-let db = CC.load(), tab = location.hash.slice(1) || 'dash';
-let cal = new Date(), dutyDate = today(), calcSt = CC.calcState();
-const mk = { ym: today().slice(0, 7), type: 'd_sol', res: null };
-const TICON = { dash: 'layout-dashboard', people: 'users', events: 'calendar-days', duty: 'shield', roll: 'list-checks', roster: 'wand-sparkles', survey: 'clipboard-list', notice: 'megaphone', remark: 'message-square-text', handover: 'file-check', places: 'map-pin', layout: 'layout-grid', timetable: 'clock', tools: 'wrench', setup: 'settings' };
-const TABS = [['dash', '대시보드'], ['people', '인원 · 편제'], ['events', '일정 (달력)'], ['duty', '금일 근무'], ['roll', '연명부'], ['roster', '당직 메이커'], ['survey', '인원 종합'], ['notice', '공지사항'], ['remark', 'REMARK'], ['handover', '인수인계서'], ['places', '위치판'], ['layout', '관제 화면 배치'], ['timetable', '일과 시간표'], ['tools', '편의 기능'], ['setup', '설정 · 백업']];
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>한눈에 · 관리</title>
+    <style>
+      /*@common.css*/
+      body {
+        display: flex;
+        height: 100vh;
+        overflow: hidden;
+      }
+      #nav {
+        width: 190px;
+        flex: none;
+        background: var(--pn);
+        color: var(--tx);
+        border-right: 1px solid var(--ln);
+        display: flex;
+        flex-direction: column;
+        overflow: auto;
+      }
+      #nav h1 {
+        font-size: 16px;
+        margin: 0;
+        padding: 16px 14px 10px;
+      }
+      #nav a {
+        transition:
+          background-color 0.15s,
+          border-color 0.15s,
+          padding-left 0.15s;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 9px 14px;
+        color: inherit;
+        text-decoration: none;
+        cursor: pointer;
+        border-left: 3px solid transparent;
+      }
+      #nav a:hover {
+        background: var(--pn2);
+        padding-left: 18px;
+      }
+      #nav a.on {
+        background: var(--pn2);
+        border-left-color: var(--ac);
+        font-weight: 700;
+      }
+      #nav .n {
+        background: #c94a4a;
+        color: #fff;
+        border-radius: 9px;
+        padding: 0 7px;
+        font-size: 12px;
+      }
+      #nav .ft {
+        margin-top: auto;
+        padding: 12px 14px;
+        font-size: 12px;
+        color: var(--dim);
+      }
+      #main {
+        flex: 1;
+        overflow: auto;
+        padding: 18px 22px;
+      }
+      h2 {
+        margin: 0 0 12px;
+        font-size: 20px;
+      }
+      h3 {
+        font-size: 15px;
+        margin: 18px 0 8px;
+      }
+      .card {
+        background: color-mix(in srgb, var(--pn) 92%, transparent);
+        border: 1px solid var(--ln);
+        border-radius: 8px;
+        padding: 12px 14px;
+        margin-bottom: 14px;
+      }
+      .cols {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+        gap: 14px;
+      }
+      .cols > .card {
+        margin: 0;
+      }
+      .hint {
+        color: var(--dim);
+        font-size: 13px;
+        margin: 0 0 10px;
+      }
+      .acts {
+        white-space: nowrap;
+      }
+      .calwrap {
+        height: 640px;
+        padding: 6px;
+      }
+      #lay {
+        position: relative;
+        background: repeating-linear-gradient(
+          90deg,
+          var(--pn2) 0 calc(100% / 12 - 1px),
+          var(--ln) calc(100% / 12 - 1px) calc(100% / 12)
+        );
+        border: 1px solid var(--ln);
+        border-radius: 6px;
+        user-select: none;
+        touch-action: none;
+      }
+      #lay .bx {
+        position: absolute;
+        background: rgba(61, 90, 42, 0.14);
+        border: 2px solid var(--ac);
+        border-radius: 6px;
+        padding: 3px 6px;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: move;
+        overflow: hidden;
+      }
+      #lay .bx.off {
+        opacity: 0.35;
+        border-style: dashed;
+      }
+      #lay .bx i {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        width: 14px;
+        height: 14px;
+        background: var(--ac);
+        cursor: nwse-resize;
+        border-radius: 4px 0 4px 0;
+      }
+      #lay .scr {
+        position: absolute;
+        left: 0;
+        right: 0;
+        border-top: 2px dashed var(--bad);
+        pointer-events: none;
+      }
+      #lay .scr span {
+        position: absolute;
+        right: 4px;
+        top: -18px;
+        font-size: 11px;
+        color: var(--bad);
+      }
+      .cg {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 3px;
+      }
+      .ch {
+        text-align: center;
+        font-size: 12px;
+        color: var(--dim);
+        padding: 4px 0;
+      }
+      .ch.su,
+      .dn.su {
+        color: #d92d20;
+      }
+      .ch.sa,
+      .dn.sa {
+        color: #2f5bea;
+      }
+      .cc {
+        min-height: 64px;
+        border-radius: 6px;
+        padding: 3px 5px;
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        border: 1px solid var(--ln);
+        overflow: hidden;
+        color: #1b1f27;
+      }
+      .cc.e {
+        border: 0;
+      }
+      .cc .dn {
+        font-size: 11px;
+        color: #667085;
+      }
+      .cc .nm {
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 1.25;
+      }
+      .cc .rs {
+        font-size: 10px;
+        color: #667085;
+        line-height: 1.2;
+      }
+      .t평당,
+      .cc.평당 {
+        background: #e8f0ff;
+      }
+      .t금당,
+      .cc.금당 {
+        background: #fff4d6;
+      }
+      .t토당,
+      .cc.토당 {
+        background: #e3f7ea;
+      }
+      .t일당,
+      .cc.일당 {
+        background: #fde8e8;
+      }
+      .tt {
+        padding: 1px 8px;
+        border-radius: 99px;
+        font-size: 12px;
+        color: #1b1f27;
+      }
+      .cc.ck {
+        cursor: pointer;
+        transition:
+          transform 0.12s,
+          box-shadow 0.12s;
+      }
+      .cc.ck:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
+      }
+      .cc.dimc {
+        opacity: 0.28;
+      }
+      .ed {
+        color: #b54708;
+        font-weight: 800;
+      }
+      .pv {
+        font-size: 11px;
+        color: var(--dim);
+        max-width: 150px;
+      }
+      .pvbox {
+        margin-top: 10px;
+        border: 1px solid var(--ln);
+        border-radius: 8px;
+        padding: 10px;
+        background: var(--pn2);
+      }
+      .lvb {
+        display: inline-block;
+        padding: 1px 8px;
+        border-radius: 99px;
+        font-size: 12px;
+        font-weight: 700;
+        color: #fff;
+      }
+      .lv0 {
+        background: #1a9c5b;
+      }
+      .lv1 {
+        background: #c79a00;
+      }
+      .lv2 {
+        background: #e07b00;
+      }
+      .lv3 {
+        background: #d92d20;
+      }
+      button.wd {
+        padding: 2px 5px;
+        font-size: 11px;
+        min-width: 0;
+        margin: 0 1px;
+        border-radius: 5px;
+      }
+      button.wd.on {
+        background: var(--bad);
+        color: #fff;
+        border-color: var(--bad);
+      }
+      .subtabs {
+        margin: 4px 0 12px;
+      }
+      .subtabs > button {
+        padding: 8px 18px;
+        font-weight: 700;
+      }
+      .plist label {
+        position: relative;
+      }
+      .ckx {
+        margin-left: auto;
+        padding: 0 7px;
+        min-width: 0;
+        font-size: 14px;
+        line-height: 20px;
+        border-radius: 99px;
+        color: var(--bad);
+        opacity: 0.55;
+      }
+      .ckx:hover {
+        opacity: 1;
+        background: var(--bad);
+        color: #fff;
+      }
+      .rooms {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(520px, 1fr));
+        gap: 0 12px;
+        align-items: start;
+      }
+      .why ul {
+        margin: 6px 0;
+        padding-left: 18px;
+      }
+      .why details details {
+        margin-left: 10px;
+      }
+      .why summary {
+        color: var(--tx);
+        font-weight: 700;
+      }
+      .why details details > summary {
+        font-weight: 500;
+      }
+    </style>
+  </head>
+  <body class="light" data-art="shield,eye">
+    <nav id="nav"></nav>
+    <main id="main"></main>
+    <script>
+      /*@common.js*/
+    </script>
+    <script>
+      'use strict';
+      const { esc, pl, today } = CC;
+      const $ = s => document.querySelector(s);
+      let db = CC.load(),
+        tab = location.hash.slice(1) || 'dash';
+      let cal = new Date(),
+        dutyDate = today(),
+        calcSt = CC.calcState();
+      const mk = { ym: today().slice(0, 7), type: 'd_sol', res: null };
+      const TICON = {
+        dash: 'layout-dashboard',
+        people: 'users',
+        events: 'calendar-days',
+        duty: 'shield',
+        roll: 'list-checks',
+        roster: 'wand-sparkles',
+        survey: 'clipboard-list',
+        notice: 'megaphone',
+        remark: 'message-square-text',
+        handover: 'file-check',
+        places: 'map-pin',
+        layout: 'layout-grid',
+        timetable: 'clock',
+        meal: 'utensils',
+        log: 'history',
+        tools: 'wrench',
+        setup: 'settings'
+      };
+      const TABS = [
+        ['dash', '대시보드'],
+        ['people', '인원 · 편제'],
+        ['events', '일정 (달력)'],
+        ['duty', '금일 근무'],
+        ['roll', '연명부'],
+        ['roster', '당직 메이커'],
+        ['survey', '인원 종합'],
+        ['notice', '공지사항'],
+        ['remark', 'REMARK'],
+        ['handover', '인수인계서'],
+        ['places', '위치판'],
+        ['layout', '관제 화면 배치'],
+        ['timetable', '일과 시간표'],
+        ['meal', '식단표'],
+        ['tools', '편의 기능'],
+        ['log', '변경 기록'],
+        ['setup', '설정 · 백업']
+      ];
+      const monOf = d => CC.addDays(d, -((CC.dow(d) + 6) % 7));
+      let mealWk = monOf(today()),
+        bkList = [],
+        undoSet = new Set();
+      /* 자동 백업 목록 · 되돌릴 수 있는 기록은 IndexedDB 에서 읽어 온 뒤 다시 그린다 */
+      const refreshStore = () =>
+        Promise.all([CC.backups(), CC.undoIds()]).then(([b, u]) => {
+          bkList = b;
+          undoSet = new Set(u);
+          if (tab === 'setup' || tab === 'log') render();
+        });
 
-/* ---------- 폼 ---------- */
-function fieldHTML(f, v) {
-  v = v == null ? (f.def != null ? f.def : '') : v; const a = `data-k="${f.k}"`;
-  let h;
-  if (f.type === 'person') { const ns = db.people.map(p => pl(p)); f = Object.assign({}, f, { type: 'select', opts: [['', '— 등록된 인원에서 선택 —']].concat(v && !ns.includes(v) ? [v] : [], ns) }); }
-  if (f.type === 'select') h = `<select ${a}>${f.opts.map(o => { const [val, lb] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(val)}" ${String(val) === String(v) ? 'selected' : ''}>${esc(lb)}</option>`; }).join('')}</select>`;
-  else if (f.type === 'textarea') h = `<textarea ${a} placeholder="${esc(f.ph || '')}" style="${f.tall ? 'min-height:140px' : ''}">${esc(v)}</textarea>`;
-  else if (f.type === 'check') h = `<label style="display:flex;gap:6px;color:var(--tx);font-size:14px"><input type="checkbox" ${a} ${v ? 'checked' : ''}> ${esc(f.text || '')}</label>`;
-  else if (f.type === 'checkedit') {
-    const set = new Set(v || []), it = o => `<label><input type="checkbox" value="${esc(o)}" ${set.has(o) ? 'checked' : ''}>${esc(o)}<button type="button" class="ckx" data-ckdel="${esc(o)}" data-ic="" title="항목 삭제">×</button></label>`;
-    h = `<div class="plist" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 14px" ${a}>${[...new Set(db.checklist.concat(v || []))].map(it).join('')}</div><div class="row" style="margin-top:6px"><input class="ckin" placeholder="새 확인 항목 (예: 총기함 시건)" style="flex:1"><button type="button" class="ckadd">항목 추가</button></div>`;
-  }
-  else if (f.type === 'people' || f.type === 'checks') {
-    const items = f.type === 'people' ? (f.people || CC.active(db)).map(p => [p.id, pl(p)]) : f.opts.map(o => [o, o]), set = new Set(v || []);
-    h = (items.length > 12 ? '<input class="pf" placeholder="검색" style="margin-bottom:4px">' : '') + `<div class="plist" ${a}>${items.map(([id, lb]) => `<label><input type="checkbox" value="${esc(id)}" ${set.has(id) ? 'checked' : ''}>${esc(lb)}</label>`).join('')}</div>`;
-  } else h = `<input type="${f.type === 'datetime' ? 'datetime-local' : f.type || 'text'}" ${a} value="${esc(v)}" placeholder="${esc(f.ph || '')}">`;
-  return `<div class="fld"><label>${esc(f.label)}${f.req ? ' *' : ''}</label>${h}</div>`;
-}
-function form(title, fields, val, onSave, okText) {
-  const box = document.createElement('div'); box.innerHTML = fields.map(f => fieldHTML(f, (val || {})[f.k])).join('');
-  box.addEventListener('input', e => { if (e.target.classList.contains('pf')) { const q = e.target.value.trim(); e.target.nextElementSibling.querySelectorAll('label').forEach(l => l.style.display = l.textContent.includes(q) ? '' : 'none'); } });
-  const ckAdd = () => { const i = box.querySelector('.ckin'), n = i.value.trim(), l = box.querySelector('.plist[data-k="checks"]'); if (!n) return; if ([...l.querySelectorAll('input')].some(x => x.value === n)) return CC.toast('이미 있는 항목입니다');
-    CC.update(d => { if (!d.checklist.includes(n)) d.checklist.push(n); }); const lb = document.createElement('label'), c = document.createElement('input'), x = document.createElement('button'); c.type = 'checkbox'; c.value = n; c.checked = true; x.type = 'button'; x.className = 'ckx'; x.dataset.ckdel = n; x.dataset.ic = ''; x.textContent = '×'; lb.append(c, n, x); l.append(lb); i.value = ''; i.focus(); };
-  box.addEventListener('click', e => { const x = e.target.closest('[data-ckdel]'); if (x) { e.preventDefault(); const n = x.dataset.ckdel; CC.update(d => d.checklist = d.checklist.filter(c => c !== n)); x.closest('label').remove(); } else if (e.target.closest('.ckadd')) ckAdd(); });
-  box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('ckin')) { e.preventDefault(); ckAdd(); } });
-  return CC.modal(title, box, [['취소'], [okText || '저장', b => {
-    const o = {};
-    for (const f of fields) {
-      const el = b.querySelector(`[data-k="${f.k}"]`);
-      o[f.k] = f.type === 'check' ? el.checked : (f.type === 'people' || f.type === 'checks' || f.type === 'checkedit') ? [...el.querySelectorAll('input:checked')].map(i => i.value) : f.type === 'number' ? +el.value || 0 : el.value.trim();
-      if (f.req && (Array.isArray(o[f.k]) ? !o[f.k].length : !o[f.k])) { CC.toast(`"${f.label}" 항목을 입력하세요`); return false; }
-    }
-    return onSave(o);
-  }, 'pri']]);
-}
-const upsert = (key, id, o) => CC.update(d => { const i = d[key].findIndex(x => x.id === id); if (i >= 0) Object.assign(d[key][i], o); else d[key].push(Object.assign({ id: CC.uid() }, o)); });
-const del = async (key, id, what) => { if (await CC.confirm((what || '이 항목') + '을(를) 삭제할까요?')) CC.update(d => d[key] = d[key].filter(x => x.id !== id)); };
-const btns = (name, id, extra) => `<td class="acts">${extra || ''}<button class="sm" data-act="${name}-edit" data-id="${id}">수정</button> <button class="sm bad" data-act="${name}-del" data-id="${id}">삭제</button></td>`;
-function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: type || 'text/plain' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+      /* ---------- 폼 ---------- */
+      function fieldHTML(f, v) {
+        v = v == null ? (f.def != null ? f.def : '') : v;
+        const a = `data-k="${f.k}"`;
+        let h;
+        if (f.type === 'person') {
+          const ns = db.people.map(p => pl(p));
+          f = Object.assign({}, f, {
+            type: 'select',
+            opts: [['', '— 등록된 인원에서 선택 —']].concat(v && !ns.includes(v) ? [v] : [], ns)
+          });
+        }
+        // kind: 목록을 직접 늘릴 수 있는 종류. 지금 값이 목록에서 빠졌어도 그대로 보이게 하고, 맨 아래에 "새 종류 추가"를 둔다
+        if (f.kind) f = Object.assign({}, f, { opts: (v && !f.opts.includes(v) ? [v] : []).concat(f.opts, [['__new', '+ 새 종류 추가…']]) });
+        if (f.type === 'select')
+          h = `<select ${a}${f.kind ? ` data-kind="${f.kind}"` : ''}>${f.opts
+            .map(o => {
+              const [val, lb] = Array.isArray(o) ? o : [o, o];
+              return `<option value="${esc(val)}" ${String(val) === String(v) ? 'selected' : ''}>${esc(lb)}</option>`;
+            })
+            .join('')}</select>`;
+        else if (f.type === 'textarea')
+          h = `<textarea ${a} placeholder="${esc(f.ph || '')}" style="${f.tall ? 'min-height:140px' : ''}">${esc(v)}</textarea>`;
+        else if (f.type === 'check')
+          h = `<label style="display:flex;gap:6px;color:var(--tx);font-size:14px"><input type="checkbox" ${a} ${v ? 'checked' : ''}> ${esc(f.text || '')}</label>`;
+        else if (f.type === 'checkedit') {
+          const set = new Set(v || []),
+            it = o =>
+              `<label><input type="checkbox" value="${esc(o)}" ${set.has(o) ? 'checked' : ''}>${esc(o)}<button type="button" class="ckx" data-ckdel="${esc(o)}" data-ic="" title="항목 삭제">×</button></label>`;
+          h = `<div class="plist" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 14px" ${a}>${[...new Set(db.checklist.concat(v || []))].map(it).join('')}</div><div class="row" style="margin-top:6px"><input class="ckin" placeholder="새 확인 항목 (예: 총기함 시건)" style="flex:1"><button type="button" class="ckadd">항목 추가</button></div>`;
+        } else if (f.type === 'people' || f.type === 'checks') {
+          const items =
+              f.type === 'people' ? (f.people || CC.active(db)).map(p => [p.id, pl(p)]) : f.opts.map(o => [o, o]),
+            set = new Set(v || []);
+          h =
+            (items.length > 12 ? '<input class="pf" placeholder="검색" style="margin-bottom:4px">' : '') +
+            `<div class="plist" ${a}>${items.map(([id, lb]) => `<label><input type="checkbox" value="${esc(id)}" ${set.has(id) ? 'checked' : ''}>${esc(lb)}</label>`).join('')}</div>`;
+        } else
+          // list: 직접 적되, 자주 쓰는 값은 목록에서 고를 수도 있다
+          h = `<input type="${f.type === 'datetime' ? 'datetime-local' : f.type || 'text'}" ${a} value="${esc(v)}" placeholder="${esc(f.ph || '')}"${f.list ? ` list="dl-${f.k}" autocomplete="off"` : ''}>` + (f.list ? `<datalist id="dl-${f.k}">${f.list.map(o => `<option value="${esc(o)}">`).join('')}</datalist>` : '');
+        return `<div class="fld"><label>${esc(f.label)}${f.req ? ' *' : ''}</label>${h}</div>`;
+      }
+      function form(title, fields, val, onSave, okText) {
+        const box = document.createElement('div');
+        box.innerHTML = fields.map(f => fieldHTML(f, (val || {})[f.k])).join('');
+        box.addEventListener('input', e => {
+          if (e.target.classList.contains('pf')) {
+            const q = e.target.value.trim();
+            e.target.nextElementSibling
+              .querySelectorAll('label')
+              .forEach(l => (l.style.display = l.textContent.includes(q) ? '' : 'none'));
+          }
+        });
+        const ckAdd = () => {
+          const i = box.querySelector('.ckin'),
+            n = i.value.trim(),
+            l = box.querySelector('.plist[data-k="checks"]');
+          if (!n) return;
+          if ([...l.querySelectorAll('input')].some(x => x.value === n)) return CC.toast('이미 있는 항목입니다');
+          CC.update(d => {
+            if (!d.checklist.includes(n)) d.checklist.push(n);
+          });
+          const lb = document.createElement('label'),
+            c = document.createElement('input'),
+            x = document.createElement('button');
+          c.type = 'checkbox';
+          c.value = n;
+          c.checked = true;
+          x.type = 'button';
+          x.className = 'ckx';
+          x.dataset.ckdel = n;
+          x.dataset.ic = '';
+          x.textContent = '×';
+          lb.append(c, n, x);
+          l.append(lb);
+          i.value = '';
+          i.focus();
+        };
+        box.addEventListener('click', e => {
+          const x = e.target.closest('[data-ckdel]');
+          if (x) {
+            e.preventDefault();
+            const n = x.dataset.ckdel;
+            CC.update(d => (d.checklist = d.checklist.filter(c => c !== n)));
+            x.closest('label').remove();
+          } else if (e.target.closest('.ckadd')) ckAdd();
+        });
+        box.addEventListener('keydown', e => {
+          if (e.key === 'Enter' && e.target.classList.contains('ckin')) {
+            e.preventDefault();
+            ckAdd();
+          }
+        });
+        return CC.modal(title, box, [
+          ['취소'],
+          [
+            okText || '저장',
+            b => {
+              const o = {};
+              for (const f of fields) {
+                const el = b.querySelector(`[data-k="${f.k}"]`);
+                o[f.k] =
+                  f.type === 'check'
+                    ? el.checked
+                    : f.type === 'people' || f.type === 'checks' || f.type === 'checkedit'
+                      ? [...el.querySelectorAll('input:checked')].map(i => i.value)
+                      : f.type === 'number'
+                        ? +el.value || 0
+                        : el.value.trim();
+                if (f.list && !o[f.k]) o[f.k] = '기타'; // 종류를 비워 두면 "기타"
+                if (f.kind && o[f.k] === '__new') o[f.k] = f.opts[0];
+                if (f.req && (Array.isArray(o[f.k]) ? !o[f.k].length : !o[f.k])) {
+                  CC.toast(`"${f.label}" 항목을 입력하세요`);
+                  return false;
+                }
+              }
+              return onSave(o);
+            },
+            'pri'
+          ]
+        ]);
+      }
+      const upsert = (key, id, o) =>
+        CC.update(d => {
+          const i = d[key].findIndex(x => x.id === id);
+          if (i >= 0) Object.assign(d[key][i], o);
+          else d[key].push(Object.assign({ id: CC.uid() }, o));
+        });
+      const del = async (key, id, what) => {
+        if (await CC.confirm((what || '이 항목') + '을(를) 삭제할까요?'))
+          CC.update(d => (d[key] = d[key].filter(x => x.id !== id)));
+      };
+      const btns = (name, id, extra) =>
+        `<td class="acts">${extra || ''}<button class="sm" data-act="${name}-edit" data-id="${id}">수정</button> <button class="sm bad" data-act="${name}-del" data-id="${id}">삭제</button></td>`;
+      function download(name, text, type) {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([text], { type: type || 'text/plain' }));
+        a.download = name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      }
 
-/* ---------- 탭 화면 ---------- */
-const T = {
-  dash() {
-    const t = today(), un = db.handovers.filter(h => !h.confirmedAt), act = CC.svActive(db), sec = (n, ps) => `<div style="margin-bottom:6px"><b>${n} ${ps.length}</b> <span class="dim">${esc(ps.map(pl).join(', ')) || '-'}</span></div>`;
-    return `<div class="row"><h2>${esc(db.unitName)} 대시보드</h2><span class="dim">${t} (${CC.DOW[new Date().getDay()]})</span><span class="sp"></span><button class="pri" data-act="open-control">관제 화면 열기 (2번 모니터)</button><button data-act="open-editor">개발 에디터</button></div>`
-      + (un.length ? `<div class="card" style="border-color:var(--bad)"><b class="badc">확인되지 않은 인수인계서 ${un.length}건</b> — ${esc(un[un.length - 1].from)} 작성 (${un[un.length - 1].date}) <button class="sm pri" data-act="go" data-v="handover">확인하러 가기</button></div>` : '')
-      + (!db.people.length ? `<div class="card">등록된 인원이 없습니다. <button class="sm" data-act="go" data-v="people">인원 등록</button> 또는 <button class="sm" data-act="seed">샘플 데이터로 둘러보기</button></div>` : '')
-      + `<div class="cols"><div class="card"><h3 style="margin-top:0">인원 현황</h3>${CC.view.strength(db)}</div><div class="card"><h3 style="margin-top:0">보직률</h3>${CC.view.fill(db)}</div>`
-      + `<div class="card"><h3 style="margin-top:0">금일 출타 · 복귀 · 전역 · 생일</h3>${sec('휴가', CC.awayOn(db, t, '휴가'))}${sec('외출', CC.awayOn(db, t, '외출'))}${sec('외박', CC.awayOn(db, t, '외박'))}${sec('복귀 예정', CC.returnees(db, t))}${sec('전역', CC.discharging(db, t))}${sec('생일', CC.birthdays(db, t))}</div>`
-      + `<div class="card"><div class="row"><h3 style="margin:0">금일 근무자</h3><span class="sp"></span><button class="sm" data-act="go" data-v="duty">편집</button></div><div style="margin-top:8px">${CC.view.duty(db, t)}</div></div>`
-      + `<div class="card"><h3 style="margin-top:0">진행 중인 인원 종합</h3>${act.map(s => { const r = CC.svResult(db, s); return `<div style="margin-bottom:8px"><b>${esc(s.title)}</b> <span class="dim">${r.done}/${r.total}명 · 마감 ${esc(s.end.replace('T', ' ').slice(5))}</span><div class="bar"><i style="width:${r.total ? r.done / r.total * 100 : 0}%"></i></div></div>`; }).join('') || '<span class="dim">없음</span>'}</div></div>`;
-  },
-  people() {
-    const t = today();
-    return `<div class="row"><h2>인원 · 편제</h2><span class="sp"></span><button class="pri" data-act="person-add">+ 인원 추가</button><button data-act="person-bulk">여러 명 붙여넣기</button></div>`
-      + `<div class="card"><div class="row"><b>편제 인원</b>${CC.CATS.map(c => `<label>${c} <input type="number" min="0" style="width:74px" data-toe="${c}" value="${+db.toe[c] || 0}"></label>`).join('')}<span class="dim">보직률 = 현재 보직 인원 ÷ 편제</span></div><div style="margin-top:10px">${CC.view.fill(db)}</div></div>`
-      + `<div class="card"><table><tr><th>구분</th><th>계급</th><th>이름</th><th>소속</th><th>생년월일</th><th>입대일</th><th>전역(예정)일</th><th class="l">비고</th><th></th></tr>`
-      + db.people.slice().sort((a, b) => CC.CATS.indexOf(a.cat) - CC.CATS.indexOf(b.cat)).map(p => { const dis = CC.disOf(p), gone = dis && dis < t; return `<tr style="${gone ? 'opacity:.45' : ''}"><td>${esc(p.cat)}</td><td>${esc(CC.rankOf(p))}${!p.rank && p.cat === '용사' ? ' <span class="dim" style="font-size:11px">자동</span>' : ''}</td><td class="b">${esc(p.name)}</td><td>${esc(p.squad || '')}${p.room ? `<div class="dim" style="font-size:11px">${esc(p.room)}</div>` : ''}</td><td>${esc(p.birth || '')}</td><td>${esc(p.enlist || '')}</td><td>${esc(dis)}${dis && !gone ? ` <span class="dim">D-${CC.diffDays(t, dis)}</span>` : gone ? ' 전역' : ''}</td><td class="l">${esc(p.note || '')}</td>${btns('person', p.id)}</tr>`; }).join('')
-      + (db.people.length ? '' : '<tr><td colspan="9" class="dim">등록된 인원이 없습니다.</td></tr>') + '</table></div>';
-  },
-  events() {
-    const y = cal.getFullYear(), m = cal.getMonth(), a = CC.ymd(new Date(y, m, 1)), b = CC.ymd(new Date(y, m + 1, 0));
-    const ev = db.events.filter(e => e.end >= a && e.start <= b).sort((p, q) => p.start < q.start ? -1 : 1);
-    return `<div class="row"><h2>일정 (달력)</h2><button class="sm" data-act="cal" data-v="-1">◀</button><b>${y}년 ${m + 1}월</b><button class="sm" data-act="cal" data-v="1">▶</button><button class="sm" data-act="cal" data-v="0">오늘</button><span class="sp"></span>${CC.view.calLegend()}<button class="pri" data-act="event-add">+ 일정 추가</button></div>`
-      + `<p class="hint">휴가 · 외출 · 외박 · 파견 · 입원은 인원 현황과 위치판에 자동 반영되고, 휴가 · 외박 종료일에는 복귀자로 표시됩니다. 전역일과 생일은 인원 정보에서 자동으로 달력에 나타납니다. 날짜 칸을 누르면 그 날짜로 일정이 추가됩니다.</p>`
-      + `<div class="card calwrap" id="acal">${CC.view.calendar(db, y, m, 5)}</div>`
-      + `<div class="card"><table><tr><th>종류</th><th>기간</th><th>시간</th><th class="l">제목 / 인원</th><th class="l">비고</th><th></th></tr>${ev.map(e => `<tr><td><span class="chip" style="background:${CC.EVT[e.type]}">${esc(e.type)}</span></td><td>${CC.md(e.start)}${e.end !== e.start ? ' ~ ' + CC.md(e.end) : ''}</td><td>${esc(e.time || '')}</td><td class="l"><b>${esc(e.title || '')}</b> ${esc(CC.names(db, e.pids))}</td><td class="l">${esc(e.note || '')}</td>${btns('event', e.id)}</tr>`).join('') || '<tr><td colspan="6" class="dim">이 달에 등록된 일정이 없습니다.</td></tr>'}</table></div>`;
-  },
-  duty() {
-    const dd = db.duties[dutyDate] || {}, lg = db.dutyLog[dutyDate] || [];
-    return `<div class="row"><h2>근무자 편성</h2><button class="sm" data-act="dd" data-v="-1">◀</button><input type="date" id="ddate" value="${dutyDate}"><button class="sm" data-act="dd" data-v="1">▶</button><button class="sm" data-act="dd" data-v="0">오늘</button><span class="dim">(${CC.DOW[CC.dow(dutyDate)]})</span><span class="sp"></span><button data-act="duty-swap">근무 변경 (예외 상황)</button><button data-act="dtype-add">+ 근무 종류</button></div>`
-      + `<p class="hint">여기서 고친 내용은 관제 화면 "금일 근무자"에 바로 반영됩니다. 여러 날을 한 번에 짜려면 <a href="#roster" data-act="go" data-v="roster">당직 메이커</a>를 쓰세요.</p><div class="card"><table><tr><th>근무</th><th>시간 / 구분</th><th class="l">근무자</th><th></th></tr>`
-      + db.dutyTypes.map(t => t.shifts.map((s, i) => `<tr>${i ? '' : `<th rowspan="${t.shifts.length}">${esc(t.name)}<div class="dim" style="font-weight:400;font-size:11px">${t.per}명 · ${esc(t.pool.join('/'))}</div><button class="sm" data-act="dtype-edit" data-id="${t.id}">설정</button></th>`}<td class="dim">${esc(s)}</td><td class="l b">${esc(CC.names(db, (dd[t.id] || [])[i])) || '<span class="dim" style="font-weight:400">미편성</span>'}</td><td class="acts"><button class="sm" data-act="duty-set" data-id="${t.id}" data-i="${i}">편성</button></td></tr>`).join('')).join('')
-      + `</table></div><div class="cols"><div class="card"><b>예외 · 특이사항 메모</b> <span class="dim">(관제 화면에 함께 표시)</span><textarea id="dnote" placeholder="예) 김OO 상병 의무대 진료로 3번초 → 5번초 교대 / 혹한으로 울타리 순찰 2인 1조 30분 단축">${esc(db.dutyNotes[dutyDate] || '')}</textarea><button class="pri" data-act="dnote-save">메모 저장</button></div>`
-      + `<div class="card"><b>근무 변경 기록</b>${lg.map((l, i) => `<div>· ${esc(l.duty)} ${esc(l.shift)}: ${esc(l.from)} → <b>${esc(l.to)}</b> <span class="dim">(${esc(l.reason)}, ${esc(l.at)})</span> <button class="sm bad" data-act="dlog-del" data-i="${i}">기록 삭제</button></div>`).join('') || '<div class="dim">없음</div>'}</div></div>`;
-  },
-  roll() { return rollView(); },
-  roster() {
-    return mkView();
-  },
-  survey() {
-    return `<div class="row"><h2>인원 종합</h2><span class="sp"></span><button class="pri" data-act="survey-add">+ 종합 만들기</button></div><p class="hint">종류 · 기간 · 선택지를 정하면 기간 동안 관제 화면에 뜹니다. 용사들이 관제 화면에서 본인 이름을 눌러 응답하고, 기간이 끝나면 결과가 종합됩니다.</p>`
-      + (db.surveys.slice().reverse().map(s => {
-        const r = CC.svResult(db, s), st = CC.svStatus(s), col = { 진행중: '#3f9463', 예정: '#3b7fc4', 종료: '#6c7a86' }[st];
-        return `<div class="card"><div class="row"><span class="chip" style="background:${col}">${st}</span><span class="badge">${esc(s.kind)}</span><b style="font-size:16px">${esc(s.title)}</b><span class="dim">${esc(s.start.replace('T', ' '))} ~ ${esc(s.end.replace('T', ' '))} · 대상 ${esc(s.targets && s.targets.length ? s.targets.join('/') : '전원')}</span><span class="sp"></span><b>${r.done} / ${r.total}명</b>`
-          + `<button class="sm" data-act="survey-resp" data-id="${s.id}">대리 응답</button>${st === '진행중' ? `<button class="sm" data-act="survey-close" data-id="${s.id}">지금 마감</button>` : ''}<button class="sm" data-act="survey-copy" data-id="${s.id}">결과 복사</button><button class="sm" data-act="survey-edit" data-id="${s.id}">수정</button><button class="sm bad" data-act="survey-del" data-id="${s.id}">삭제</button></div>`
-          + `<table style="margin-top:8px"><tr><th style="width:140px">선택지</th><th style="width:60px">인원</th><th class="l">명단</th></tr>${s.options.map(o => `<tr><th>${esc(o)}</th><td class="b">${r.by[o].length}</td><td class="l">${esc(r.by[o].join(', '))}</td></tr>`).join('')}<tr><th class="badc">미응답</th><td class="b">${r.none.length}</td><td class="l dim">${esc(r.none.join(', '))}</td></tr></table></div>`;
-      }).join('') || '<div class="card dim">만든 종합이 없습니다.</div>');
-  },
-  notice() {
-    return `<div class="row"><h2>공지사항</h2><span class="sp"></span><button class="pri" data-act="notice-add">+ 공지 등록</button></div><p class="hint">"긴급" 공지는 관제 화면 맨 위 줄에도 항상 표시됩니다. 게시 기간을 비우면 계속 표시됩니다.</p><div class="card"><table><tr><th>등급</th><th class="l">제목</th><th>게시 기간</th><th>작성</th><th></th></tr>`
-      + (db.notices.slice().reverse().map(n => `<tr><td>${esc(n.level)}${n.pin ? ' <span class="badge">고정</span>' : ''}</td><td class="l"><b>${esc(n.title)}</b><div class="dim" style="white-space:pre-wrap;font-size:12px">${esc(n.body)}</div></td><td>${esc(n.start || '')} ~ ${esc(n.end || '')}</td><td>${esc(n.author || '')}<div class="dim" style="font-size:12px">${esc(n.at || '')}</div></td>${btns('notice', n.id)}</tr>`).join('') || '<tr><td colspan="5" class="dim">공지사항이 없습니다.</td></tr>') + '</table></div>';
-  },
-  remark() {
-    return `<div class="row"><h2>REMARK 게시판</h2><span class="sp"></span><button class="pri" data-act="remark-add">+ 등록</button></div><p class="hint">관제 화면 달력 아래에 표시됩니다. 용사들이 관제 화면에서 직접 작성할 수 있고, 여기서 처리 상태와 답변을 달 수 있습니다.</p><div class="card"><table><tr><th>분류</th><th class="l">내용</th><th>작성자</th><th>상태</th><th class="l">답변</th><th></th></tr>`
-      + (db.remarks.slice().reverse().map(r => `<tr><td>${esc(r.cat)}</td><td class="l" style="white-space:pre-wrap">${esc(r.text)}</td><td>${esc(r.author)}<div class="dim" style="font-size:12px">${esc(r.at || '')}</div></td><td>${esc(r.status || '접수')}</td><td class="l">${esc(r.reply || '')}</td>${btns('remark', r.id)}</tr>`).join('') || '<tr><td colspan="6" class="dim">등록된 글이 없습니다.</td></tr>') + '</table></div>';
-  },
-  handover() {
-    const hs = db.handovers.slice().reverse(), blk = (n, v) => v ? `<div style="margin-top:6px"><b>${n}</b><div style="white-space:pre-wrap">${esc(v)}</div></div>` : '';
-    return `<div class="row"><h2>당직병 인수인계서</h2><span class="sp"></span><button class="pri" data-act="ho-add">+ 인수인계서 작성 (근무 종료 시)</button></div><p class="hint">전 근무자가 작성해 등록하면, 다음 근무자가 내용을 읽고 "인수 확인"을 누릅니다. 확인 전에는 대시보드와 메뉴에 빨간 표시가 남습니다.</p>`
-      + (hs.map(h => `<div class="card" style="${h.confirmedAt ? '' : 'border-color:var(--bad)'}"><div class="row"><b style="font-size:16px">${h.date} 근무</b><span>인계 <b>${esc(h.from)}</b> → 인수 <b>${esc(h.to || '미지정')}</b></span><span class="sp"></span>${h.confirmedAt ? `<span class="ok b">확인 완료 · ${esc(h.confirmedBy)} (${esc(h.confirmedAt)})</span>` : `<span class="badc b">미확인</span><button class="pri sm" data-act="ho-confirm" data-id="${h.id}">인수 확인</button>`}<button class="sm" data-act="ho-print" data-id="${h.id}">인쇄</button><button class="sm" data-act="ho-edit" data-id="${h.id}">수정</button><button class="sm bad" data-act="ho-del" data-id="${h.id}">삭제</button></div>`
-        + blk('인원 현황', h.strength) + blk('특이사항', h.special) + blk('전달 · 지시사항', h.orders) + blk('미결 · 진행 중인 사항', h.pending)
-        + `<div style="margin-top:6px"><b>물품 · 시설 확인</b> ${[...new Set(db.checklist.concat(h.checks || []))].map(c => `<span class="tag">${[].concat(h.checks || []).includes(c) ? '<span class="ok">✓</span>' : '<span class="badc">✗</span>'} ${esc(c)}</span>`).join('')}</div>${blk('인수자 의견', h.comment)}</div>`).join('') || '<div class="card dim">작성된 인수인계서가 없습니다.</div>');
-  },
-  places() {
-    return `<div class="row"><h2>인원 위치판</h2><span class="sp"></span><button data-act="loc-reset">전원 기본 위치로 초기화</button><button class="pri" data-act="place-add">+ 장소 추가</button></div><p class="hint">맨 위 장소가 기본 위치입니다 (위치를 정하지 않은 인원이 표시되는 곳). 이름표는 관제 화면에서 각자 옮깁니다.</p><div class="card"><table><tr><th style="width:60px">순서</th><th class="l">장소</th><th>현재 인원</th><th></th></tr>`
-      + db.places.map((p, i) => { const n = CC.active(db).filter(x => (db.locations[x.id] || {}).place === p.id).map(pl); return `<tr><td>${i + 1}${i === 0 ? ' <span class="badge">기본</span>' : ''}</td><td class="l b">${esc(p.name)}</td><td class="l">${esc(n.join(', '))}</td>${btns('place', p.id, `<button class="sm" data-act="place-up" data-id="${p.id}">▲</button> <button class="sm" data-act="place-down" data-id="${p.id}">▼</button> `)}</tr>`; }).join('') + '</table></div>';
-  },
-  layout() {
-    return `<div class="row"><h2>관제 화면 배치</h2><span class="sp"></span><button data-act="lay-reset">기본 배치로 되돌리기</button></div><p class="hint">상자를 끌어 옮기고, 오른쪽 아래 모서리를 끌어 크기를 바꿉니다. 놓는 즉시 관제 화면에 적용됩니다. 가로 12칸, 세로 12칸이 모니터 한 화면이며 빨간 점선 아래는 스크롤해야 보입니다.</p>`
-      + `<div class="card"><div class="row">${db.layout.map(l => `<label><input type="checkbox" data-layon="${l.id}" ${l.on ? 'checked' : ''}> ${esc(CC.wname(db, l.id))}</label>`).join('')}</div></div><div id="lay"></div>`;
-  },
-  timetable() {
-    const txt = k => db.timetable[k].map(r => `${r[0]}~${r[1]} ${r[2]}`).join('\n');
-    return `<h2>일과 시간표</h2><p class="hint">한 줄에 하나씩 "06:30~07:00 기상" 형식으로 적습니다. 관제 화면에서 지금 시간대가 강조됩니다.</p><div class="cols"><div class="card"><b>평일</b><textarea id="tt-weekday" style="min-height:300px">${esc(txt('weekday'))}</textarea></div><div class="card"><b>주말 · 휴일</b><textarea id="tt-weekend" style="min-height:300px">${esc(txt('weekend'))}</textarea></div></div><button class="pri" data-act="tt-save">시간표 저장</button>`;
-  },
-  tools() {
-    const t = today(), sol = CC.active(db).filter(p => p.cat === '용사' && p.enlist), list = sol.map(p => [p, CC.service(p.enlist, p.months, p.delay)]).sort((a, b) => a[1].dis < b[1].dis ? -1 : 1);
-    return `<h2>편의 기능</h2><div class="card"><h3 style="margin-top:0">상병 전역일까, 병장 전역일까</h3>${CC.view.calcForm(calcSt, db)}${calcSt.pid ? '<div class="row" style="margin-top:6px"><button class="sm pri" data-act="miss-save">이 인원의 진급 누락으로 저장 (계급 · 달력에 반영)</button></div>' : ''}<div class="calc-out" style="margin-top:10px">${CC.view.calcOut(calcSt)}</div></div>`
-      + `<div class="card"><h3 style="margin-top:0">용사 전역 순서 · 진급 예정</h3><table><tr><th>이름</th><th>현재 계급</th><th>입대일</th><th>다음 진급</th><th>전역일</th><th>전역 계급</th><th>D-day</th><th style="width:22%">복무율</th></tr>${list.map(([p, s]) => { const nx = [['일병', s.p1], ['상병', s.p2], ['병장', s.p3]].find(x => x[1] > t && x[1] < '9999'), tot = CC.diffDays(s.enlist, s.dis) + 1, pc = Math.min(100, (CC.diffDays(s.enlist, t) + 1) / tot * 100); return `<tr><td class="b">${esc(p.name)}</td><td>${CC.rankOf(p)}</td><td>${s.enlist}</td><td>${nx && nx[1] <= s.dis ? `${nx[0]} ${nx[1]}` : '-'}</td><td>${s.dis}</td><td>${s.v}</td><td class="b">D-${CC.diffDays(t, s.dis)}</td><td><div class="bar"><i style="width:${pc}%"></i></div></td></tr>`; }).join('') || '<tr><td colspan="8" class="dim">입대일이 등록된 용사가 없습니다.</td></tr>'}</table></div>`
-      + `<div class="card"><h3 style="margin-top:0">이번 달 생일자</h3>${CC.active(db).filter(p => p.birth && p.birth.slice(5, 7) === t.slice(5, 7)).sort((a, b) => a.birth.slice(8) - b.birth.slice(8)).map(p => `<span class="tag">${+p.birth.slice(8)}일 ${esc(pl(p))}</span>`).join('') || '<span class="dim">없음</span>'}</div>`;
-  },
-  setup() {
-    return `<h2>설정 · 백업</h2><div class="card"><div class="row"><b>부대명</b><input id="unit" value="${esc(db.unitName)}"><button class="pri" data-act="unit-save">저장</button></div></div>`
-      + `<div class="card"><div class="row"><b>화면 테마</b><button class="${db.theme === 'dark' ? '' : 'pri'}" data-act="theme" data-v="light">라이트 (기본)</button><button class="${db.theme === 'dark' ? 'pri' : ''}" data-act="theme" data-v="dark">다크</button><span class="dim">관리 · 관제 · 에디터에 함께 적용됩니다.</span></div></div>`
-      + `<div class="card"><b>인수인계 확인 항목</b> <span class="dim">(한 줄에 하나)</span><textarea id="chk">${esc(db.checklist.join('\n'))}</textarea><button class="pri" data-act="chk-save">저장</button></div>`
-      + `<div class="card"><b>백업 · 복원</b><p class="hint">크롬 인터넷 사용 기록(쿠키 및 사이트 데이터)을 지우면 자료도 함께 지워집니다. 주기적으로 백업 파일을 받아 두세요.</p><div class="row"><button class="pri" data-act="backup">백업 파일 내려받기</button><button data-act="restore">백업 파일로 복원</button><input type="file" id="rfile" accept=".json" hidden><span class="sp"></span><button data-act="seed">샘플 데이터 넣기</button><button class="bad" data-act="wipe">전체 초기화</button></div></div>`
-      + `<div class="card dim">저장 용량: 약 ${(JSON.stringify(db).length / 1024).toFixed(1)} KB 사용 중 (한도 약 5,000 KB) · 수정 횟수 ${db.rev}</div>`;
-  }
-};
-/*@maker.js*/
-/*@roll.js*/
+      /* ---------- 탭 화면 ---------- */
+      const T = {
+        dash() {
+          const t = today(),
+            un = db.handovers.filter(h => !h.confirmedAt),
+            act = CC.svActive(db),
+            sec = (n, ps) =>
+              `<div style="margin-bottom:6px"><b>${n} ${ps.length}</b> <span class="dim">${esc(ps.map(pl).join(', ')) || '-'}</span></div>`;
+          return (
+            `<div class="row"><h2>${esc(db.unitName)} 대시보드</h2><span class="dim">${t} (${CC.DOW[new Date().getDay()]})</span><span class="sp"></span><button class="pri" data-act="open-control">관제 화면 열기 (2번 모니터)</button><button data-act="open-editor">개발 에디터</button></div>` +
+            (un.length
+              ? `<div class="card" style="border-color:var(--bad)"><b class="badc">확인되지 않은 인수인계서 ${un.length}건</b> — ${esc(un[un.length - 1].from)} 작성 (${un[un.length - 1].date}) <button class="sm pri" data-act="go" data-v="handover">확인하러 가기</button></div>`
+              : '') +
+            (!db.people.length
+              ? `<div class="card">등록된 인원이 없습니다. <button class="sm" data-act="go" data-v="people">인원 등록</button> 또는 <button class="sm" data-act="seed">샘플 데이터로 둘러보기</button></div>`
+              : '') +
+            `<div class="cols"><div class="card"><h3 style="margin-top:0">인원 현황</h3>${CC.view.strength(db)}</div><div class="card"><h3 style="margin-top:0">보직률</h3>${CC.view.fill(db)}</div>` +
+            `<div class="card"><h3 style="margin-top:0">금일 출타 · 복귀 · 전역 · 생일</h3>${sec('휴가', CC.awayOn(db, t, '휴가'))}${sec('외출', CC.awayOn(db, t, '외출'))}${sec('외박', CC.awayOn(db, t, '외박'))}${sec('복귀 예정', CC.returnees(db, t))}${sec('전역', CC.discharging(db, t))}${sec('생일', CC.birthdays(db, t))}</div>` +
+            `<div class="card"><div class="row"><h3 style="margin:0">금일 근무자</h3><span class="sp"></span><button class="sm" data-act="go" data-v="duty">편집</button></div><div style="margin-top:8px">${CC.view.duty(db, t)}</div></div>` +
+            `<div class="card"><h3 style="margin-top:0">진행 중인 인원 종합</h3>${
+              act
+                .map(s => {
+                  const r = CC.svResult(db, s);
+                  return `<div style="margin-bottom:8px"><b>${esc(s.title)}</b> <span class="dim">${r.done}/${r.total}명 · 마감 ${esc(s.end.replace('T', ' ').slice(5))}</span><div class="bar"><i style="width:${r.total ? (r.done / r.total) * 100 : 0}%"></i></div></div>`;
+                })
+                .join('') || '<span class="dim">없음</span>'
+            }</div></div>`
+          );
+        },
+        people() {
+          const t = today();
+          return (
+            `<div class="row"><h2>인원 · 편제</h2><span class="sp"></span><button class="pri" data-act="person-add">+ 인원 추가</button><button data-act="person-bulk">여러 명 붙여넣기</button></div>` +
+            `<div class="card"><div class="row"><b>편제 인원</b>${CC.CATS.map(c => `<label>${c} <input type="number" min="0" style="width:74px" data-toe="${c}" value="${+db.toe[c] || 0}"></label>`).join('')}<span class="dim">보직률 = 현재 보직 인원 ÷ 편제</span></div><div style="margin-top:10px">${CC.view.fill(db)}</div></div>` +
+            `<div class="card"><table><tr><th>구분</th><th>계급</th><th>이름</th><th>소속</th><th>생년월일</th><th>입대일</th><th>전역(예정)일</th><th class="l">비고</th><th></th></tr>` +
+            db.people
+              .slice()
+              .sort((a, b) => CC.CATS.indexOf(a.cat) - CC.CATS.indexOf(b.cat))
+              .map(p => {
+                const dis = CC.disOf(p),
+                  gone = dis && dis < t;
+                return `<tr style="${gone ? 'opacity:.45' : ''}"><td>${esc(p.cat)}</td><td>${esc(CC.rankOf(p))}${!p.rank && p.cat === '용사' ? ' <span class="dim" style="font-size:11px">자동</span>' : ''}</td><td class="b">${esc(p.name)}</td><td>${esc(p.squad || '')}${p.room ? `<div class="dim" style="font-size:11px">${esc(p.room)}</div>` : ''}</td><td>${esc(p.birth || '')}</td><td>${esc(p.enlist || '')}</td><td>${esc(dis)}${dis && !gone ? ` <span class="dim">D-${CC.diffDays(t, dis)}</span>` : gone ? ' 전역' : ''}</td><td class="l">${esc(p.note || '')}</td>${btns('person', p.id)}</tr>`;
+              })
+              .join('') +
+            (db.people.length ? '' : '<tr><td colspan="9" class="dim">등록된 인원이 없습니다.</td></tr>') +
+            '</table></div>'
+          );
+        },
+        events() {
+          const y = cal.getFullYear(),
+            m = cal.getMonth(),
+            a = CC.ymd(new Date(y, m, 1)),
+            b = CC.ymd(new Date(y, m + 1, 0));
+          const ev = db.events.filter(e => e.end >= a && e.start <= b).sort((p, q) => (p.start < q.start ? -1 : 1));
+          return (
+            `<div class="row"><h2>일정 (달력)</h2><button class="sm" data-act="cal" data-v="-1">◀</button><b>${y}년 ${m + 1}월</b><button class="sm" data-act="cal" data-v="1">▶</button><button class="sm" data-act="cal" data-v="0">오늘</button><span class="sp"></span>${CC.view.calLegend()}<button data-act="kinds" data-v="event">종류 관리</button><button class="pri" data-act="event-add">+ 일정 추가</button></div>` +
+            `<p class="hint">휴가 · 외출 · 외박 · 파견 · 입원은 인원 현황과 위치판에 자동 반영되고, 휴가 · 외박 종료일에는 복귀자로 표시됩니다. 전역일과 생일은 인원 정보에서 자동으로 달력에 나타납니다. 날짜 칸을 누르면 그 날짜로 일정이 추가됩니다.</p>` +
+            `<div class="card calwrap" id="acal">${CC.view.calendar(db, y, m, 5)}</div>` +
+            `<div class="card"><table><tr><th>종류</th><th>기간</th><th>시간</th><th class="l">제목 / 인원</th><th class="l">비고</th><th></th></tr>${ev.map(e => `<tr><td><span class="chip" style="background:${CC.evColor(e.type)}">${esc(e.type)}</span></td><td>${CC.md(e.start)}${e.end !== e.start ? ' ~ ' + CC.md(e.end) : ''}</td><td>${esc(e.time || '')}</td><td class="l"><b>${esc(e.title || '')}</b> ${esc(CC.names(db, e.pids))}</td><td class="l">${esc(e.note || '')}</td>${btns('event', e.id)}</tr>`).join('') || '<tr><td colspan="6" class="dim">이 달에 등록된 일정이 없습니다.</td></tr>'}</table></div>`
+          );
+        },
+        duty() {
+          const dd = db.duties[dutyDate] || {},
+            lg = db.dutyLog[dutyDate] || [];
+          return (
+            `<div class="row"><h2>근무자 편성</h2><button class="sm" data-act="dd" data-v="-1">◀</button><input type="date" id="ddate" value="${dutyDate}"><button class="sm" data-act="dd" data-v="1">▶</button><button class="sm" data-act="dd" data-v="0">오늘</button><span class="dim">(${CC.DOW[CC.dow(dutyDate)]})</span><span class="sp"></span><button data-act="duty-swap">근무 변경 (예외 상황)</button><button data-act="dtype-add">+ 근무 종류</button></div>` +
+            `<p class="hint">여기서 고친 내용은 관제 화면 "금일 근무자"에 바로 반영됩니다. 여러 날을 한 번에 짜려면 <a href="#roster" data-act="go" data-v="roster">당직 메이커</a>를 쓰세요.</p><div class="card"><table><tr><th>근무</th><th>시간 / 구분</th><th class="l">근무자</th><th></th></tr>` +
+            db.dutyTypes
+              .map(t =>
+                t.shifts
+                  .map(
+                    (s, i) =>
+                      `<tr>${i ? '' : `<th rowspan="${t.shifts.length}">${esc(t.name)}<div class="dim" style="font-weight:400;font-size:11px">${t.per}명 · ${esc(t.pool.join('/'))}</div><button class="sm" data-act="dtype-edit" data-id="${t.id}">설정</button></th>`}<td class="dim">${esc(s)}</td><td class="l b">${esc(CC.names(db, (dd[t.id] || [])[i])) || '<span class="dim" style="font-weight:400">미편성</span>'}</td><td class="acts"><button class="sm" data-act="duty-set" data-id="${t.id}" data-i="${i}">편성</button></td></tr>`
+                  )
+                  .join('')
+              )
+              .join('') +
+            `</table></div><div class="cols"><div class="card"><b>예외 · 특이사항 메모</b> <span class="dim">(관제 화면에 함께 표시)</span><textarea id="dnote" placeholder="예) 김OO 상병 의무대 진료로 3번초 → 5번초 교대 / 혹한으로 울타리 순찰 2인 1조 30분 단축">${esc(db.dutyNotes[dutyDate] || '')}</textarea><button class="pri" data-act="dnote-save">메모 저장</button></div>` +
+            `<div class="card"><b>근무 변경 기록</b>${lg.map((l, i) => `<div>· ${esc(l.duty)} ${esc(l.shift)}: ${esc(l.from)} → <b>${esc(l.to)}</b> <span class="dim">(${esc(l.reason)}, ${esc(l.at)})</span> <button class="sm bad" data-act="dlog-del" data-i="${i}">기록 삭제</button></div>`).join('') || '<div class="dim">없음</div>'}</div></div>`
+          );
+        },
+        roll() {
+          return rollView();
+        },
+        roster() {
+          return mkView();
+        },
+        survey() {
+          return (
+            `<div class="row"><h2>인원 종합</h2><span class="sp"></span><button class="pri" data-act="survey-add">+ 종합 만들기</button></div><p class="hint">종류 · 기간 · 선택지를 정하면 기간 동안 관제 화면에 뜹니다. 용사들이 관제 화면에서 본인 이름을 눌러 응답하고, 기간이 끝나면 결과가 종합됩니다.</p>` +
+            (db.surveys
+              .slice()
+              .reverse()
+              .map(s => {
+                const r = CC.svResult(db, s),
+                  st = CC.svStatus(s),
+                  col = { 진행중: '#3f9463', 예정: '#3b7fc4', 종료: '#6c7a86' }[st];
+                return (
+                  `<div class="card"><div class="row"><span class="chip" style="background:${col}">${st}</span><span class="badge">${esc(s.kind)}</span><b style="font-size:16px">${esc(s.title)}</b><span class="dim">${esc(s.start.replace('T', ' '))} ~ ${esc(s.end.replace('T', ' '))} · 대상 ${esc(s.targets && s.targets.length ? s.targets.join('/') : '전원')}</span><span class="sp"></span><b>${r.done} / ${r.total}명</b>` +
+                  `<button class="sm" data-act="survey-resp" data-id="${s.id}">대리 응답</button>${st === '진행중' ? `<button class="sm" data-act="survey-close" data-id="${s.id}">지금 마감</button>` : ''}<button class="sm" data-act="survey-copy" data-id="${s.id}">결과 복사</button><button class="sm" data-act="survey-edit" data-id="${s.id}">수정</button><button class="sm bad" data-act="survey-del" data-id="${s.id}">삭제</button></div>` +
+                  `<table style="margin-top:8px"><tr><th style="width:140px">선택지</th><th style="width:60px">인원</th><th class="l">명단</th></tr>${s.options.map(o => `<tr><th>${esc(o)}</th><td class="b">${r.by[o].length}</td><td class="l">${esc(r.by[o].join(', '))}</td></tr>`).join('')}<tr><th class="badc">미응답</th><td class="b">${r.none.length}</td><td class="l dim">${esc(r.none.join(', '))}</td></tr></table></div>`
+                );
+              })
+              .join('') || '<div class="card dim">만든 종합이 없습니다.</div>')
+          );
+        },
+        notice() {
+          return (
+            `<div class="row"><h2>공지사항</h2><span class="sp"></span><button class="pri" data-act="notice-add">+ 공지 등록</button></div><p class="hint">"긴급" 공지는 관제 화면 맨 위 줄에도 항상 표시됩니다. 게시 기간을 비우면 계속 표시됩니다.</p><div class="card"><table><tr><th>등급</th><th class="l">제목</th><th>게시 기간</th><th>작성</th><th></th></tr>` +
+            (db.notices
+              .slice()
+              .reverse()
+              .map(
+                n =>
+                  `<tr><td>${esc(n.level)}${n.pin ? ' <span class="badge">고정</span>' : ''}</td><td class="l"><b>${esc(n.title)}</b><div class="dim" style="white-space:pre-wrap;font-size:12px">${esc(n.body)}</div></td><td>${esc(n.start || '')} ~ ${esc(n.end || '')}</td><td>${esc(n.author || '')}<div class="dim" style="font-size:12px">${esc(n.at || '')}</div></td>${btns('notice', n.id)}</tr>`
+              )
+              .join('') || '<tr><td colspan="5" class="dim">공지사항이 없습니다.</td></tr>') +
+            '</table></div>'
+          );
+        },
+        remark() {
+          return (
+            `<div class="row"><h2>REMARK 게시판</h2><span class="sp"></span><button data-act="kinds" data-v="remark">분류 관리</button><button class="pri" data-act="remark-add">+ 등록</button></div><p class="hint">관제 화면 달력 아래에 표시됩니다. 용사들이 관제 화면에서 직접 작성할 수 있고, 여기서 처리 상태와 답변을 달 수 있습니다.</p><div class="card"><table><tr><th>분류</th><th class="l">내용</th><th>작성자</th><th>상태</th><th class="l">답변</th><th></th></tr>` +
+            (db.remarks
+              .slice()
+              .reverse()
+              .map(
+                r =>
+                  `<tr><td>${esc(r.cat)}</td><td class="l" style="white-space:pre-wrap">${esc(r.text)}</td><td>${esc(r.author)}<div class="dim" style="font-size:12px">${esc(r.at || '')}</div></td><td>${esc(r.status || '접수')}</td><td class="l">${esc(r.reply || '')}</td>${btns('remark', r.id)}</tr>`
+              )
+              .join('') || '<tr><td colspan="6" class="dim">등록된 글이 없습니다.</td></tr>') +
+            '</table></div>'
+          );
+        },
+        handover() {
+          const hs = db.handovers.slice().reverse(),
+            blk = (n, v) =>
+              v ? `<div style="margin-top:6px"><b>${n}</b><div style="white-space:pre-wrap">${esc(v)}</div></div>` : '';
+          return (
+            `<div class="row"><h2>당직병 인수인계서</h2><span class="sp"></span><button class="pri" data-act="ho-add">+ 인수인계서 작성 (근무 종료 시)</button></div><p class="hint">전 근무자가 작성해 등록하면, 다음 근무자가 내용을 읽고 "인수 확인"을 누릅니다. 확인 전에는 대시보드와 메뉴에 빨간 표시가 남습니다.</p>` +
+            (hs
+              .map(
+                h =>
+                  `<div class="card" style="${h.confirmedAt ? '' : 'border-color:var(--bad)'}"><div class="row"><b style="font-size:16px">${h.date} 근무</b><span>인계 <b>${esc(h.from)}</b> → 인수 <b>${esc(h.to || '미지정')}</b></span><span class="sp"></span>${h.confirmedAt ? `<span class="ok b">확인 완료 · ${esc(h.confirmedBy)} (${esc(h.confirmedAt)})</span>` : `<span class="badc b">미확인</span><button class="pri sm" data-act="ho-confirm" data-id="${h.id}">인수 확인</button>`}<button class="sm" data-act="ho-print" data-id="${h.id}">인쇄</button><button class="sm" data-act="ho-edit" data-id="${h.id}">수정</button><button class="sm bad" data-act="ho-del" data-id="${h.id}">삭제</button></div>` +
+                  blk('인원 현황', h.strength) +
+                  blk('특이사항', h.special) +
+                  blk('전달 · 지시사항', h.orders) +
+                  blk('미결 · 진행 중인 사항', h.pending) +
+                  `<div style="margin-top:6px"><b>물품 · 시설 확인</b> ${[...new Set(db.checklist.concat(h.checks || []))].map(c => `<span class="tag">${[].concat(h.checks || []).includes(c) ? '<span class="ok">✓</span>' : '<span class="badc">✗</span>'} ${esc(c)}</span>`).join('')}</div>${blk('인수자 의견', h.comment)}</div>`
+              )
+              .join('') || '<div class="card dim">작성된 인수인계서가 없습니다.</div>')
+          );
+        },
+        places() {
+          return (
+            `<div class="row"><h2>인원 위치판</h2><span class="sp"></span><button data-act="loc-reset">전원 기본 위치로 초기화</button><button class="pri" data-act="place-add">+ 장소 추가</button></div><p class="hint">맨 위 장소가 기본 위치입니다 (위치를 정하지 않은 인원이 표시되는 곳). 이름표는 관제 화면에서 각자 옮깁니다.</p><div class="card"><table><tr><th style="width:60px">순서</th><th class="l">장소</th><th>현재 인원</th><th></th></tr>` +
+            db.places
+              .map((p, i) => {
+                const n = CC.active(db)
+                  .filter(x => (db.locations[x.id] || {}).place === p.id)
+                  .map(pl);
+                return `<tr><td>${i + 1}${i === 0 ? ' <span class="badge">기본</span>' : ''}</td><td class="l b">${esc(p.name)}</td><td class="l">${esc(n.join(', '))}</td>${btns('place', p.id, `<button class="sm" data-act="place-up" data-id="${p.id}">▲</button> <button class="sm" data-act="place-down" data-id="${p.id}">▼</button> `)}</tr>`;
+              })
+              .join('') +
+            '</table></div>'
+          );
+        },
+        layout() {
+          return (
+            `<div class="row"><h2>관제 화면 배치</h2><span class="sp"></span><button data-act="lay-reset">기본 배치로 되돌리기</button></div><p class="hint">상자를 끌어 옮기고, 오른쪽 아래 모서리를 끌어 크기를 바꿉니다. 놓는 즉시 관제 화면에 적용됩니다. 가로 12칸, 세로 12칸이 모니터 한 화면이며 빨간 점선 아래는 스크롤해야 보입니다.</p>` +
+            `<div class="card"><div class="row">${db.layout.map(l => `<label><input type="checkbox" data-layon="${l.id}" ${l.on ? 'checked' : ''}> ${esc(CC.wname(db, l.id))}</label>`).join('')}</div></div><div id="lay"></div>` +
+            `<div class="row" style="margin-top:14px"><h3 style="margin:0">자동 슬라이드 패널</h3><span class="sp"></span><button class="pri" data-act="sl-add">+ 슬라이드 패널 추가</button></div><p class="hint">한 자리에 여러 패널을 넣어 두면 정한 시간마다 자동으로 넘어갑니다. 누른 순서대로 돌아가며, 관제 화면에서 마우스를 올리면 멈추고 점을 누르면 바로 넘어갑니다. 만든 패널은 위 배치판에서 다른 패널처럼 옮기고 크기를 바꿉니다.</p>` +
+            (db.slides || [])
+              .map(
+                s =>
+                  `<div class="card"><div class="row"><input data-slname="${s.id}" value="${esc(s.name)}" style="width:200px" placeholder="이름"><label><input type="number" data-slsec="${s.id}" value="${s.sec}" min="3" max="600" style="width:70px"> 초마다 넘기기</label><span class="sp"></span><button class="sm bad" data-act="sl-del" data-id="${s.id}">삭제</button></div><div class="row" style="margin-top:8px">${Object.keys(
+                    CC.WIDGETS
+                  )
+                    .map(k => {
+                      const i = s.items.indexOf(k);
+                      return `<label><input type="checkbox" data-slit="${s.id}|${k}" ${i >= 0 ? 'checked' : ''}> ${i >= 0 ? `<b>${i + 1}.</b> ` : ''}${esc(CC.WIDGETS[k])}</label>`;
+                    })
+                    .join('')}</div></div>`
+              )
+              .join('')
+          );
+        },
+        timetable() {
+          const txt = k => db.timetable[k].map(r => `${r[0]}~${r[1]} ${r[2]}`).join('\n');
+          return `<h2>일과 시간표</h2><p class="hint">한 줄에 하나씩 "06:30~07:00 기상" 형식으로 적습니다. 관제 화면에서 지금 시간대가 강조됩니다.</p><div class="cols"><div class="card"><b>평일</b><textarea id="tt-weekday" style="min-height:300px">${esc(txt('weekday'))}</textarea></div><div class="card"><b>주말 · 휴일</b><textarea id="tt-weekend" style="min-height:300px">${esc(txt('weekend'))}</textarea></div></div><button class="pri" data-act="tt-save">시간표 저장</button>`;
+        },
+        meal() {
+          const days = [0, 1, 2, 3, 4, 5, 6].map(i => CC.addDays(mealWk, i)),
+            ta = (d, k) =>
+              `<td><textarea data-meal="${d}|${k}" style="min-height:74px;width:100%" placeholder="쌀밥, 된장찌개, 제육볶음 …">${esc(((db.meals || {})[d] || {})[k] || '')}</textarea></td>`;
+          return (
+            `<div class="row"><h2>식단표</h2><button class="sm" data-act="meal-wk" data-v="-7">◀</button><b>${CC.md(days[0])} ~ ${CC.md(days[6])}</b><button class="sm" data-act="meal-wk" data-v="7">▶</button><button class="sm" data-act="meal-wk" data-v="0">이번 주</button><span class="sp"></span><button data-act="meal-copy">지난주 식단 복사</button><button class="pri" data-act="meal-paste">한셀에서 붙여넣기</button></div>` +
+            `<p class="hint">메뉴는 쉼표나 줄바꿈으로 나눠 적습니다. 적는 즉시 저장되고, 관제 화면의 "식단표" 패널에 오늘 · 내일 식단이 나옵니다. (패널은 "관제 화면 배치"에서 켭니다)</p>` +
+            `<div class="card"><table style="table-layout:fixed"><tr><th style="width:92px">날짜</th><th>조식</th><th>중식</th><th>석식</th></tr>${days.map(d => `<tr style="${d === today() ? 'background:color-mix(in srgb,var(--ac) 8%,transparent)' : ''}"><th>${CC.md(d)} (${CC.DOW[CC.dow(d)]})${d === today() ? '<br><span class="badge">오늘</span>' : ''}</th>${ta(d, 'b')}${ta(d, 'l')}${ta(d, 'd')}</tr>`).join('')}</table></div>`
+          );
+        },
+        log() {
+          const l = CC.getLog(),
+            tm = t => {
+              const d = new Date(t),
+                p = n => String(n).padStart(2, '0');
+              return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+            };
+          return (
+            `<div class="row"><h2>변경 기록</h2><span class="dim">최근 ${l.length}건 (최대 300건)</span><span class="sp"></span><button data-act="log-clear">기록 지우기</button></div><p class="hint">어느 화면에서 언제 무엇을 바꿨는지 남습니다. 최근 40건은 "되돌리기"로 그 변경 직전 상태로 돌아갈 수 있습니다. 되돌리면 그 뒤에 같은 항목을 고친 내용도 함께 사라집니다.</p>` +
+            `<div class="card"><table><tr><th style="width:150px">시각</th><th style="width:70px">화면</th><th class="l">바뀐 내용</th><th style="width:96px"></th></tr>${l.map(e => `<tr><td>${tm(e.t)}</td><td>${esc(e.page)}</td><td class="l">${e.why ? `<span class="badge">${esc(e.why)}</span> ` : ''}${e.ch.map(([k, x]) => `<b>${esc(CC.KNAME[k] || k)}</b> <span class="dim">${esc(x)}</span>`).join(' · ')}${e.n > 1 ? ` <span class="dim">(연속 ${e.n}회)</span>` : ''}</td><td>${undoSet.has(e.id) ? `<button class="sm" data-act="log-undo" data-id="${e.id}">되돌리기</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="dim">아직 기록이 없습니다.</td></tr>'}</table></div>`
+          );
+        },
+        tools() {
+          const t = today(),
+            sol = CC.active(db).filter(p => p.cat === '용사' && p.enlist),
+            list = sol
+              .map(p => [p, CC.service(p.enlist, p.months, p.delay)])
+              .sort((a, b) => (a[1].dis < b[1].dis ? -1 : 1));
+          return (
+            `<h2>편의 기능</h2><div class="card"><h3 style="margin-top:0">상병 전역일까, 병장 전역일까</h3>${CC.view.calcForm(calcSt, db)}${calcSt.pid ? '<div class="row" style="margin-top:6px"><button class="sm pri" data-act="miss-save">이 인원의 진급 누락으로 저장 (계급 · 달력에 반영)</button></div>' : ''}<div class="calc-out" style="margin-top:10px">${CC.view.calcOut(calcSt)}</div></div>` +
+            `<div class="card"><h3 style="margin-top:0">용사 전역 순서 · 진급 예정</h3><table><tr><th>이름</th><th>현재 계급</th><th>입대일</th><th>다음 진급</th><th>전역일</th><th>전역 계급</th><th>D-day</th><th style="width:22%">복무율</th></tr>${
+              list
+                .map(([p, s]) => {
+                  const nx = [
+                      ['일병', s.p1],
+                      ['상병', s.p2],
+                      ['병장', s.p3]
+                    ].find(x => x[1] > t && x[1] < '9999'),
+                    tot = CC.diffDays(s.enlist, s.dis) + 1,
+                    pc = Math.min(100, ((CC.diffDays(s.enlist, t) + 1) / tot) * 100);
+                  return `<tr><td class="b">${esc(p.name)}</td><td>${CC.rankOf(p)}</td><td>${s.enlist}</td><td>${nx && nx[1] <= s.dis ? `${nx[0]} ${nx[1]}` : '-'}</td><td>${s.dis}</td><td>${s.v}</td><td class="b">D-${CC.diffDays(t, s.dis)}</td><td><div class="bar"><i style="width:${pc}%"></i></div></td></tr>`;
+                })
+                .join('') || '<tr><td colspan="8" class="dim">입대일이 등록된 용사가 없습니다.</td></tr>'
+            }</table></div>` +
+            `<div class="card"><h3 style="margin-top:0">이번 달 생일자</h3>${
+              CC.active(db)
+                .filter(p => p.birth && p.birth.slice(5, 7) === t.slice(5, 7))
+                .sort((a, b) => a.birth.slice(8) - b.birth.slice(8))
+                .map(p => `<span class="tag">${+p.birth.slice(8)}일 ${esc(pl(p))}</span>`)
+                .join('') || '<span class="dim">없음</span>'
+            }</div>`
+          );
+        },
+        setup() {
+          return (
+            `<h2>설정 · 백업</h2><div class="card"><div class="row"><b>부대명</b><input id="unit" value="${esc(db.unitName)}"><button class="pri" data-act="unit-save">저장</button></div></div>` +
+            `<div class="card"><div class="row"><b>화면 테마</b><button class="${db.theme === 'dark' ? '' : 'pri'}" data-act="theme" data-v="light">라이트 (기본)</button><button class="${db.theme === 'dark' ? 'pri' : ''}" data-act="theme" data-v="dark">다크</button><span class="dim">관리 · 관제 · 에디터에 함께 적용됩니다.</span></div></div>` +
+            `<div class="card"><b>인수인계 확인 항목</b> <span class="dim">(한 줄에 하나)</span><textarea id="chk">${esc(db.checklist.join('\n'))}</textarea><button class="pri" data-act="chk-save">저장</button></div>` +
+            `<div class="card"><b>백업 · 복원</b><p class="hint">크롬 인터넷 사용 기록(쿠키 및 사이트 데이터)을 지우면 자료도 함께 지워집니다. 주기적으로 백업 파일을 받아 두세요.</p><div class="row"><button class="pri" data-act="backup">백업 파일 내려받기</button><button data-act="restore">백업 파일로 복원</button><input type="file" id="rfile" accept=".json" hidden><span class="sp"></span><button data-act="seed">샘플 데이터 넣기</button><button class="bad" data-act="wipe">전체 초기화</button></div></div>` +
+            `<div class="card"><b>관제 창 자동 닫기</b><p class="hint">관제 화면에서 누가 창(달력 상세 · 편의 기능 · 전체 화면 패널 등)을 열어 두고 가도, 조작 없이 이 시간이 지나면 저절로 닫힙니다. 닫히기 10초 전부터 화면에 알립니다. 타이머 · 스톱워치가 돌아가는 동안에는 닫지 않습니다.</p><div class="row"><label><input type="number" id="acsec" min="0" max="3600" step="10" value="${db.autoClose == null ? 120 : db.autoClose}" style="width:90px"> 초 뒤에 닫기</label><span class="dim">0 = 자동으로 닫지 않음</span></div></div>` +
+            `<div class="card"><b>자동 백업</b><p class="hint">하루에 한 번, 그날 처음 화면을 열 때 자료 전체를 이 브라우저 안에 따로 보관합니다 (최근 14일). 실수로 지웠을 때 날짜를 골라 복원할 수 있습니다. 크롬 사이트 데이터를 지우면 이것도 함께 지워지므로 가끔은 백업 파일도 받아 두세요.</p>` +
+            (bkList === null
+              ? '<p class="badc">이 브라우저에서는 자동 보관을 쓸 수 없습니다.</p>'
+              : `<table><tr><th>날짜</th><th>보관 시각</th><th>크기</th><th></th></tr>${bkList.map(b => `<tr><td class="b">${b.date}${b.date === today() ? ' <span class="badge">오늘</span>' : ''}</td><td>${new Date(b.t).toTimeString().slice(0, 5)}</td><td>${(b.size / 1024).toFixed(1)} KB</td><td><button class="sm" data-act="bk-restore" data-v="${b.date}">이 날로 복원</button> <button class="sm" data-act="bk-dl" data-v="${b.date}">내려받기</button></td></tr>`).join('') || '<tr><td colspan="4" class="dim">아직 보관된 백업이 없습니다.</td></tr>'}</table>`) +
+            `<div class="row" style="margin-top:8px"><button data-act="bk-now">지금 보관</button><label><input type="checkbox" id="autodl" ${db.autoDl ? 'checked' : ''}> 매일 처음 관리 화면을 열 때 백업 파일도 자동으로 내려받기</label></div></div>` +
+            `<div class="card"><div class="row"><b>관리 화면 잠금</b><span class="badge">${CC.lock.on() ? '켜짐' : '꺼짐'}</span><span class="sp"></span>${CC.lock.on() ? '<button data-act="lock-now">지금 잠그기</button><button data-act="lock-set">비밀번호 변경</button><button class="bad" data-act="lock-off">잠금 끄기</button>' : '<button class="pri" data-act="lock-set">비밀번호 설정</button>'}</div><p class="hint">켜면 관리 화면과 개발 에디터를 열 때 비밀번호를 묻고, 10분 동안 조작이 없으면 다시 잠깁니다. 관제 화면은 잠기지 않습니다. 같은 PC 를 쓰는 사람이 설정을 함부로 바꾸지 못하게 하는 용도이며, 자료 자체를 암호화하지는 않습니다.</p></div>` +
+            `<div class="card dim">저장 용량: 약 ${(JSON.stringify(db).length / 1024).toFixed(1)} KB 사용 중 (한도 약 5,000 KB) · 수정 횟수 ${db.rev}</div>`
+          );
+        }
+      };
+      /*@maker.js*/
+      /*@roll.js*/
 
-/* ---------- 동작 ---------- */
-const ranksAll = [['', '자동 (용사: 입대일 기준)']].concat([].concat(...Object.values(CC.RANKS)));
-const F = {
-  person: () => [{ k: 'name', label: '이름', req: 1 }, { k: 'cat', label: '구분', type: 'select', opts: CC.CATS, def: '용사' }, { k: 'rank', label: '계급', type: 'select', opts: ranksAll }, { k: 'squad', label: '소속 (소대 · 분대)' }, { k: 'room', label: '생활관 (용사 — 연명부에 사용)', ph: '예) 1생활관' }, { k: 'birth', label: '생년월일', type: 'date' }, { k: 'enlist', label: '입대일 (용사: 계급 · 전역일 자동 계산)', type: 'date' }, { k: 'months', label: '복무 기간', type: 'select', opts: Object.entries(CC.BRANCH).map(([k, v]) => [v, k]), def: 18 }, { k: 'discharge', label: '전역일 직접 지정 (비우면 자동)', type: 'date' }, { k: 'note', label: '비고' }],
-  event: () => [{ k: 'type', label: '종류', type: 'select', opts: Object.keys(CC.EVT) }, { k: 'title', label: '제목 (훈련 · 행사명. 휴가 등은 비워도 됨)' }, { k: 'start', label: '시작일', type: 'date', req: 1 }, { k: 'end', label: '종료일 (복귀일)', type: 'date', req: 1 }, { k: 'time', label: '시간', type: 'time' }, { k: 'pids', label: '해당 인원', type: 'people', people: db.people }, { k: 'note', label: '비고' }],
-  survey: () => [{ k: 'title', label: '제목', req: 1, ph: '예) 이번 주 일요일 종교활동' }, { k: 'kind', label: '종류', type: 'select', opts: ['종교', '배달', '외출 · 외박 신청', '물품 신청', '기타'] }, { k: 'opts', label: '선택지 (한 줄에 하나)', type: 'textarea', req: 1, ph: '기독교\n천주교\n불교\n불참' }, { k: 'start', label: '시작', type: 'datetime', req: 1 }, { k: 'end', label: '마감', type: 'datetime', req: 1 }, { k: 'targets', label: '대상 (아무것도 고르지 않으면 전원)', type: 'checks', opts: CC.CATS }, { k: 'memo', label: '', type: 'check', text: '응답할 때 메모 입력 받기 (배달 메뉴 · 수량 등)' }],
-  notice: () => [{ k: 'title', label: '제목', req: 1 }, { k: 'body', label: '내용', type: 'textarea', tall: 1 }, { k: 'level', label: '등급', type: 'select', opts: ['일반', '중요', '긴급'] }, { k: 'pin', label: '', type: 'check', text: '맨 위에 고정' }, { k: 'start', label: '게시 시작일', type: 'date' }, { k: 'end', label: '게시 종료일', type: 'date' }, { k: 'author', label: '작성자' }],
-  remark: () => [{ k: 'cat', label: '분류', type: 'select', opts: ['물품', '시설 개선', '기타'] }, { k: 'text', label: '내용', type: 'textarea', req: 1 }, { k: 'author', label: '작성자', type: 'person', req: 1 }, { k: 'status', label: '처리 상태', type: 'select', opts: ['접수', '처리 중', '완료', '보류'] }, { k: 'reply', label: '답변' }],
-  ho: () => [{ k: 'date', label: '근무일', type: 'date', req: 1 }, { k: 'from', label: '인계자 (전 근무자)', type: 'person', req: 1 }, { k: 'to', label: '인수자 (다음 근무자)', type: 'person' }, { k: 'strength', label: '인원 현황', type: 'textarea' }, { k: 'special', label: '특이사항', type: 'textarea' }, { k: 'orders', label: '전달 · 지시사항', type: 'textarea' }, { k: 'pending', label: '미결 · 진행 중인 사항', type: 'textarea' }, { k: 'checks', label: '물품 · 시설 확인 (이상 없으면 체크)', type: 'checkedit' }],
-  dtype: () => [{ k: 'name', label: '근무 이름', req: 1 }, { k: 'shifts', label: '시간 / 구분 (한 줄에 하나)', type: 'textarea', req: 1, ph: '1번초 22:00~23:30\n2번초 23:30~01:00' }, { k: 'per', label: '한 구분당 인원', type: 'number', def: 1 }, { k: 'pool', label: '편성 대상', type: 'checks', opts: CC.CATS, req: 1 }]
-};
-const crud = (key, name, label, fields, pre, post) => {
-  A[name + '-add'] = () => form(label + ' 등록', fields(), pre ? pre() : {}, o => upsert(key, null, post ? post(o, null) : o));
-  A[name + '-edit'] = e => { const x = db[key].find(y => y.id === e.dataset.id); if (x) form(label + ' 수정', fields(), x, o => upsert(key, x.id, post ? post(o, x) : o)); };
-  A[name + '-del'] = e => del(key, e.dataset.id, label);
-};
-const A = {
-  go(e) { location.hash = e.dataset.v; },
-  'open-control'() { window.open(CC.page('control'), 'cc_control'); },
-  'open-editor'() { window.open(CC.page('editor'), 'cc_editor'); },
-  async seed() { if (!db.people.length || await CC.confirm('현재 인원 · 일정 등을 샘플 데이터로 바꿉니다. 계속할까요?')) { CC.seedSample(); CC.toast('샘플 데이터를 넣었습니다'); } },
-  cal(e) { const v = +e.dataset.v; cal = v ? new Date(cal.getFullYear(), cal.getMonth() + v, 1) : new Date(); render(); },
-  'person-bulk'() {
-    form('여러 명 붙여넣기', [{ k: 'txt', label: '한 줄에 한 명: 이름, 구분, 계급, 생년월일, 입대일, 소속, 생활관 (엑셀에서 복사해도 됩니다. 용사 계급은 비우면 자동)', type: 'textarea', tall: 1, req: 1, ph: '홍길동, 용사, , 2004-03-15, 2025-11-03, 1소대, 1생활관\n김철수, 부사관, 하사, 1999-07-02, , 본부' }], {}, o => {
-      const rows = o.txt.split('\n').map(l => l.split(/[,\t]/).map(s => s.trim())).filter(r => r[0]);
-      CC.update(d => rows.forEach(r => d.people.push({ id: CC.uid(), name: r[0], cat: CC.CATS.includes(r[1]) ? r[1] : '용사', rank: r[2] || '', birth: r[3] || '', enlist: r[4] || '', squad: r[5] || '', room: r[6] || '', discharge: '', months: 18, note: '' })));
-      CC.toast(rows.length + '명 등록');
-    }, '등록');
-  },
-  dd(e) { const v = +e.dataset.v; dutyDate = v ? CC.addDays(dutyDate, v) : today(); render(); },
-  'duty-set'(e) {
-    const t = db.dutyTypes.find(x => x.id === e.dataset.id), i = +e.dataset.i, away = CC.awayMap(db, dutyDate), cur = ((db.duties[dutyDate] || {})[t.id] || [])[i] || [];
-    form(`${CC.md(dutyDate)} ${t.name} — ${t.shifts[i]}`, [{ k: 'pids', label: `근무자 (${t.per}명, 출타자는 목록에서 제외됨)`, type: 'people', people: CC.active(db, dutyDate).filter(p => (t.pool.includes(p.cat) && !away[p.id]) || cur.includes(p.id)) }], { pids: cur },
-      o => CC.update(d => { const dd = d.duties[dutyDate] = d.duties[dutyDate] || {}; const a = dd[t.id] = dd[t.id] || []; for (let k = 0; k < t.shifts.length; k++) a[k] = a[k] || []; a[i] = o.pids; }));
-  },
-  'duty-swap'() {
-    const dd = db.duties[dutyDate] || {}, slots = [];
-    db.dutyTypes.forEach(t => t.shifts.forEach((s, i) => ((dd[t.id] || [])[i] || []).forEach(pid => slots.push([`${t.id}|${i}|${pid}`, `${t.name} ${s} — ${pl(CC.byId(db, pid))}`]))));
-    if (!slots.length) return CC.toast('이 날짜에 편성된 근무가 없습니다');
-    form('근무 변경 (예외 상황)', [{ k: 'slot', label: '빠지는 근무자', type: 'select', opts: slots }, { k: 'to', label: '대신 들어가는 인원', type: 'select', opts: CC.active(db, dutyDate).map(p => [p.id, pl(p)]) }, { k: 'reason', label: '사유', req: 1, ph: '예) 의무대 진료, 긴급 출타, 환자 발생' }], {}, o => {
-      const [tid, i, pid] = o.slot.split('|');
-      CC.update(d => {
-        const t = d.dutyTypes.find(x => x.id === tid), a = d.duties[dutyDate][tid][+i]; a[a.indexOf(pid)] = o.to;
-        (d.dutyLog[dutyDate] = d.dutyLog[dutyDate] || []).push({ duty: t.name, shift: t.shifts[+i], from: pl(CC.byId(d, pid)), to: pl(CC.byId(d, o.to)), reason: o.reason, at: CC.stamp() });
+      /* ---------- 동작 ---------- */
+      const ranksAll = [['', '자동 (용사: 입대일 기준)']].concat([].concat(...Object.values(CC.RANKS)));
+      const F = {
+        person: () => [
+          { k: 'name', label: '이름', req: 1 },
+          { k: 'cat', label: '구분', type: 'select', opts: CC.CATS, def: '용사' },
+          { k: 'rank', label: '계급', type: 'select', opts: ranksAll },
+          { k: 'squad', label: '소속 (소대 · 분대)' },
+          { k: 'room', label: '생활관 (용사 — 연명부에 사용)', ph: '예) 1생활관' },
+          { k: 'birth', label: '생년월일', type: 'date' },
+          { k: 'enlist', label: '입대일 (용사: 계급 · 전역일 자동 계산)', type: 'date' },
+          {
+            k: 'months',
+            label: '복무 기간',
+            type: 'select',
+            opts: Object.entries(CC.BRANCH).map(([k, v]) => [v, k]),
+            def: 18
+          },
+          { k: 'discharge', label: '전역일 직접 지정 (비우면 자동)', type: 'date' },
+          { k: 'note', label: '비고' }
+        ],
+        event: () => [
+          { k: 'type', label: '종류', type: 'select', opts: CC.kinds(db, 'event'), kind: 'event' },
+          { k: 'title', label: '제목 (훈련 · 행사명. 휴가 등은 비워도 됨)' },
+          { k: 'start', label: '시작일', type: 'date', req: 1 },
+          { k: 'end', label: '종료일 (복귀일)', type: 'date', req: 1 },
+          { k: 'time', label: '시간', type: 'time' },
+          { k: 'pids', label: '해당 인원', type: 'people', people: db.people },
+          { k: 'note', label: '비고' }
+        ],
+        survey: () => [
+          { k: 'title', label: '제목', req: 1, ph: '예) 이번 주 일요일 종교활동' },
+          { k: 'kind', label: '종류 (직접 입력)', ph: '예) 종교, 배달, 물품 신청 …', list: [...new Set(['종교', '배달', '외출 · 외박 신청', '물품 신청', '기타'].concat(db.surveys.map(s => s.kind).filter(Boolean)))] },
+          { k: 'opts', label: '선택지 (한 줄에 하나)', type: 'textarea', req: 1, ph: '기독교\n천주교\n불교\n불참' },
+          { k: 'start', label: '시작', type: 'datetime', req: 1 },
+          { k: 'end', label: '마감', type: 'datetime', req: 1 },
+          { k: 'targets', label: '대상 (아무것도 고르지 않으면 전원)', type: 'checks', opts: CC.CATS },
+          { k: 'memo', label: '', type: 'check', text: '응답할 때 메모 입력 받기 (배달 메뉴 · 수량 등)' }
+        ],
+        notice: () => [
+          { k: 'title', label: '제목', req: 1 },
+          { k: 'body', label: '내용', type: 'textarea', tall: 1 },
+          { k: 'level', label: '등급', type: 'select', opts: ['일반', '중요', '긴급'] },
+          { k: 'pin', label: '', type: 'check', text: '맨 위에 고정' },
+          { k: 'start', label: '게시 시작일', type: 'date' },
+          { k: 'end', label: '게시 종료일', type: 'date' },
+          { k: 'author', label: '작성자' }
+        ],
+        remark: () => [
+          { k: 'cat', label: '분류', type: 'select', opts: CC.kinds(db, 'remark'), kind: 'remark' },
+          { k: 'text', label: '내용', type: 'textarea', req: 1 },
+          { k: 'author', label: '작성자', type: 'person', req: 1 },
+          { k: 'status', label: '처리 상태', type: 'select', opts: ['접수', '처리 중', '완료', '보류'] },
+          { k: 'reply', label: '답변' }
+        ],
+        ho: () => [
+          { k: 'date', label: '근무일', type: 'date', req: 1 },
+          { k: 'from', label: '인계자 (전 근무자)', type: 'person', req: 1 },
+          { k: 'to', label: '인수자 (다음 근무자)', type: 'person' },
+          { k: 'strength', label: '인원 현황', type: 'textarea' },
+          { k: 'special', label: '특이사항', type: 'textarea' },
+          { k: 'orders', label: '전달 · 지시사항', type: 'textarea' },
+          { k: 'pending', label: '미결 · 진행 중인 사항', type: 'textarea' },
+          { k: 'checks', label: '물품 · 시설 확인 (이상 없으면 체크)', type: 'checkedit' }
+        ],
+        dtype: () => [
+          { k: 'name', label: '근무 이름', req: 1 },
+          {
+            k: 'shifts',
+            label: '시간 / 구분 (한 줄에 하나)',
+            type: 'textarea',
+            req: 1,
+            ph: '1번초 22:00~23:30\n2번초 23:30~01:00'
+          },
+          { k: 'per', label: '한 구분당 인원', type: 'number', def: 1 },
+          { k: 'pool', label: '편성 대상', type: 'checks', opts: CC.CATS, req: 1 }
+        ]
+      };
+      const crud = (key, name, label, fields, pre, post) => {
+        A[name + '-add'] = () =>
+          form(label + ' 등록', fields(), pre ? pre() : {}, o => upsert(key, null, post ? post(o, null) : o));
+        A[name + '-edit'] = e => {
+          const x = db[key].find(y => y.id === e.dataset.id);
+          if (x) form(label + ' 수정', fields(), x, o => upsert(key, x.id, post ? post(o, x) : o));
+        };
+        A[name + '-del'] = e => del(key, e.dataset.id, label);
+      };
+      const A = {
+        go(e) {
+          location.hash = e.dataset.v;
+        },
+        'meal-wk'(e) {
+          const v = +e.dataset.v;
+          mealWk = v ? CC.addDays(mealWk, v) : monOf(today());
+          render();
+        },
+        async 'meal-copy'() {
+          const has = [0, 1, 2, 3, 4, 5, 6].some(i => (db.meals || {})[CC.addDays(mealWk, i)]);
+          if (has && !(await CC.confirm('이 주에 이미 적은 식단을 지난주 식단으로 덮어쓸까요?'))) return;
+          let n = 0;
+          CC.update(d => {
+            d.meals = d.meals || {};
+            for (let i = 0; i < 7; i++) {
+              const src = d.meals[CC.addDays(mealWk, i - 7)];
+              if (src) {
+                d.meals[CC.addDays(mealWk, i)] = Object.assign({}, src);
+                n++;
+              }
+            }
+          });
+          CC.toast(n ? `${n}일 치를 복사했습니다` : '지난주에 적은 식단이 없습니다');
+        },
+        'meal-paste'() {
+          CC.modal(
+            '한셀에서 붙여넣기',
+            `<p class="hint" style="margin-top:0">한셀 식단표에서 칸을 복사해 아래에 붙여 넣으세요. 가로가 요일(월~일) · 세로가 조식/중식/석식인 표, 또는 세로가 요일 · 가로가 조식/중식/석식인 표 모두 됩니다. 지금 보고 있는 주(${CC.md(mealWk)}~)의 월요일부터 채웁니다.</p><textarea id="mealtxt" style="width:100%;min-height:220px" spellcheck="false"></textarea>`,
+            [
+              ['취소'],
+              [
+                '넣기',
+                mb => {
+                  let R = mb
+                    .querySelector('#mealtxt')
+                    .value.replace(/\r/g, '')
+                    .split('\n')
+                    .filter(l => l.trim())
+                    .map(l => l.split('\t').map(c => c.trim()));
+                  if (!R.length) return false;
+                  const dayish = c => /^(월|화|수|목|금|토|일)(요일)?$|^\d{1,2}\s*[\/.월]\s*\d{1,2}/.test(c),
+                    mealish = c => /조식|중식|석식|아침|점심|저녁/.test(c),
+                    head = c => dayish(c) || mealish(c) || c === '' || /구분|날짜|요일/.test(c);
+                  if (R[0].every(head)) R = R.slice(1);
+                  if (R.length && R.every(r => head(r[0]))) R = R.map(r => r.slice(1));
+                  const w = Math.max(0, ...R.map(r => r.length));
+                  if (!R.length || !w) {
+                    CC.toast('표를 찾지 못했습니다');
+                    return false;
+                  }
+                  const K = ['b', 'l', 'd'];
+                  let n = 0;
+                  CC.update(d => {
+                    d.meals = d.meals || {};
+                    const put = (i, k, v) => {
+                      if (i > 6 || !k || !v) return;
+                      const dt = CC.addDays(mealWk, i);
+                      (d.meals[dt] = d.meals[dt] || {})[k] = v;
+                      n++;
+                    };
+                    if (w > 3) R.slice(0, 3).forEach((r, k) => r.forEach((v, i) => put(i, K[k], v)));
+                    else R.forEach((r, i) => r.forEach((v, k) => put(i, K[k], v)));
+                  });
+                  CC.toast(n ? `${n}칸을 넣었습니다` : '넣을 내용이 없습니다');
+                },
+                'pri'
+              ]
+            ]
+          );
+        },
+        async 'log-undo'(e) {
+          if (!(await CC.confirm('이 변경 직전 상태로 되돌릴까요? 그 뒤에 같은 항목을 고친 내용도 함께 사라집니다.')))
+            return;
+          const ok = await CC.undoChange(e.dataset.id);
+          CC.toast(ok ? '되돌렸습니다' : '되돌릴 자료가 남아 있지 않습니다');
+          setTimeout(refreshStore, 400);
+        },
+        async 'log-clear'() {
+          if (!(await CC.confirm('변경 기록을 모두 지울까요? (자료는 그대로 둡니다)'))) return;
+          await CC.clearLog();
+          refreshStore();
+        },
+        async 'bk-now'() {
+          const ok = await CC.autoBackup(true);
+          CC.toast(ok ? '지금 상태를 보관했습니다' : '보관하지 못했습니다');
+          refreshStore();
+        },
+        async 'bk-restore'(e) {
+          const dt = e.dataset.v;
+          if (
+            !(await CC.confirm(
+              `현재 자료를 ${dt} 에 보관된 내용으로 바꿉니다. 그 뒤에 고친 내용은 사라집니다. 계속할까요?`
+            ))
+          )
+            return;
+          const s = await CC.backupGet(dt);
+          if (!s) return CC.toast('백업을 읽을 수 없습니다');
+          const o = JSON.parse(s);
+          CC.update(d => {
+            Object.keys(d).forEach(k => delete d[k]);
+            Object.assign(d, o);
+          }, '백업 복원 ' + dt);
+          CC.toast('복원했습니다');
+        },
+        async 'bk-dl'(e) {
+          const s = await CC.backupGet(e.dataset.v);
+          if (s)
+            download(`한눈에_백업_${e.dataset.v}.json`, JSON.stringify(JSON.parse(s), null, 1), 'application/json');
+        },
+        async 'lock-set'() {
+          if (CC.lock.on()) {
+            const cur = await CC.prompt('현재 비밀번호를 입력하세요', '', 'password');
+            if (cur == null) return;
+            if (!(await CC.lock.test(cur))) return CC.alert('비밀번호가 맞지 않습니다.');
+          }
+          const a = await CC.prompt('새 비밀번호를 입력하세요 (4자 이상)', '', 'password');
+          if (a == null) return;
+          if (a.length < 4) return CC.alert('비밀번호는 4자 이상이어야 합니다.');
+          const b = await CC.prompt('새 비밀번호를 한 번 더 입력하세요', '', 'password');
+          if (b == null) return;
+          if (a !== b) return CC.alert('두 번 입력한 비밀번호가 서로 다릅니다.');
+          await CC.lock.set(a);
+          CC.toast('잠금을 켰습니다. 비밀번호를 잊지 않게 따로 적어 두세요');
+        },
+        async 'lock-off'() {
+          const cur = await CC.prompt('잠금을 끄려면 현재 비밀번호를 입력하세요', '', 'password');
+          if (cur == null) return;
+          if (!(await CC.lock.test(cur))) return CC.alert('비밀번호가 맞지 않습니다.');
+          CC.lock.clear();
+          CC.toast('잠금을 껐습니다');
+        },
+        'lock-now'() {
+          CC.lock.close();
+        },
+        'open-control'() {
+          window.open(CC.page('control'), 'cc_control');
+        },
+        'open-editor'() {
+          window.open(CC.page('editor'), 'cc_editor');
+        },
+        async seed() {
+          if (!db.people.length || (await CC.confirm('현재 인원 · 일정 등을 샘플 데이터로 바꿉니다. 계속할까요?'))) {
+            CC.seedSample();
+            CC.toast('샘플 데이터를 넣었습니다');
+          }
+        },
+        cal(e) {
+          const v = +e.dataset.v;
+          cal = v ? new Date(cal.getFullYear(), cal.getMonth() + v, 1) : new Date();
+          render();
+        },
+        'person-bulk'() {
+          form(
+            '여러 명 붙여넣기',
+            [
+              {
+                k: 'txt',
+                label:
+                  '한 줄에 한 명: 이름, 구분, 계급, 생년월일, 입대일, 소속, 생활관 (한셀에서 복사해도 됩니다. 용사 계급은 비우면 자동)',
+                type: 'textarea',
+                tall: 1,
+                req: 1,
+                ph: '홍길동, 용사, , 2004-03-15, 2025-11-03, 1소대, 1생활관\n김철수, 부사관, 하사, 1999-07-02, , 본부'
+              }
+            ],
+            {},
+            o => {
+              const rows = o.txt
+                .split('\n')
+                .map(l => l.split(/[,\t]/).map(s => s.trim()))
+                .filter(r => r[0]);
+              CC.update(d =>
+                rows.forEach(r =>
+                  d.people.push({
+                    id: CC.uid(),
+                    name: r[0],
+                    cat: CC.CATS.includes(r[1]) ? r[1] : '용사',
+                    rank: r[2] || '',
+                    birth: r[3] || '',
+                    enlist: r[4] || '',
+                    squad: r[5] || '',
+                    room: r[6] || '',
+                    discharge: '',
+                    months: 18,
+                    note: ''
+                  })
+                )
+              );
+              CC.toast(rows.length + '명 등록');
+            },
+            '등록'
+          );
+        },
+        dd(e) {
+          const v = +e.dataset.v;
+          dutyDate = v ? CC.addDays(dutyDate, v) : today();
+          render();
+        },
+        'duty-set'(e) {
+          const t = db.dutyTypes.find(x => x.id === e.dataset.id),
+            i = +e.dataset.i,
+            away = CC.awayMap(db, dutyDate),
+            cur = ((db.duties[dutyDate] || {})[t.id] || [])[i] || [];
+          form(
+            `${CC.md(dutyDate)} ${t.name} — ${t.shifts[i]}`,
+            [
+              {
+                k: 'pids',
+                label: `근무자 (${t.per}명, 출타자는 목록에서 제외됨)`,
+                type: 'people',
+                people: CC.active(db, dutyDate).filter(
+                  p => (t.pool.includes(p.cat) && !away[p.id]) || cur.includes(p.id)
+                )
+              }
+            ],
+            { pids: cur },
+            o =>
+              CC.update(d => {
+                const dd = (d.duties[dutyDate] = d.duties[dutyDate] || {});
+                const a = (dd[t.id] = dd[t.id] || []);
+                for (let k = 0; k < t.shifts.length; k++) a[k] = a[k] || [];
+                a[i] = o.pids;
+              })
+          );
+        },
+        'duty-swap'() {
+          const dd = db.duties[dutyDate] || {},
+            slots = [];
+          db.dutyTypes.forEach(t =>
+            t.shifts.forEach((s, i) =>
+              ((dd[t.id] || [])[i] || []).forEach(pid =>
+                slots.push([`${t.id}|${i}|${pid}`, `${t.name} ${s} — ${pl(CC.byId(db, pid))}`])
+              )
+            )
+          );
+          if (!slots.length) return CC.toast('이 날짜에 편성된 근무가 없습니다');
+          form(
+            '근무 변경 (예외 상황)',
+            [
+              { k: 'slot', label: '빠지는 근무자', type: 'select', opts: slots },
+              {
+                k: 'to',
+                label: '대신 들어가는 인원',
+                type: 'select',
+                opts: CC.active(db, dutyDate).map(p => [p.id, pl(p)])
+              },
+              { k: 'reason', label: '사유', req: 1, ph: '예) 의무대 진료, 긴급 출타, 환자 발생' }
+            ],
+            {},
+            o => {
+              const [tid, i, pid] = o.slot.split('|');
+              CC.update(d => {
+                const t = d.dutyTypes.find(x => x.id === tid),
+                  a = d.duties[dutyDate][tid][+i];
+                a[a.indexOf(pid)] = o.to;
+                (d.dutyLog[dutyDate] = d.dutyLog[dutyDate] || []).push({
+                  duty: t.name,
+                  shift: t.shifts[+i],
+                  from: pl(CC.byId(d, pid)),
+                  to: pl(CC.byId(d, o.to)),
+                  reason: o.reason,
+                  at: CC.stamp()
+                });
+              });
+            },
+            '변경'
+          );
+        },
+        'dnote-save'() {
+          const v = $('#dnote').value.trim();
+          CC.update(d => {
+            if (v) d.dutyNotes[dutyDate] = v;
+            else delete d.dutyNotes[dutyDate];
+          });
+          CC.toast('저장했습니다');
+        },
+        'dlog-del'(e) {
+          CC.update(d => d.dutyLog[dutyDate].splice(+e.dataset.i, 1));
+        },
+        'survey-close'(e) {
+          CC.update(d => {
+            const s = d.surveys.find(x => x.id === e.dataset.id);
+            s.end = CC.stamp().replace(' ', 'T');
+            s.end = s.end.slice(0, 14) + CC.pad(Math.max(0, +s.end.slice(14) - 1));
+          });
+        },
+        'survey-copy'(e) {
+          const s = db.surveys.find(x => x.id === e.dataset.id),
+            r = CC.svResult(db, s);
+          const txt =
+            `[${s.kind}] ${s.title} (${r.done}/${r.total}명 응답)\n` +
+            s.options.map(o => `- ${o} ${r.by[o].length}명: ${r.by[o].join(', ')}`).join('\n') +
+            `\n- 미응답 ${r.none.length}명: ${r.none.join(', ')}`;
+          const ta = document.createElement('textarea');
+          ta.value = txt;
+          document.body.append(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          CC.toast('결과를 복사했습니다');
+        },
+        'survey-resp'(e) {
+          const s = db.surveys.find(x => x.id === e.dataset.id);
+          form(
+            '대리 응답 — ' + s.title,
+            [
+              {
+                k: 'pid',
+                label: '인원',
+                type: 'select',
+                opts: CC.svTargets(db, s).map(p => [p.id, pl(p) + (s.responses[p.id] ? ' ✓' : '')])
+              },
+              { k: 'v', label: '응답', type: 'select', opts: s.options.concat([['', '(응답 취소)']]) },
+              { k: 'memo', label: '메모' }
+            ],
+            {},
+            o =>
+              CC.update(d => {
+                const x = d.surveys.find(y => y.id === s.id);
+                if (o.v) x.responses[o.pid] = { v: o.v, memo: o.memo, at: CC.stamp() };
+                else delete x.responses[o.pid];
+              })
+          );
+        },
+        'ho-confirm'(e) {
+          const h = db.handovers.find(x => x.id === e.dataset.id);
+          form(
+            '인수 확인',
+            [
+              { k: 'by', label: '인수자 (확인하는 사람)', req: 1 },
+              { k: 'comment', label: '인수자 의견 (선택)', type: 'textarea' }
+            ],
+            { by: h.to },
+            o => upsert('handovers', h.id, { confirmedBy: o.by, confirmedAt: CC.stamp(), comment: o.comment }),
+            '내용을 모두 확인했습니다'
+          );
+        },
+        'ho-print'(e) {
+          const h = db.handovers.find(x => x.id === e.dataset.id),
+            row = (n, v) =>
+              `<tr><th style="width:150px">${n}</th><td class="l" style="white-space:pre-wrap">${esc(v || '')}</td></tr>`;
+          printHTML(
+            `${db.unitName} 당직병 인수인계서`,
+            `<table>${row('근무일', h.date)}${row('인계자', h.from)}${row('인수자', h.to)}${row('인원 현황', h.strength)}${row('특이사항', h.special)}${row('전달 · 지시사항', h.orders)}${row('미결 사항', h.pending)}${row('물품 · 시설 확인', [...new Set(db.checklist.concat(h.checks || []))].map(c => ([].concat(h.checks || []).includes(c) ? '[✓] ' : '[  ] ') + c).join('\n'))}${row('인수 확인', h.confirmedAt ? `${h.confirmedBy} (${h.confirmedAt})` : '')}${row('인수자 의견', h.comment)}</table>`
+          );
+        },
+        async 'loc-reset'() {
+          if (await CC.confirm('모든 인원의 위치를 기본 위치로 되돌릴까요?')) CC.update(d => (d.locations = {}));
+        },
+        'place-add'() {
+          form('장소 추가', [{ k: 'name', label: '장소 이름', req: 1 }], {}, o => upsert('places', null, o));
+        },
+        'place-edit'(e) {
+          const p = db.places.find(x => x.id === e.dataset.id);
+          form('장소 수정', [{ k: 'name', label: '장소 이름', req: 1 }], p, o => upsert('places', p.id, o));
+        },
+        'place-del'(e) {
+          if (db.places.length < 2) return CC.toast('장소는 하나 이상 있어야 합니다');
+          del('places', e.dataset.id, '장소');
+        },
+        'place-up'(e) {
+          mv(e.dataset.id, -1);
+        },
+        'place-down'(e) {
+          mv(e.dataset.id, 1);
+        },
+        /* 종류 목록 고치기 (일정 종류 · REMARK 분류): 이름을 바꾸면 이미 등록된 것도 함께 바뀐다 */
+        kinds(e) {
+          const K = e.dataset.v,
+            ev = K === 'event',
+            cur = (db.kinds[K] || []).map(x => (ev ? x : [x]));
+          const row = (n, c, old) => {
+            const fix = ev && old != null && CC.KFIX.includes(n);
+            return `<div class="row krow" data-old="${old == null ? '' : esc(old)}" style="margin-bottom:6px">${ev ? `<input type="color" class="kc" value="${esc(c || '#6c7a86')}" style="width:44px;padding:2px">` : ''}<input class="kn" value="${esc(n)}" placeholder="이름" style="flex:1" ${fix ? 'readonly title="인원 현황 · 당직 메이커와 엮여 있어 이름은 바꿀 수 없습니다"' : ''}>${fix ? '<span class="dim" style="font-size:12px;width:52px">고정</span>' : '<button class="sm bad" data-act="kind-rm">삭제</button>'}</div>`;
+          };
+          A._krow = () => row('', '#2f7d6d', null);
+          CC.modal(
+            ev ? '일정 종류 관리' : 'REMARK 분류 관리',
+            `<p class="hint" style="margin-top:0">이름을 바꾸면 이미 등록된 ${ev ? '일정' : 'REMARK'}도 함께 바뀝니다. 지워도 이미 등록된 것은 그대로 남습니다.</p><div id="krows">${cur.map(x => row(x[0], x[1], x[0])).join('')}</div><button class="sm" data-act="kind-row">+ 추가</button>`,
+            [
+              ['취소'],
+              [
+                '저장',
+                b => {
+                  const out = [],
+                    ren = {};
+                  for (const r of b.querySelectorAll('.krow')) {
+                    const n = r.querySelector('.kn').value.trim();
+                    if (!n) continue;
+                    if (out.some(x => x[0] === n)) {
+                      CC.toast(`"${n}" 이(가) 두 번 들어 있습니다`);
+                      return false;
+                    }
+                    out.push(ev ? [n, r.querySelector('.kc').value] : [n]);
+                    if (r.dataset.old && r.dataset.old !== n) ren[r.dataset.old] = n;
+                  }
+                  if (!out.length) {
+                    CC.toast('하나 이상 있어야 합니다');
+                    return false;
+                  }
+                  CC.update(d => {
+                    d.kinds[K] = ev ? out : out.map(x => x[0]);
+                    if (ev) d.events.forEach(x => ren[x.type] && (x.type = ren[x.type]));
+                    else d.remarks.forEach(x => ren[x.cat] && (x.cat = ren[x.cat]));
+                  }, '종류 목록 수정');
+                }
+              ]
+            ]
+          );
+        },
+        'kind-row'(e) {
+          e.previousElementSibling.insertAdjacentHTML('beforeend', A._krow());
+          e.previousElementSibling.lastChild.querySelector('.kn').focus();
+        },
+        'kind-rm'(e) {
+          e.closest('.krow').remove();
+        },
+        'sl-add'() {
+          CC.update(d => {
+            const id = CC.uid();
+            d.slides.push({ id, name: '슬라이드 ' + (d.slides.length + 1), sec: 10, items: [] });
+            d.layout.push({ id: 'slide:' + id, x: 0, y: Math.max(0, ...d.layout.filter(l => l.on).map(l => l.y + l.h)), w: 4, h: 4, on: true });
+          }, '슬라이드 패널 추가');
+        },
+        async 'sl-del'(e) {
+          if (!(await CC.confirm('이 슬라이드 패널을 지울까요?'))) return;
+          CC.update(d => {
+            d.slides = d.slides.filter(s => s.id !== e.dataset.id);
+            d.layout = d.layout.filter(l => l.id !== 'slide:' + e.dataset.id);
+          }, '슬라이드 패널 삭제');
+        },
+        async 'lay-reset'() {
+          if (await CC.confirm('관제 화면 배치를 기본값으로 되돌릴까요?')) CC.update(d => (d.layout = CC.defLayout().concat(d.layout.filter(l => l.id.indexOf(':') > 0))));
+        },
+        'tt-save'() {
+          const parse = id =>
+            $('#' + id)
+              .value.split('\n')
+              .map(l => l.trim().match(/^(\d{1,2}:\d{2})\s*[~\-]\s*(\d{1,2}:\d{2})\s+(.+)$/))
+              .filter(Boolean)
+              .map(m => [m[1].padStart(5, '0'), m[2].padStart(5, '0'), m[3]]);
+          const a = parse('tt-weekday'),
+            b = parse('tt-weekend');
+          CC.update(d => (d.timetable = { weekday: a, weekend: b }));
+          CC.toast(`저장했습니다 (평일 ${a.length}줄, 주말 ${b.length}줄)`);
+        },
+        'miss-save'() {
+          const m = JSON.parse(JSON.stringify(calcSt.miss));
+          CC.update(d => {
+            const p = CC.byId(d, calcSt.pid);
+            if (p) p.miss = m;
+          });
+          CC.toast('저장했습니다');
+        },
+        theme(e) {
+          CC.update(d => (d.theme = e.dataset.v));
+        },
+        'unit-save'() {
+          const v = $('#unit').value.trim();
+          if (v) CC.update(d => (d.unitName = v));
+          CC.toast('저장했습니다');
+        },
+        'chk-save'() {
+          const v = $('#chk')
+            .value.split('\n')
+            .map(s => s.trim())
+            .filter(Boolean);
+          CC.update(d => (d.checklist = v));
+          CC.toast('저장했습니다');
+        },
+        backup() {
+          download(`한눈에_백업_${today()}.json`, JSON.stringify(db, null, 1), 'application/json');
+        },
+        restore() {
+          $('#rfile').click();
+        },
+        async wipe() {
+          if (
+            (await CC.confirm('모든 자료를 지웁니다. 되돌릴 수 없습니다. 먼저 백업을 받으셨나요?')) &&
+            (await CC.confirm('정말 전체 초기화할까요?'))
+          )
+            CC.update(d => {
+              const z = CC.defaults();
+              Object.keys(d).forEach(k => delete d[k]);
+              Object.assign(d, z);
+            });
+        }
+      };
+      Object.assign(A, mkActs, rollActs);
+      function mv(id, dir) {
+        CC.update(d => {
+          const i = d.places.findIndex(p => p.id === id),
+            j = i + dir;
+          if (j < 0 || j >= d.places.length) return;
+          [d.places[i], d.places[j]] = [d.places[j], d.places[i]];
+        });
+      }
+      /* 인쇄: A4 세로 한 장에 들어가게 맞춘다. 내용이 길면 넘치지 않는 가장 큰 배율로 줄인다 (0.5 배까지, 그보다 길면 여러 장) */
+      const A4 = { w: 718, h: 1040 }; // 여백 10mm 를 뺀 A4 인쇄 영역 (96dpi 기준 px)
+      function printFit(doc) {
+        const pg = doc.getElementById('pg');
+        if (!pg) return 1;
+        const set = z => {
+            pg.style.zoom = z;
+            pg.style.width = A4.w / z + 'px';
+          },
+          over = z => pg.getBoundingClientRect().height > A4.h + 0.5 || pg.scrollWidth * z > A4.w + 1;
+        set(1);
+        if (!over(1)) return 1;
+        pg.classList.add('dense');
+        if (!over(1)) return 1;
+        let lo = 0.5,
+          hi = 1;
+        set(lo);
+        if (over(lo)) return lo;
+        for (let i = 0; i < 8; i++) {
+          const m = (lo + hi) / 2;
+          set(m);
+          if (over(m)) hi = m;
+          else lo = m;
+        }
+        set(lo);
+        return lo;
+      }
+      function printHTML(title, body) {
+        const w = window.open('', '_blank');
+        if (!w) return CC.toast('팝업이 차단되었습니다. 주소창 오른쪽에서 팝업을 허용하세요');
+        w.document.write(
+          `<!DOCTYPE html><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A4 portrait;margin:10mm}html,body{margin:0;padding:0}body{font-family:'Malgun Gothic',sans-serif;font-size:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}#pg{width:${A4.w}px;box-sizing:border-box}h2{margin:0 0 8px;font-size:18px}p{margin:4px 0 8px}table{border-collapse:collapse;width:100%;margin:6px 0 12px}th,td{border:1px solid #333;padding:4px 6px;text-align:center}.l{text-align:left}.card{break-inside:avoid}.badc{color:#b00}.dense th,.dense td{padding:1px 5px;height:auto!important}.dense table{margin:3px 0 7px!important}.dense h2{margin-bottom:4px}@media screen{#pg{margin:20px auto}}</style><div id="pg"><h2>${esc(title)}</h2>${body}</div>`
+        );
+        w.document.close();
+        w.focus();
+        setTimeout(() => {
+          printFit(w.document);
+          w.print();
+        }, 200);
+      }
+      crud('people', 'person', '인원', F.person, null, o => ((o.months = +o.months || 18), o));
+      crud(
+        'events',
+        'event',
+        '일정',
+        F.event,
+        () => ({ start: today(), end: today() }),
+        o => {
+          if (o.end < o.start) o.end = o.start;
+          return o;
+        }
+      );
+      crud('notices', 'notice', '공지', F.notice, null, (o, x) => (x ? o : Object.assign(o, { at: CC.stamp() })));
+      crud('remarks', 'remark', 'REMARK', F.remark, null, (o, x) => (x ? o : Object.assign(o, { at: CC.stamp() })));
+      crud(
+        'handovers',
+        'ho',
+        '인수인계서',
+        F.ho,
+        () => {
+          const s = CC.strength(db, today()),
+            t = today(),
+            n = k => CC.awayOn(db, t, k).map(pl).join(', ') || '없음';
+          return {
+            date: today(),
+            checks: db.checklist,
+            strength: `총원 ${s.tot.계} / 현재원 ${s.cur.계}\n휴가 ${s.aw.휴가.계} (${n('휴가')})\n외출 ${s.aw.외출.계} (${n('외출')})\n외박 ${s.aw.외박.계} (${n('외박')})`
+          };
+        },
+        (o, x) => (x ? o : Object.assign(o, { at: CC.stamp(), confirmedBy: '', confirmedAt: '' }))
+      );
+      const svIn = o => ({
+        title: o.title,
+        kind: o.kind,
+        options: [
+          ...new Set(
+            o.opts
+              .split('\n')
+              .map(s => s.trim())
+              .filter(Boolean)
+          )
+        ],
+        start: o.start,
+        end: o.end,
+        targets: o.targets,
+        memo: o.memo
       });
-    }, '변경');
-  },
-  'dnote-save'() { const v = $('#dnote').value.trim(); CC.update(d => { if (v) d.dutyNotes[dutyDate] = v; else delete d.dutyNotes[dutyDate]; }); CC.toast('저장했습니다'); },
-  'dlog-del'(e) { CC.update(d => d.dutyLog[dutyDate].splice(+e.dataset.i, 1)); },
-  'survey-close'(e) { CC.update(d => { const s = d.surveys.find(x => x.id === e.dataset.id); s.end = CC.stamp().replace(' ', 'T'); s.end = s.end.slice(0, 14) + CC.pad(Math.max(0, +s.end.slice(14) - 1)); }); },
-  'survey-copy'(e) {
-    const s = db.surveys.find(x => x.id === e.dataset.id), r = CC.svResult(db, s);
-    const txt = `[${s.kind}] ${s.title} (${r.done}/${r.total}명 응답)\n` + s.options.map(o => `- ${o} ${r.by[o].length}명: ${r.by[o].join(', ')}`).join('\n') + `\n- 미응답 ${r.none.length}명: ${r.none.join(', ')}`;
-    const ta = document.createElement('textarea'); ta.value = txt; document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); CC.toast('결과를 복사했습니다');
-  },
-  'survey-resp'(e) {
-    const s = db.surveys.find(x => x.id === e.dataset.id);
-    form('대리 응답 — ' + s.title, [{ k: 'pid', label: '인원', type: 'select', opts: CC.svTargets(db, s).map(p => [p.id, pl(p) + (s.responses[p.id] ? ' ✓' : '')]) }, { k: 'v', label: '응답', type: 'select', opts: s.options.concat([['', '(응답 취소)']]) }, { k: 'memo', label: '메모' }], {}, o => CC.update(d => { const x = d.surveys.find(y => y.id === s.id); if (o.v) x.responses[o.pid] = { v: o.v, memo: o.memo, at: CC.stamp() }; else delete x.responses[o.pid]; }));
-  },
-  'ho-confirm'(e) {
-    const h = db.handovers.find(x => x.id === e.dataset.id);
-    form('인수 확인', [{ k: 'by', label: '인수자 (확인하는 사람)', req: 1 }, { k: 'comment', label: '인수자 의견 (선택)', type: 'textarea' }], { by: h.to }, o => upsert('handovers', h.id, { confirmedBy: o.by, confirmedAt: CC.stamp(), comment: o.comment }), '내용을 모두 확인했습니다');
-  },
-  'ho-print'(e) {
-    const h = db.handovers.find(x => x.id === e.dataset.id), row = (n, v) => `<tr><th style="width:150px">${n}</th><td class="l" style="white-space:pre-wrap">${esc(v || '')}</td></tr>`;
-    printHTML(`${db.unitName} 당직병 인수인계서`, `<table>${row('근무일', h.date)}${row('인계자', h.from)}${row('인수자', h.to)}${row('인원 현황', h.strength)}${row('특이사항', h.special)}${row('전달 · 지시사항', h.orders)}${row('미결 사항', h.pending)}${row('물품 · 시설 확인', [...new Set(db.checklist.concat(h.checks || []))].map(c => ([].concat(h.checks || []).includes(c) ? '[✓] ' : '[  ] ') + c).join('\n'))}${row('인수 확인', h.confirmedAt ? `${h.confirmedBy} (${h.confirmedAt})` : '')}${row('인수자 의견', h.comment)}</table>`);
-  },
-  async 'loc-reset'() { if (await CC.confirm('모든 인원의 위치를 기본 위치로 되돌릴까요?')) CC.update(d => d.locations = {}); },
-  'place-add'() { form('장소 추가', [{ k: 'name', label: '장소 이름', req: 1 }], {}, o => upsert('places', null, o)); },
-  'place-edit'(e) { const p = db.places.find(x => x.id === e.dataset.id); form('장소 수정', [{ k: 'name', label: '장소 이름', req: 1 }], p, o => upsert('places', p.id, o)); },
-  'place-del'(e) { if (db.places.length < 2) return CC.toast('장소는 하나 이상 있어야 합니다'); del('places', e.dataset.id, '장소'); },
-  'place-up'(e) { mv(e.dataset.id, -1); }, 'place-down'(e) { mv(e.dataset.id, 1); },
-  async 'lay-reset'() { if (await CC.confirm('관제 화면 배치를 기본값으로 되돌릴까요?')) CC.update(d => d.layout = CC.defLayout()); },
-  'tt-save'() {
-    const parse = id => $('#' + id).value.split('\n').map(l => l.trim().match(/^(\d{1,2}:\d{2})\s*[~\-]\s*(\d{1,2}:\d{2})\s+(.+)$/)).filter(Boolean).map(m => [m[1].padStart(5, '0'), m[2].padStart(5, '0'), m[3]]);
-    const a = parse('tt-weekday'), b = parse('tt-weekend'); CC.update(d => d.timetable = { weekday: a, weekend: b }); CC.toast(`저장했습니다 (평일 ${a.length}줄, 주말 ${b.length}줄)`);
-  },
-  'miss-save'() { const m = JSON.parse(JSON.stringify(calcSt.miss)); CC.update(d => { const p = CC.byId(d, calcSt.pid); if (p) p.miss = m; }); CC.toast('저장했습니다'); },
-  theme(e) { CC.update(d => d.theme = e.dataset.v); },
-  'unit-save'() { const v = $('#unit').value.trim(); if (v) CC.update(d => d.unitName = v); CC.toast('저장했습니다'); },
-  'chk-save'() { const v = $('#chk').value.split('\n').map(s => s.trim()).filter(Boolean); CC.update(d => d.checklist = v); CC.toast('저장했습니다'); },
-  backup() { download(`한눈에_백업_${today()}.json`, JSON.stringify(db, null, 1), 'application/json'); },
-  restore() { $('#rfile').click(); },
-  async wipe() { if (await CC.confirm('모든 자료를 지웁니다. 되돌릴 수 없습니다. 먼저 백업을 받으셨나요?') && await CC.confirm('정말 전체 초기화할까요?')) CC.update(d => { const z = CC.defaults(); Object.keys(d).forEach(k => delete d[k]); Object.assign(d, z); }); }
-};
-Object.assign(A, mkActs, rollActs);
-function mv(id, dir) { CC.update(d => { const i = d.places.findIndex(p => p.id === id), j = i + dir; if (j < 0 || j >= d.places.length) return; [d.places[i], d.places[j]] = [d.places[j], d.places[i]]; }); }
-/* 인쇄: A4 세로 한 장에 들어가게 맞춘다. 내용이 길면 넘치지 않는 가장 큰 배율로 줄인다 (0.5 배까지, 그보다 길면 여러 장) */
-const A4 = { w: 718, h: 1040 }; // 여백 10mm 를 뺀 A4 인쇄 영역 (96dpi 기준 px)
-function printFit(doc) {
-  const pg = doc.getElementById('pg'); if (!pg) return 1; const set = z => { pg.style.zoom = z; pg.style.width = A4.w / z + 'px'; }, over = z => pg.getBoundingClientRect().height > A4.h + .5 || pg.scrollWidth * z > A4.w + 1;
-  set(1); if (!over(1)) return 1; pg.classList.add('dense'); if (!over(1)) return 1; let lo = .5, hi = 1; set(lo); if (over(lo)) return lo;
-  for (let i = 0; i < 8; i++) { const m = (lo + hi) / 2; set(m); if (over(m)) hi = m; else lo = m; } set(lo); return lo;
-}
-function printHTML(title, body) {
-  const w = window.open('', '_blank'); if (!w) return CC.toast('팝업이 차단되었습니다. 주소창 오른쪽에서 팝업을 허용하세요');
-  w.document.write(`<!DOCTYPE html><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A4 portrait;margin:10mm}html,body{margin:0;padding:0}body{font-family:'Malgun Gothic',sans-serif;font-size:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}#pg{width:${A4.w}px;box-sizing:border-box}h2{margin:0 0 8px;font-size:18px}p{margin:4px 0 8px}table{border-collapse:collapse;width:100%;margin:6px 0 12px}th,td{border:1px solid #333;padding:4px 6px;text-align:center}.l{text-align:left}.card{break-inside:avoid}.badc{color:#b00}.dense th,.dense td{padding:1px 5px;height:auto!important}.dense table{margin:3px 0 7px!important}.dense h2{margin-bottom:4px}@media screen{#pg{margin:20px auto}}</style><div id="pg"><h2>${esc(title)}</h2>${body}</div>`);
-  w.document.close(); w.focus(); setTimeout(() => { printFit(w.document); w.print(); }, 200);
-}
-crud('people', 'person', '인원', F.person, null, o => (o.months = +o.months || 18, o));
-crud('events', 'event', '일정', F.event, () => ({ start: today(), end: today() }), o => { if (o.end < o.start) o.end = o.start; return o; });
-crud('notices', 'notice', '공지', F.notice, null, (o, x) => x ? o : Object.assign(o, { at: CC.stamp() }));
-crud('remarks', 'remark', 'REMARK', F.remark, null, (o, x) => x ? o : Object.assign(o, { at: CC.stamp() }));
-crud('handovers', 'ho', '인수인계서', F.ho, () => { const s = CC.strength(db, today()), t = today(), n = k => CC.awayOn(db, t, k).map(pl).join(', ') || '없음'; return { date: today(), checks: db.checklist, strength: `총원 ${s.tot.계} / 현재원 ${s.cur.계}\n휴가 ${s.aw.휴가.계} (${n('휴가')})\n외출 ${s.aw.외출.계} (${n('외출')})\n외박 ${s.aw.외박.계} (${n('외박')})` }; }, (o, x) => x ? o : Object.assign(o, { at: CC.stamp(), confirmedBy: '', confirmedAt: '' }));
-const svIn = o => ({ title: o.title, kind: o.kind, options: [...new Set(o.opts.split('\n').map(s => s.trim()).filter(Boolean))], start: o.start, end: o.end, targets: o.targets, memo: o.memo });
-A['survey-add'] = () => form('인원 종합 만들기', F.survey(), { start: today() + 'T' + CC.nowHM(), end: CC.addDays(today(), 2) + 'T18:00' }, o => { if (o.end <= o.start) { CC.toast('마감이 시작보다 빠릅니다'); return false; } upsert('surveys', null, Object.assign(svIn(o), { responses: {} })); });
-A['survey-edit'] = e => { const s = db.surveys.find(x => x.id === e.dataset.id); form('인원 종합 수정', F.survey(), Object.assign({}, s, { opts: s.options.join('\n') }), o => upsert('surveys', s.id, svIn(o))); };
-A['survey-del'] = e => del('surveys', e.dataset.id, '인원 종합');
-const dtIn = o => ({ name: o.name, shifts: o.shifts.split('\n').map(s => s.trim()).filter(Boolean), per: Math.max(1, o.per), pool: o.pool });
-A['dtype-add'] = () => form('근무 종류 추가', F.dtype(), { pool: ['용사'] }, o => upsert('dutyTypes', null, dtIn(o)));
-A['dtype-edit'] = e => {
-  const t = db.dutyTypes.find(x => x.id === e.dataset.id);
-  const m = form('근무 종류 설정 — ' + t.name, F.dtype(), Object.assign({}, t, { shifts: t.shifts.join('\n') }), o => upsert('dutyTypes', t.id, dtIn(o)));
-  const b = document.createElement('button'); b.className = 'bad'; b.textContent = '이 근무 종류 삭제'; b.onclick = async () => { if (await CC.confirm(t.name + ' 근무 종류를 삭제할까요? (편성 기록은 남지만 화면에 보이지 않게 됩니다)')) { CC.update(d => d.dutyTypes = d.dutyTypes.filter(x => x.id !== t.id)); m.close(); } }; m.el.append(b);
-};
+      A['survey-add'] = () =>
+        form(
+          '인원 종합 만들기',
+          F.survey(),
+          { start: today() + 'T' + CC.nowHM(), end: CC.addDays(today(), 2) + 'T18:00' },
+          o => {
+            if (o.end <= o.start) {
+              CC.toast('마감이 시작보다 빠릅니다');
+              return false;
+            }
+            upsert('surveys', null, Object.assign(svIn(o), { responses: {} }));
+          }
+        );
+      A['survey-edit'] = e => {
+        const s = db.surveys.find(x => x.id === e.dataset.id);
+        form('인원 종합 수정', F.survey(), Object.assign({}, s, { opts: s.options.join('\n') }), o =>
+          upsert('surveys', s.id, svIn(o))
+        );
+      };
+      A['survey-del'] = e => del('surveys', e.dataset.id, '인원 종합');
+      const dtIn = o => ({
+        name: o.name,
+        shifts: o.shifts
+          .split('\n')
+          .map(s => s.trim())
+          .filter(Boolean),
+        per: Math.max(1, o.per),
+        pool: o.pool
+      });
+      A['dtype-add'] = () =>
+        form('근무 종류 추가', F.dtype(), { pool: ['용사'] }, o => upsert('dutyTypes', null, dtIn(o)));
+      A['dtype-edit'] = e => {
+        const t = db.dutyTypes.find(x => x.id === e.dataset.id);
+        const m = form(
+          '근무 종류 설정 — ' + t.name,
+          F.dtype(),
+          Object.assign({}, t, { shifts: t.shifts.join('\n') }),
+          o => upsert('dutyTypes', t.id, dtIn(o))
+        );
+        const b = document.createElement('button');
+        b.className = 'bad';
+        b.textContent = '이 근무 종류 삭제';
+        b.onclick = async () => {
+          if (await CC.confirm(t.name + ' 근무 종류를 삭제할까요? (편성 기록은 남지만 화면에 보이지 않게 됩니다)')) {
+            CC.update(d => (d.dutyTypes = d.dutyTypes.filter(x => x.id !== t.id)));
+            m.close();
+          }
+        };
+        m.el.append(b);
+      };
 
-/* ---------- 관제 화면 배치 편집 ---------- */
-function drawLayout() {
-  const el = $('#lay'); if (!el) return; const CH = 30, rows = Math.max(14, ...db.layout.filter(l => l.on).map(l => l.y + l.h)) + 3, cw = el.clientWidth / 12;
-  el.style.height = rows * CH + 'px';
-  el.innerHTML = db.layout.filter(l => l.on).map(l => `<div class="bx" data-id="${l.id}" style="left:${l.x * cw + 2}px;top:${l.y * CH + 2}px;width:${l.w * cw - 4}px;height:${l.h * CH - 4}px">${esc(CC.wname(db, l.id))}<i></i></div>`).join('')
-    + `<div class="scr" style="top:${12 * CH}px"><span>여기까지 한 화면</span></div>`;
-  el.onpointerdown = e => {
-    const bx = e.target.closest('.bx'); if (!bx) return; e.preventDefault();
-    const l = Object.assign({}, db.layout.find(x => x.id === bx.dataset.id)), rs = e.target.tagName === 'I', sx = e.clientX, sy = e.clientY, o = Object.assign({}, l);
-    const mvf = ev => {
-      const dx = Math.round((ev.clientX - sx) / cw), dy = Math.round((ev.clientY - sy) / CH);
-      if (rs) { l.w = Math.max(1, Math.min(12 - o.x, o.w + dx)); l.h = Math.max(1, o.h + dy); } else { l.x = Math.max(0, Math.min(12 - o.w, o.x + dx)); l.y = Math.max(0, o.y + dy); }
-      bx.style.left = l.x * cw + 2 + 'px'; bx.style.top = l.y * CH + 2 + 'px'; bx.style.width = l.w * cw - 4 + 'px'; bx.style.height = l.h * CH - 4 + 'px';
-    };
-    const up = () => { removeEventListener('pointermove', mvf); removeEventListener('pointerup', up); CC.update(d => Object.assign(d.layout.find(x => x.id === l.id), { x: l.x, y: l.y, w: l.w, h: l.h })); };
-    addEventListener('pointermove', mvf); addEventListener('pointerup', up);
-  };
-}
+      /* ---------- 관제 화면 배치 편집 ---------- */
+      function drawLayout() {
+        const el = $('#lay');
+        if (!el) return;
+        const CH = 30,
+          rows = Math.max(14, ...db.layout.filter(l => l.on).map(l => l.y + l.h)) + 3,
+          cw = el.clientWidth / 12;
+        el.style.height = rows * CH + 'px';
+        el.innerHTML =
+          db.layout
+            .filter(l => l.on)
+            .map(
+              l =>
+                `<div class="bx" data-id="${l.id}" style="left:${l.x * cw + 2}px;top:${l.y * CH + 2}px;width:${l.w * cw - 4}px;height:${l.h * CH - 4}px">${esc(CC.wname(db, l.id))}<i></i></div>`
+            )
+            .join('') + `<div class="scr" style="top:${12 * CH}px"><span>여기까지 한 화면</span></div>`;
+        el.onpointerdown = e => {
+          const bx = e.target.closest('.bx');
+          if (!bx) return;
+          e.preventDefault();
+          const l = Object.assign(
+              {},
+              db.layout.find(x => x.id === bx.dataset.id)
+            ),
+            rs = e.target.tagName === 'I',
+            sx = e.clientX,
+            sy = e.clientY,
+            o = Object.assign({}, l);
+          const mvf = ev => {
+            const dx = Math.round((ev.clientX - sx) / cw),
+              dy = Math.round((ev.clientY - sy) / CH);
+            if (rs) {
+              l.w = Math.max(1, Math.min(12 - o.x, o.w + dx));
+              l.h = Math.max(1, o.h + dy);
+            } else {
+              l.x = Math.max(0, Math.min(12 - o.w, o.x + dx));
+              l.y = Math.max(0, o.y + dy);
+            }
+            bx.style.left = l.x * cw + 2 + 'px';
+            bx.style.top = l.y * CH + 2 + 'px';
+            bx.style.width = l.w * cw - 4 + 'px';
+            bx.style.height = l.h * CH - 4 + 'px';
+          };
+          const up = () => {
+            removeEventListener('pointermove', mvf);
+            removeEventListener('pointerup', up);
+            CC.update(d =>
+              Object.assign(
+                d.layout.find(x => x.id === l.id),
+                { x: l.x, y: l.y, w: l.w, h: l.h }
+              )
+            );
+          };
+          addEventListener('pointermove', mvf);
+          addEventListener('pointerup', up);
+        };
+      }
 
-/* ---------- 그리기 / 이벤트 ---------- */
-function render() {
-  CC.applyTheme(db);
-  if (!T[tab]) tab = 'dash';
-  const un = db.handovers.filter(h => !h.confirmedAt).length, nr = db.remarks.filter(r => !r.status || r.status === '접수').length;
-  $('#nav').innerHTML = `<h1><span class="brand"><i class="eye"><i></i></i>한눈에</span>${esc(db.unitName)} 관리</h1>` + TABS.map(([k, n]) => `<a class="${k === tab ? 'on' : ''}" data-act="go" data-v="${k}">${CC.icon(TICON[k])}<span style="flex:1">${n}</span>${k === 'handover' && un ? `<span class="n">${un}</span>` : k === 'remark' && nr ? `<span class="n">${nr}</span>` : ''}</a>`).join('');
-  const m = $('#main'), st = m.scrollTop; m.innerHTML = T[tab](); { const h2 = m.querySelector('h2'); if (h2) h2.insertAdjacentHTML('afterbegin', CC.icon(TICON[tab])); } m.scrollTop = st; document.title = '한눈에 · ' + db.unitName + ' 관리';
-  if (tab === 'layout') drawLayout();
-  CC.view.calClip(m);
-}
-document.addEventListener('click', e => {
-  const cb = e.target.closest('[data-cs],[data-cact]'); if (cb && CC.view.calcClick(calcSt, cb)) return render();
-  const a = e.target.closest('[data-act]'); if (a && A[a.dataset.act]) { if (a.tagName === 'A') e.preventDefault(); return A[a.dataset.act](a); }
-  const td = e.target.closest('#acal td[data-date]'); if (td) form('일정 등록', F.event(), { start: td.dataset.date, end: td.dataset.date }, o => { if (o.end < o.start) o.end = o.start; upsert('events', null, o); });
-});
-document.addEventListener('change', e => {
-  const t = e.target;
-  if (t.dataset.calc) { if (CC.view.calcInput(calcSt, db, t)) render(); else $('.calc-out').innerHTML = CC.view.calcOut(calcSt); return; }
-  if (mkChange(t)) return;
-  if (rollChange(t)) return;
-  if (t.dataset.toe) CC.update(d => d.toe[t.dataset.toe] = Math.max(0, +t.value || 0));
-  else if (t.dataset.layon) CC.update(d => d.layout.find(l => l.id === t.dataset.layon).on = t.checked);
-  else if (t.id === 'ddate' && t.value) { dutyDate = t.value; render(); }
-  else if (t.id === 'rfile' && t.files[0]) { const r = new FileReader(); r.onload = async () => { try { const o = JSON.parse(r.result); if (!o || !Array.isArray(o.people)) throw 0; if (await CC.confirm('현재 자료를 백업 파일 내용으로 바꿉니다. 계속할까요?')) { CC.update(d => { Object.keys(d).forEach(k => delete d[k]); Object.assign(d, o); }); CC.toast('복원했습니다'); } } catch (x) { CC.alert('백업 파일을 읽을 수 없습니다.'); } }; r.readAsText(t.files[0]); }
-});
-addEventListener('hashchange', () => { tab = location.hash.slice(1) || 'dash'; $('#main').scrollTop = 0; render(); const m = $('#main'); m.classList.remove('enter'); void m.offsetWidth; m.classList.add('enter'); setTimeout(() => m.classList.remove('enter'), 700); });
-addEventListener('resize', () => { if (tab === 'layout') drawLayout(); });
-CC.sub((d, local) => {
-  db = d; const ae = document.activeElement;
-  // 다른 화면에서 바뀐 내용: 입력 중이거나 창이 열려 있으면 화면을 건드리지 않는다 (자료는 이미 최신)
-  if (!local && (document.querySelector('.modal-bg') || (ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName) && $('#main').contains(ae)))) return;
-  render();
-});
-render();
-</script>
-</body>
+      /* ---------- 그리기 / 이벤트 ---------- */
+      function render() {
+        CC.applyTheme(db);
+        if (!T[tab]) tab = 'dash';
+        const un = db.handovers.filter(h => !h.confirmedAt).length,
+          nr = db.remarks.filter(r => !r.status || r.status === '접수').length;
+        $('#nav').innerHTML =
+          `<h1><span class="brand"><i class="eye"><i></i></i>한눈에</span>${esc(db.unitName)} 관리</h1>` +
+          TABS.map(
+            ([k, n]) =>
+              `<a class="${k === tab ? 'on' : ''}" data-act="go" data-v="${k}">${CC.icon(TICON[k])}<span style="flex:1">${n}</span>${k === 'handover' && un ? `<span class="n">${un}</span>` : k === 'remark' && nr ? `<span class="n">${nr}</span>` : ''}</a>`
+          ).join('') +
+          (CC.lock.on()
+            ? `<a data-act="lock-now" style="margin-top:8px;border-top:1px solid var(--ln)">${CC.icon('lock')}<span style="flex:1">지금 잠그기</span></a>`
+            : '');
+        const m = $('#main'),
+          st = m.scrollTop;
+        m.innerHTML = T[tab]();
+        {
+          const h2 = m.querySelector('h2');
+          if (h2) h2.insertAdjacentHTML('afterbegin', CC.icon(TICON[tab]));
+        }
+        m.scrollTop = st;
+        document.title = '한눈에 · ' + db.unitName + ' 관리';
+        if (tab === 'layout') drawLayout();
+        CC.view.calClip(m);
+      }
+      document.addEventListener('click', e => {
+        const cb = e.target.closest('[data-cs],[data-cact]');
+        if (cb && CC.view.calcClick(calcSt, cb)) return render();
+        const a = e.target.closest('[data-act]');
+        if (a && A[a.dataset.act]) {
+          if (a.tagName === 'A') e.preventDefault();
+          return A[a.dataset.act](a);
+        }
+        const td = e.target.closest('#acal td[data-date]');
+        if (td)
+          form('일정 등록', F.event(), { start: td.dataset.date, end: td.dataset.date }, o => {
+            if (o.end < o.start) o.end = o.start;
+            upsert('events', null, o);
+          });
+      });
+      document.addEventListener('change', async e => {
+        const t = e.target;
+        if (t.dataset.kind && t.value === '__new') {
+          // 등록 창 안에서 바로 새 종류 만들기
+          const K = t.dataset.kind,
+            n = ((await CC.prompt('새 종류 이름')) || '').trim();
+          if (n && !CC.kinds(db, K).includes(n))
+            CC.update(d => d.kinds[K].push(K === 'event' ? [n, CC.evColor(n)] : n), '종류 추가');
+          if (n && ![...t.options].some(o => o.value === n)) t.lastElementChild.insertAdjacentHTML('beforebegin', `<option value="${esc(n)}">${esc(n)}</option>`);
+          t.value = n || t.options[0].value;
+          return;
+        }
+        if (t.dataset.calc) {
+          if (CC.view.calcInput(calcSt, db, t)) render();
+          else $('.calc-out').innerHTML = CC.view.calcOut(calcSt);
+          return;
+        }
+        if (t.dataset.meal) {
+          const [dt, k] = t.dataset.meal.split('|'),
+            v = t.value.trim();
+          return void CC.update(d => {
+            d.meals = d.meals || {};
+            const m = (d.meals[dt] = d.meals[dt] || {});
+            if (v) m[k] = v;
+            else delete m[k];
+            if (!Object.keys(m).length) delete d.meals[dt];
+          });
+        }
+        if (t.id === 'acsec')
+          return void CC.update(d => {
+            d.autoClose = Math.max(0, Math.min(3600, Math.round(+t.value) || 0));
+          });
+        if (t.id === 'autodl')
+          return void CC.update(d => {
+            d.autoDl = t.checked;
+          });
+        if (mkChange(t)) return;
+        if (rollChange(t)) return;
+        if (t.dataset.toe) CC.update(d => (d.toe[t.dataset.toe] = Math.max(0, +t.value || 0)));
+        else if (t.dataset.slname) CC.update(d => (d.slides.find(s => s.id === t.dataset.slname).name = t.value.trim() || '슬라이드'));
+        else if (t.dataset.slsec) CC.update(d => (d.slides.find(s => s.id === t.dataset.slsec).sec = Math.max(3, Math.min(600, +t.value || 10))));
+        else if (t.dataset.slit) {
+          const [sid, k] = t.dataset.slit.split('|');
+          CC.update(d => {
+            const s = d.slides.find(x => x.id === sid);
+            s.items = s.items.filter(x => x !== k);
+            if (t.checked) s.items.push(k);
+          });
+        } else if (t.dataset.layon) CC.update(d => (d.layout.find(l => l.id === t.dataset.layon).on = t.checked));
+        else if (t.id === 'ddate' && t.value) {
+          dutyDate = t.value;
+          render();
+        } else if (t.id === 'rfile' && t.files[0]) {
+          const r = new FileReader();
+          r.onload = async () => {
+            try {
+              const o = JSON.parse(r.result);
+              if (!o || !Array.isArray(o.people)) throw 0;
+              if (await CC.confirm('현재 자료를 백업 파일 내용으로 바꿉니다. 계속할까요?')) {
+                CC.update(d => {
+                  Object.keys(d).forEach(k => delete d[k]);
+                  Object.assign(d, o);
+                });
+                CC.toast('복원했습니다');
+              }
+            } catch (x) {
+              CC.alert('백업 파일을 읽을 수 없습니다.');
+            }
+          };
+          r.readAsText(t.files[0]);
+        }
+      });
+      addEventListener('hashchange', () => {
+        tab = location.hash.slice(1) || 'dash';
+        if (tab === 'setup' || tab === 'log') refreshStore();
+        $('#main').scrollTop = 0;
+        render();
+        const m = $('#main');
+        m.classList.remove('enter');
+        void m.offsetWidth;
+        m.classList.add('enter');
+        setTimeout(() => m.classList.remove('enter'), 700);
+      });
+      addEventListener('resize', () => {
+        if (tab === 'layout') drawLayout();
+      });
+      CC.sub((d, local) => {
+        db = d;
+        const ae = document.activeElement;
+        // 다른 화면에서 바뀐 내용: 입력 중이거나 창이 열려 있으면 화면을 건드리지 않는다 (자료는 이미 최신)
+        if (
+          !local &&
+          (document.querySelector('.modal-bg') ||
+            (ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName) && $('#main').contains(ae)))
+        )
+          return;
+        if (tab === 'meal' && ae && ae.dataset && ae.dataset.meal) return; // 식단을 적는 중에는 칸을 다시 그리지 않는다
+        render();
+      });
+      render();
+      CC.lock.watch();
+      refreshStore();
+      /* 자동 백업 파일 내려받기 (켜 둔 경우 하루 한 번) */
+      if (db.autoDl && localStorage.getItem('cc_dl_v1') !== today() && CC.lock.open()) {
+        localStorage.setItem('cc_dl_v1', today());
+        setTimeout(() => A.backup(), 1500);
+      }
+    </script>
+  </body>
 </html>

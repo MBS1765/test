@@ -1,333 +1,1706 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>한눈에 · 개발 에디터</title>
-<style>
-/*@common.css*/
-body{display:grid;grid-template-columns:230px minmax(0,1fr) 290px;height:100vh;overflow:hidden}
-aside,main{overflow:auto;padding:12px}
-aside{background:var(--pn);border-right:1px solid var(--ln)}
-aside.right{border-right:0;border-left:1px solid var(--ln)}
-h1{font-size:16px;margin:0 0 10px}h4{margin:14px 0 6px;font-size:13px;color:var(--dim)}
-.sc{display:flex;align-items:center;gap:6px;padding:7px 8px;border:1px solid var(--ln);border-radius:6px;margin-bottom:6px;cursor:pointer}
-.sc.on{border-color:var(--ac);background:var(--pn2)}
-.sc .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sc .off{opacity:.45}
-.hat{background:#3d5a2a;color:#fff;border-radius:10px 10px 4px 4px;padding:8px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-weight:700;max-width:720px}
-.hat select,.hat input{color:#111;background:#fff}
-.ws{max-width:720px;padding:4px 0 60px}
-.blk{border-left:6px solid var(--c);background:var(--pn);border-radius:6px;border-top:1px solid var(--ln);border-right:1px solid var(--ln);border-bottom:1px solid var(--ln)}
-.bh{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 8px}
-.bh .grip{cursor:grab;font-weight:700;color:var(--c);user-select:none;white-space:nowrap}
-.bh input,.bh select{padding:3px 6px}.bh input[type=text]{flex:1;min-width:120px}.bh input[type=number]{width:64px}.bh input[type=color]{padding:0;width:34px;height:28px}
-.bh textarea{flex-basis:100%;min-height:54px;font-family:Consolas,monospace;font-size:13px}
-.bh .x{margin-left:auto;border:0;background:none;color:var(--dim)}
-.kids{margin:0 0 0 18px;padding:2px 0 2px 8px;border-left:2px dashed var(--ln);min-height:26px}
-.else{margin-left:18px;font-size:12px;font-weight:700;color:var(--dim);padding:2px 8px}
-.dz{height:8px;border-radius:4px;transition:height .1s}
-body.dragging .dz{height:22px;background:rgba(226,165,60,.12);outline:1px dashed var(--ac)}
-body.dragging .dz.over{background:var(--ac)}
-.pal{border-left:6px solid var(--c);background:var(--pn2);border-radius:6px;padding:7px 10px;margin-bottom:6px;cursor:grab;user-select:none}
-.pal small{display:block;color:var(--dim)}
-.var{display:inline-block;font-family:Consolas,monospace;font-size:12px;background:var(--pn2);border:1px solid var(--ln);border-radius:4px;padding:1px 5px;margin:2px;cursor:pointer}
-.code{display:flex;border:1px solid var(--ln);border-radius:6px;overflow:hidden;height:calc(100vh - 250px);min-height:240px;background:var(--in)}
-.code pre{margin:0;padding:10px 8px;text-align:right;color:var(--dim);background:var(--pn2);overflow:hidden;user-select:none;min-width:38px}
-.code textarea{flex:1;border:0;border-radius:0;resize:none;padding:10px;white-space:pre;overflow:auto;outline:none!important;tab-size:2}
-/* 줄바꿈 보기: 긴 줄을 창 너비에서 접고, 줄 번호는 접힌 만큼 띄운다 */
-.code.wrap textarea,.code-mir{white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal}.code.wrap textarea{overflow-x:hidden}
-.code-mir{position:absolute;visibility:hidden;pointer-events:none;left:-9999px;top:0;font-family:Consolas,'D2Coding',monospace;font-size:13px;line-height:1.5;tab-size:2}
-.code pre,.code textarea{font-family:Consolas,'D2Coding',monospace;font-size:13px;line-height:1.5}
-.ref code{font-family:Consolas,monospace;font-size:12px;color:var(--ac)}
-.ref div{margin-bottom:6px;font-size:12px}
-.sc button{padding:0 6px}
-.ue-hat{max-width:none;border-radius:10px}.ue-hat input[type=number]{padding:3px 4px}
-.ue-bar,.ue-pal{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:6px 0}.ue-bar>i,.ue-pal>i{width:1px;height:18px;background:var(--ln);margin:0 3px}
-.ue-wrap{position:relative;height:calc(100vh - 290px);min-height:260px;border:1px solid var(--ln);border-radius:8px;overflow:hidden;background:repeating-conic-gradient(#e9ebe4 0 25%,#f4f5f0 0 50%) 0 0/20px 20px;user-select:none}
-.ue-stage{position:absolute;transform-origin:0 0;background:var(--pn);box-shadow:0 2px 14px rgba(0,0,0,.18);border-radius:6px;overflow:hidden}.ue-stage.scr{background:rgba(255,255,255,.55);border-radius:0}
-.ue-stage:not(.play) .g{cursor:move}.ue-stage:not(.play) .g-btn{filter:none!important}.ue-stage:not(.play) .g-in{pointer-events:none}
-.ue-ov{position:absolute;inset:0;pointer-events:none}
-.ue-sel{position:absolute;border:1.5px solid #2f7fe0;box-sizing:border-box}.ue-sel.sub{border:1px dashed #2f7fe0}
-.ue-sel i{position:absolute;width:9px;height:9px;background:#fff;border:1.5px solid #2f7fe0;border-radius:2px;pointer-events:auto;margin:-5px}
-.h-nw{left:0;top:0;cursor:nwse-resize}.h-n{left:50%;top:0;cursor:ns-resize}.h-ne{left:100%;top:0;cursor:nesw-resize}.h-e{left:100%;top:50%;cursor:ew-resize}
-.h-se{left:100%;top:100%;cursor:nwse-resize}.h-s{left:50%;top:100%;cursor:ns-resize}.h-sw{left:0;top:100%;cursor:nesw-resize}.h-w{left:0;top:50%;cursor:ew-resize}
-.ue-line{position:absolute;background:#e0457b}.ue-lab{position:absolute;background:#2f7fe0;color:#fff;font-size:11px;padding:1px 6px;border-radius:4px;white-space:nowrap}
-.ue-out{margin-top:6px;height:74px;overflow:auto;border:1px solid var(--ln);border-radius:6px;background:var(--in);padding:5px 8px;font-family:Consolas,monospace;font-size:12px;white-space:pre-wrap}.warnc{color:#b8922a}
-.ue-code{height:calc(100vh - 330px)}
-.ue-tree{border:1px solid var(--ln);border-radius:6px;max-height:34vh;overflow:auto;background:var(--in);padding:3px 0}
-.tr{display:flex;align-items:center;gap:6px;padding:3px 6px;cursor:pointer;font-size:13px;white-space:nowrap;border-top:2px solid transparent}.tr .ic{width:14px;height:14px;flex:none;color:var(--dim)}
-.tr small{color:var(--dim);margin-left:auto;font-size:11px}.tr:hover{background:var(--pn2)}.tr.on{background:#dbe8fb}body.dark .tr.on{background:#2a3d57}.tr.dt{border-top-color:#2f7fe0}.tr.di{outline:1.5px solid #2f7fe0;outline-offset:-2px}
-.ue-ph{display:flex;align-items:center;gap:6px;margin-bottom:4px}.ue-ph .dim{font-size:11px}
-#ue-props h5{margin:10px 0 4px;font-size:12px;color:var(--ac);border-bottom:1px solid var(--ln);padding-bottom:2px}
-.pr{display:grid;grid-template-columns:104px minmax(0,1fr);gap:6px;align-items:center;margin-bottom:4px;font-size:12px}.pr.wide{grid-template-columns:1fr}
-.pr label small{display:block;color:var(--dim);font-size:10px;font-family:Consolas,monospace;overflow:hidden;text-overflow:ellipsis}
-.pr input[type=text],.pr input[type=number],.pr select,.pr textarea{width:100%;padding:3px 5px;font-size:12px}.pr input[type=color]{width:44px;height:24px;padding:0}
-.u2{display:grid;grid-template-columns:auto 1fr 1fr;gap:4px;align-items:center}.u2 span{color:var(--dim)}.pr:not(.wide) .u2{grid-template-columns:1fr 1fr}
-.vd{font-size:12px;margin-top:3px}.vd summary{cursor:pointer;color:var(--dim)}
-.imgpv{width:34px;height:34px;border:1px solid var(--ln);border-radius:4px;display:inline-flex;align-items:center;justify-content:center}.imgpv img{max-width:100%;max-height:100%}
-.icgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}.icgrid button{padding:8px 0}.icgrid .ic{width:20px;height:20px}
-.ue-tools{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
-.lc{position:fixed;z-index:200;width:320px;max-height:240px;overflow:auto;background:var(--pn);border:1px solid var(--ln);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.22);font-family:Consolas,'D2Coding',monospace;font-size:13px;padding:3px}
-.lc-i{display:flex;align-items:center;gap:7px;padding:3px 6px;border-radius:5px;cursor:pointer;white-space:nowrap}.lc-i.on{background:#dbe8fb}body.dark .lc-i.on{background:#2a3d57}
-.lc-i b{width:18px;height:18px;flex:none;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;color:#fff;background:#8a93a0;font-family:inherit}
-.lc-i .k-속성{background:#3b7fc4}.lc-i .k-메서드,.lc-i .k-함수{background:#8468cc}.lc-i .k-이벤트{background:#c98a2a}.lc-i .k-자식{background:#3f9463}.lc-i .k-변수{background:#2f8f8a}.lc-i .k-스니펫{background:#c2588f}.lc-i .k-Enum{background:#b8504a}
-.lc-i small{margin-left:auto;color:var(--dim);font-size:11px;overflow:hidden;text-overflow:ellipsis;padding-left:10px}
-#msg{font-family:Consolas,monospace;font-size:13px;margin-top:6px;min-height:20px}
-</style>
-</head>
-<body class="light" data-art="blocks,eye">
-<aside id="left"></aside>
-<main id="mid"></main>
-<aside class="right" id="right"></aside>
-<script>
-/*@common.js*/
-/*@gui.js*/
-</script>
-<script>
-'use strict';
-/*@wsrc*/
-/*@uied.js*/
-/*@luacomp.js*/
-const { esc } = CC; const $ = s => document.querySelector(s);
-let db = CC.load(), cur = null, reg = [], zones = [], drag = null, saveT = 0;
-let wcode = JSON.parse(JSON.stringify(db.widgetCode || {}));
-const isW = () => !!cur && cur.slice(0, 2) === 'w:', wid = () => cur.slice(2);
-let guis = JSON.parse(JSON.stringify(db.guis || []));
-const isG = () => !!cur && cur.slice(0, 2) === 'g:', G = () => guis.find(x => 'g:' + x.id === cur);
-if (guis[0]) cur = 'g:' + guis[0].id;
-const wcheck = c => { try { const w = new Function('return (' + c + '\n)')(); if (!w || typeof w.body !== 'function') return 'body() 가 없습니다'; return ''; } catch (e) { return e.message; } };
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>한눈에 · 개발 에디터</title>
+    <style>
+      /*@common.css*/
+      body {
+        display: grid;
+        grid-template-columns: 230px minmax(0, 1fr) 290px;
+        height: 100vh;
+        overflow: hidden;
+      }
+      aside,
+      main {
+        overflow: auto;
+        padding: 12px;
+      }
+      aside {
+        background: var(--pn);
+        border-right: 1px solid var(--ln);
+      }
+      aside.right {
+        border-right: 0;
+        border-left: 1px solid var(--ln);
+      }
+      h1 {
+        font-size: 16px;
+        margin: 0 0 10px;
+      }
+      h4 {
+        margin: 14px 0 6px;
+        font-size: 13px;
+        color: var(--dim);
+      }
+      .sc {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 8px;
+        border: 1px solid var(--ln);
+        border-radius: 6px;
+        margin-bottom: 6px;
+        cursor: pointer;
+      }
+      .sc.on {
+        border-color: var(--ac);
+        background: var(--pn2);
+      }
+      .sc .nm {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .sc .off {
+        opacity: 0.45;
+      }
+      .hat {
+        background: #3d5a2a;
+        color: #fff;
+        border-radius: 10px 10px 4px 4px;
+        padding: 8px 12px;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+        font-weight: 700;
+        max-width: 720px;
+      }
+      .hat select,
+      .hat input {
+        color: #111;
+        background: #fff;
+      }
+      .ws {
+        max-width: 720px;
+        padding: 4px 0 60px;
+      }
+      .blk {
+        border-left: 6px solid var(--c);
+        background: var(--pn);
+        border-radius: 6px;
+        border-top: 1px solid var(--ln);
+        border-right: 1px solid var(--ln);
+        border-bottom: 1px solid var(--ln);
+      }
+      .bh {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        flex-wrap: wrap;
+        padding: 6px 8px;
+      }
+      .bh .grip {
+        cursor: grab;
+        font-weight: 700;
+        color: var(--c);
+        user-select: none;
+        white-space: nowrap;
+      }
+      .bh input,
+      .bh select {
+        padding: 3px 6px;
+      }
+      .bh input[type='text'] {
+        flex: 1;
+        min-width: 120px;
+      }
+      .bh input[type='number'] {
+        width: 64px;
+      }
+      .bh input[type='color'] {
+        padding: 0;
+        width: 34px;
+        height: 28px;
+      }
+      .bh textarea {
+        flex-basis: 100%;
+        min-height: 54px;
+        font-family: Consolas, monospace;
+        font-size: 13px;
+      }
+      .bh .x {
+        margin-left: auto;
+        border: 0;
+        background: none;
+        color: var(--dim);
+      }
+      .kids {
+        margin: 0 0 0 18px;
+        padding: 2px 0 2px 8px;
+        border-left: 2px dashed var(--ln);
+        min-height: 26px;
+      }
+      .else {
+        margin-left: 18px;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--dim);
+        padding: 2px 8px;
+      }
+      .dz {
+        height: 8px;
+        border-radius: 4px;
+        transition: height 0.1s;
+      }
+      body.dragging .dz {
+        height: 22px;
+        background: rgba(226, 165, 60, 0.12);
+        outline: 1px dashed var(--ac);
+      }
+      body.dragging .dz.over {
+        background: var(--ac);
+      }
+      .pal {
+        border-left: 6px solid var(--c);
+        background: var(--pn2);
+        border-radius: 6px;
+        padding: 7px 10px;
+        margin-bottom: 6px;
+        cursor: grab;
+        user-select: none;
+      }
+      .pal small {
+        display: block;
+        color: var(--dim);
+      }
+      .var {
+        display: inline-block;
+        font-family: Consolas, monospace;
+        font-size: 12px;
+        background: var(--pn2);
+        border: 1px solid var(--ln);
+        border-radius: 4px;
+        padding: 1px 5px;
+        margin: 2px;
+        cursor: pointer;
+      }
+      .code {
+        display: flex;
+        border: 1px solid var(--ln);
+        border-radius: 6px;
+        overflow: hidden;
+        height: calc(100vh - 250px);
+        min-height: 240px;
+        background: var(--in);
+      }
+      .code pre {
+        margin: 0;
+        padding: 10px 8px;
+        text-align: right;
+        color: var(--dim);
+        background: var(--pn2);
+        overflow: hidden;
+        user-select: none;
+        min-width: 38px;
+      }
+      .code textarea {
+        flex: 1;
+        border: 0;
+        border-radius: 0;
+        resize: none;
+        padding: 10px;
+        white-space: pre;
+        overflow: auto;
+        outline: none !important;
+        tab-size: 2;
+      }
+      /* 줄바꿈 보기: 긴 줄을 창 너비에서 접고, 줄 번호는 접힌 만큼 띄운다 */
+      .code.wrap textarea,
+      .code-mir {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        word-break: normal;
+      }
+      .code.wrap textarea {
+        overflow-x: hidden;
+      }
+      .code-mir {
+        position: absolute;
+        visibility: hidden;
+        pointer-events: none;
+        left: -9999px;
+        top: 0;
+        font-family: Consolas, 'D2Coding', monospace;
+        font-size: 13px;
+        line-height: 1.5;
+        tab-size: 2;
+      }
+      .code pre,
+      .code textarea {
+        font-family: Consolas, 'D2Coding', monospace;
+        font-size: 13px;
+        line-height: 1.5;
+      }
+      .ref code {
+        font-family: Consolas, monospace;
+        font-size: 12px;
+        color: var(--ac);
+      }
+      .ref div {
+        margin-bottom: 6px;
+        font-size: 12px;
+      }
+      .sc button {
+        padding: 0 6px;
+      }
+      .ue-hat {
+        max-width: none;
+        border-radius: 10px;
+      }
+      .ue-hat input[type='number'] {
+        padding: 3px 4px;
+      }
+      .ue-bar,
+      .ue-pal {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        align-items: center;
+        margin: 6px 0;
+      }
+      .ue-bar > i,
+      .ue-pal > i {
+        width: 1px;
+        height: 18px;
+        background: var(--ln);
+        margin: 0 3px;
+      }
+      .ue-wrap {
+        position: relative;
+        height: calc(100vh - 290px);
+        min-height: 260px;
+        border: 1px solid var(--ln);
+        border-radius: 8px;
+        overflow: hidden;
+        background: repeating-conic-gradient(#e9ebe4 0 25%, #f4f5f0 0 50%) 0 0/20px 20px;
+        user-select: none;
+      }
+      .ue-stage {
+        position: absolute;
+        transform-origin: 0 0;
+        background: var(--pn);
+        box-shadow: 0 2px 14px rgba(0, 0, 0, 0.18);
+        border-radius: 6px;
+        overflow: hidden;
+      }
+      .ue-stage.scr {
+        background: rgba(255, 255, 255, 0.55);
+        border-radius: 0;
+      }
+      .ue-stage:not(.play) .g {
+        cursor: move;
+      }
+      .ue-stage:not(.play) .g-btn {
+        filter: none !important;
+      }
+      .ue-stage:not(.play) .g-in {
+        pointer-events: none;
+      }
+      .ue-ov {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .ue-sel {
+        position: absolute;
+        border: 1.5px solid #2f7fe0;
+        box-sizing: border-box;
+      }
+      .ue-sel.sub {
+        border: 1px dashed #2f7fe0;
+      }
+      .ue-sel i {
+        position: absolute;
+        width: 9px;
+        height: 9px;
+        background: #fff;
+        border: 1.5px solid #2f7fe0;
+        border-radius: 2px;
+        pointer-events: auto;
+        margin: -5px;
+      }
+      .h-nw {
+        left: 0;
+        top: 0;
+        cursor: nwse-resize;
+      }
+      .h-n {
+        left: 50%;
+        top: 0;
+        cursor: ns-resize;
+      }
+      .h-ne {
+        left: 100%;
+        top: 0;
+        cursor: nesw-resize;
+      }
+      .h-e {
+        left: 100%;
+        top: 50%;
+        cursor: ew-resize;
+      }
+      .h-se {
+        left: 100%;
+        top: 100%;
+        cursor: nwse-resize;
+      }
+      .h-s {
+        left: 50%;
+        top: 100%;
+        cursor: ns-resize;
+      }
+      .h-sw {
+        left: 0;
+        top: 100%;
+        cursor: nesw-resize;
+      }
+      .h-w {
+        left: 0;
+        top: 50%;
+        cursor: ew-resize;
+      }
+      .ue-line {
+        position: absolute;
+        background: #e0457b;
+      }
+      .ue-lab {
+        position: absolute;
+        background: #2f7fe0;
+        color: #fff;
+        font-size: 11px;
+        padding: 1px 6px;
+        border-radius: 4px;
+        white-space: nowrap;
+      }
+      .ue-out {
+        margin-top: 6px;
+        height: 74px;
+        overflow: auto;
+        border: 1px solid var(--ln);
+        border-radius: 6px;
+        background: var(--in);
+        padding: 5px 8px;
+        font-family: Consolas, monospace;
+        font-size: 12px;
+        white-space: pre-wrap;
+      }
+      .warnc {
+        color: #b8922a;
+      }
+      .ue-code {
+        height: calc(100vh - 330px);
+      }
+      .ue-tree {
+        border: 1px solid var(--ln);
+        border-radius: 6px;
+        max-height: 34vh;
+        overflow: auto;
+        background: var(--in);
+        padding: 3px 0;
+      }
+      .tr {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 6px;
+        cursor: pointer;
+        font-size: 13px;
+        white-space: nowrap;
+        border-top: 2px solid transparent;
+      }
+      .tr .ic {
+        width: 14px;
+        height: 14px;
+        flex: none;
+        color: var(--dim);
+      }
+      .tr small {
+        color: var(--dim);
+        margin-left: auto;
+        font-size: 11px;
+      }
+      .tr:hover {
+        background: var(--pn2);
+      }
+      .tr.on {
+        background: #dbe8fb;
+      }
+      body.dark .tr.on {
+        background: #2a3d57;
+      }
+      .tr.dt {
+        border-top-color: #2f7fe0;
+      }
+      .tr.di {
+        outline: 1.5px solid #2f7fe0;
+        outline-offset: -2px;
+      }
+      .ue-ph {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 4px;
+      }
+      .ue-ph .dim {
+        font-size: 11px;
+      }
+      #ue-props h5 {
+        margin: 10px 0 4px;
+        font-size: 12px;
+        color: var(--ac);
+        border-bottom: 1px solid var(--ln);
+        padding-bottom: 2px;
+      }
+      .pr {
+        display: grid;
+        grid-template-columns: 104px minmax(0, 1fr);
+        gap: 6px;
+        align-items: center;
+        margin-bottom: 4px;
+        font-size: 12px;
+      }
+      .pr.wide {
+        grid-template-columns: 1fr;
+      }
+      .pr label small {
+        display: block;
+        color: var(--dim);
+        font-size: 10px;
+        font-family: Consolas, monospace;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .pr input[type='text'],
+      .pr input[type='number'],
+      .pr select,
+      .pr textarea {
+        width: 100%;
+        padding: 3px 5px;
+        font-size: 12px;
+      }
+      .pr input[type='color'] {
+        width: 44px;
+        height: 24px;
+        padding: 0;
+      }
+      .u2 {
+        display: grid;
+        grid-template-columns: auto 1fr 1fr;
+        gap: 4px;
+        align-items: center;
+      }
+      .u2 span {
+        color: var(--dim);
+      }
+      .pr:not(.wide) .u2 {
+        grid-template-columns: 1fr 1fr;
+      }
+      .vd {
+        font-size: 12px;
+        margin-top: 3px;
+      }
+      .vd summary {
+        cursor: pointer;
+        color: var(--dim);
+      }
+      .imgpv {
+        width: 34px;
+        height: 34px;
+        border: 1px solid var(--ln);
+        border-radius: 4px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .imgpv img {
+        max-width: 100%;
+        max-height: 100%;
+      }
+      .icgrid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+        gap: 6px;
+      }
+      .icgrid button {
+        padding: 8px 0;
+      }
+      .icgrid .ic {
+        width: 20px;
+        height: 20px;
+      }
+      .ue-tools {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 6px;
+      }
+      .lc {
+        position: fixed;
+        z-index: 200;
+        width: 320px;
+        max-height: 240px;
+        overflow: auto;
+        background: var(--pn);
+        border: 1px solid var(--ln);
+        border-radius: 8px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+        font-family: Consolas, 'D2Coding', monospace;
+        font-size: 13px;
+        padding: 3px;
+      }
+      .lc-i {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding: 3px 6px;
+        border-radius: 5px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .lc-i.on {
+        background: #dbe8fb;
+      }
+      body.dark .lc-i.on {
+        background: #2a3d57;
+      }
+      .lc-i b {
+        width: 18px;
+        height: 18px;
+        flex: none;
+        border-radius: 4px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+        color: #fff;
+        background: #8a93a0;
+        font-family: inherit;
+      }
+      .lc-i .k-속성 {
+        background: #3b7fc4;
+      }
+      .lc-i .k-메서드,
+      .lc-i .k-함수 {
+        background: #8468cc;
+      }
+      .lc-i .k-이벤트 {
+        background: #c98a2a;
+      }
+      .lc-i .k-자식 {
+        background: #3f9463;
+      }
+      .lc-i .k-변수 {
+        background: #2f8f8a;
+      }
+      .lc-i .k-스니펫 {
+        background: #c2588f;
+      }
+      .lc-i .k-Enum {
+        background: #b8504a;
+      }
+      .lc-i small {
+        margin-left: auto;
+        color: var(--dim);
+        font-size: 11px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        padding-left: 10px;
+      }
+      #msg {
+        font-family: Consolas, monospace;
+        font-size: 13px;
+        margin-top: 6px;
+        min-height: 20px;
+      }
+    </style>
+  </head>
+  <body class="light" data-art="blocks,eye">
+    <aside id="left"></aside>
+    <main id="mid"></main>
+    <aside class="right" id="right"></aside>
+    <script>
+      /*@common.js*/
+      /*@gui.js*/
+    </script>
+    <script>
+      'use strict';
+      /*@wsrc*/
+      /*@uied.js*/
+      /*@luacomp.js*/
+      const { esc } = CC;
+      const $ = s => document.querySelector(s);
+      let db = CC.load(),
+        cur = null,
+        reg = [],
+        zones = [],
+        drag = null,
+        saveT = 0;
+      let wcode = JSON.parse(JSON.stringify(db.widgetCode || {}));
+      const isW = () => !!cur && cur.slice(0, 2) === 'w:',
+        wid = () => cur.slice(2);
+      let guis = JSON.parse(JSON.stringify(db.guis || []));
+      const isG = () => !!cur && cur.slice(0, 2) === 'g:',
+        G = () => guis.find(x => 'g:' + x.id === cur);
+      if (guis[0]) cur = 'g:' + guis[0].id;
+      /* ---------- 프로그램 코드 (한눈에 자체의 원본 코드를 현장에서 고친다) ----------
+         고친 내용은 이 PC 브라우저(cc_src_v1)에 저장되고, 화면을 열 때 원본 대신 쓰인다. */
+      const BOOT = window.CC_BOOT || null;
+      const PNAME = {
+        'common.js': '공통 기능 (자료 · 계산기 · 잠금 · 알림창)',
+        'common.css': '공통 모양 (색 · 글자 · 버튼)',
+        'control.html': '관제 화면',
+        'admin.html': '관리 화면',
+        'roll.js': '연명부',
+        'maker.js': '당직 메이커',
+        'editor.html': '에디터 화면',
+        'gui.js': 'UI · 스크립트 실행기',
+        'uied.js': 'UI 에디터',
+        'luacomp.js': 'Luau 자동완성'
+      };
+      const isP = () => !!cur && cur.slice(0, 2) === 's:',
+        pid = () => cur.slice(2);
+      const pload = () => {
+        try {
+          return JSON.parse(localStorage.getItem(BOOT.key)) || {};
+        } catch (e) {
+          return {};
+        }
+      };
+      let pov = BOOT ? pload() : {}, // 저장된 수정본
+        pdraft = {}; // 아직 저장하지 않은 내용
+      const ptext = k => (k in pdraft ? pdraft[k] : k in pov ? pov[k] : BOOT.orig[k]);
+      const pstore = () => {
+        try {
+          if (Object.keys(pov).length) localStorage.setItem(BOOT.key, JSON.stringify(pov));
+          else localStorage.removeItem(BOOT.key);
+          CC.sendCmd({ reload: 1 });
+          return true;
+        } catch (e) {
+          CC.alert('저장하지 못했습니다 (브라우저 저장 공간 부족).\n"수정본 HTML 내려받기"로 파일에 담아 쓰세요.');
+          return false;
+        }
+      };
+      const pfind = (dir = 1) => {
+        const c = $('#code'),
+          q = ($('#pfind') || {}).value;
+        if (!c || !q) return;
+        const v = c.value.toLowerCase(),
+          n = q.toLowerCase();
+        let i = dir > 0 ? v.indexOf(n, c.selectionEnd) : v.lastIndexOf(n, c.selectionStart - 1);
+        if (i < 0) i = dir > 0 ? v.indexOf(n) : v.lastIndexOf(n);
+        if (i < 0) {
+          const o = Object.keys(BOOT.orig).filter(k => k !== pid() && ptext(k).toLowerCase().includes(n));
+          return msg(o.length ? '이 파일에는 없습니다. 들어 있는 곳: ' + o.map(k => PNAME[k] || k).join(', ') : '어디에도 없습니다', 1);
+        }
+        c.focus();
+        c.setSelectionRange(i, i + q.length);
+        c.scrollTop = Math.max(0, (c.value.slice(0, i).split('\n').length - 8) * 19.5);
+        $('#ln').scrollTop = c.scrollTop;
+        msg(c.value.slice(0, i).split('\n').length + '번째 줄');
+      };
+      const wcheck = c => {
+        try {
+          const w = new Function('return (' + c + '\n)')();
+          if (!w || typeof w.body !== 'function') return 'body() 가 없습니다';
+          return '';
+        } catch (e) {
+          return e.message;
+        }
+      };
 
-const TARGETS = [['body', '화면 전체'], ['#hd', '상단 줄'], ['#unit', '부대명 글자'], ['#clock', '시계']]
-  .concat(...Object.entries(CC.WIDGETS).map(([k, n]) => [['#w-' + k, n + ' 위젯'], [`#w-${k} .w-name`, n + ' 제목 글자'], [`#w-${k} .w-body`, n + ' 내용']]), [['custom', '직접 입력 (CSS 선택자)']]);
-const PROPS = [['background', '배경색'], ['color', '글자색'], ['font-size', '글자 크기'], ['border-color', '테두리색'], ['font-weight', '글자 굵기'], ['opacity', '투명도'], ['zoom', '확대 배율']];
-const OPS = ['=', '≠', '>', '<', '≥', '≤', '포함'];
-const TG = { k: 'target', t: 'select', o: TARGETS, d: '#w-calendar' };
-const B = {
-  banner: { n: '알림 배너 띄우기', h: '화면 위에 큰 알림', c: '#3b7fc4', f: [{ k: 'text', l: '내용', d: '{시각} 저녁점호 10분 전입니다' }, { k: 'color', t: 'color', d: '#3b7fc4' }, { k: 'sec', t: 'number', l: '초', d: 10 }] },
-  beep: { n: '알림음 울리기', h: '짧은 삐 소리', c: '#3b7fc4', f: [] },
-  widget: { n: '위젯 카드 추가', h: '커스텀 위젯에 내용 표시', c: '#3f9463', f: [{ k: 'title', l: '제목', d: '오늘 현황' }, { k: 'body', l: '내용', d: '현재원 {현재원}명 / 휴가 {휴가자수}명' }] },
-  css: { n: '모양 바꾸기', h: '색 · 크기 등 수정', c: '#8468cc', f: [TG, { k: 'prop', t: 'select', o: PROPS, d: 'background' }, { k: 'value', l: '값', d: '#402020' }] },
-  hide: { n: '숨기기', h: '화면에서 감춤', c: '#8468cc', f: [TG] },
-  text: { n: '글자 바꾸기', h: '제목 등 문구 교체', c: '#8468cc', f: [Object.assign({}, TG, { d: '#w-calendar .w-name' }), { k: 'text', l: '새 글자', d: '{부대명} 월중 계획' }] },
-  if: { n: '만약', h: '조건이 맞을 때만 실행', c: '#c98a2a', f: [{ k: 'a', l: '값', d: '{미응답수}' }, { k: 'op', t: 'select', o: OPS, d: '>' }, { k: 'b', l: '값', d: '0' }], kids: 1 },
-  setvar: { n: '변수 정하기', h: '{이름}으로 다시 사용', c: '#c98a2a', f: [{ k: 'name', l: '이름', d: '문구' }, { k: 'value', l: '값', d: '{날짜} ({요일})' }] },
-  js: { n: '자바스크립트 실행', h: '블록 안에 코드 직접 작성', c: '#6c7a86', f: [{ k: 'code', t: 'area', d: "api.banner('안녕하세요', '#3f9463', 5);" }] }
-};
-const TRIG = [['load', '관제 화면이 열릴 때'], ['minute', '매 분마다'], ['time', '정해진 시각에'], ['data', '자료가 바뀔 때마다']];
-const newBlock = t => { const b = { type: t, args: {} }; B[t].f.forEach(f => b.args[f.k] = f.d); if (B[t].kids) { b.children = []; b.else = []; } return b; };
-/* 고른 블록 스크립트 개체 (UI 트리 안의 BlockScript) */
-const S = () => { const n = isG() && G() && UE.active() && UE.prim(); return n && n.c === 'BlockScript' ? { node: n, name: n.p.Name, trigger: n.p.Trig, blocks: n.p.Blocks } : null; };
-const BS = (type, at, blocks) => ({ c: 'BlockScript', p: { Trig: { type, at }, Blocks: blocks } }), LS = (RunOn, Source) => ({ c: 'LocalScript', p: { RunOn, Source } });
-const EX = {
-  '저녁점호 알림 (블록)': BS('time', '21:20', [newBlock('beep'), newBlock('banner')]),
-  '미응답자 독촉 카드 (블록)': BS('data', '', [Object.assign(newBlock('if'), { children: [{ type: 'widget', args: { title: '인원 종합 미응답', body: '아직 {미응답수}건이 응답되지 않았습니다. 관제 화면에서 본인 이름을 눌러 주세요.' } }, { type: 'css', args: { target: '#w-survey', prop: 'border-color', value: '#e06a5f' } }] })]),
-  '생일 축하 배너 (블록)': BS('load', '', [Object.assign(newBlock('if'), { args: { a: '{생일자수}', op: '>', b: '0' }, children: [{ type: 'banner', args: { text: '오늘은 {생일자} 생일입니다. 축하해 주세요!', color: '#c2588f', sec: 15 } }] })]),
-  '전역 임박자 카드 (Luau)': LS('Data', "-- 30일 안에 전역하는 인원을 커스텀 위젯에 표시\nlocal lines = {}\nfor _, p in Data:GetPeople() do\n\tif p.Discharge ~= \"\" then\n\t\tlocal d = Data:DaysUntil(p.Discharge)\n\t\tif d >= 0 and d <= 30 then\n\t\t\ttable.insert(lines, p.Rank .. \" \" .. p.Name .. \"  D-\" .. d)\n\t\tend\n\tend\nend\nif #lines > 0 then\n\tData:Card(\"전역 30일 이내\", table.concat(lines, \"\\n\"))\nend\n"),
-  '화면 꾸미기 (Luau)': LS('Load', "-- 선택자, 속성, 값으로 관제 화면 모양을 바꿉니다\nData:Css(\"#w-notice\", \"border-color\", \"#e2a53c\")\nData:Css(\"#clock\", \"color\", \"#7fd1a0\")\n")
-};
+      const TARGETS = [
+        ['body', '화면 전체'],
+        ['#hd', '상단 줄'],
+        ['#unit', '부대명 글자'],
+        ['#clock', '시계']
+      ].concat(
+        ...Object.entries(CC.WIDGETS).map(([k, n]) => [
+          ['#w-' + k, n + ' 위젯'],
+          [`#w-${k} .w-name`, n + ' 제목 글자'],
+          [`#w-${k} .w-body`, n + ' 내용']
+        ]),
+        [['custom', '직접 입력 (CSS 선택자)']]
+      );
+      const PROPS = [
+        ['background', '배경색'],
+        ['color', '글자색'],
+        ['font-size', '글자 크기'],
+        ['border-color', '테두리색'],
+        ['font-weight', '글자 굵기'],
+        ['opacity', '투명도'],
+        ['zoom', '확대 배율']
+      ];
+      const OPS = ['=', '≠', '>', '<', '≥', '≤', '포함'];
+      const TG = { k: 'target', t: 'select', o: TARGETS, d: '#w-calendar' };
+      const B = {
+        banner: {
+          n: '알림 배너 띄우기',
+          h: '화면 위에 큰 알림',
+          c: '#3b7fc4',
+          f: [
+            { k: 'text', l: '내용', d: '{시각} 저녁점호 10분 전입니다' },
+            { k: 'color', t: 'color', d: '#3b7fc4' },
+            { k: 'sec', t: 'number', l: '초', d: 10 }
+          ]
+        },
+        beep: { n: '알림음 울리기', h: '짧은 삐 소리', c: '#3b7fc4', f: [] },
+        widget: {
+          n: '위젯 카드 추가',
+          h: '커스텀 위젯에 내용 표시',
+          c: '#3f9463',
+          f: [
+            { k: 'title', l: '제목', d: '오늘 현황' },
+            { k: 'body', l: '내용', d: '현재원 {현재원}명 / 휴가 {휴가자수}명' }
+          ]
+        },
+        css: {
+          n: '모양 바꾸기',
+          h: '색 · 크기 등 수정',
+          c: '#8468cc',
+          f: [TG, { k: 'prop', t: 'select', o: PROPS, d: 'background' }, { k: 'value', l: '값', d: '#402020' }]
+        },
+        hide: { n: '숨기기', h: '화면에서 감춤', c: '#8468cc', f: [TG] },
+        text: {
+          n: '글자 바꾸기',
+          h: '제목 등 문구 교체',
+          c: '#8468cc',
+          f: [Object.assign({}, TG, { d: '#w-calendar .w-name' }), { k: 'text', l: '새 글자', d: '{부대명} 월중 계획' }]
+        },
+        if: {
+          n: '만약',
+          h: '조건이 맞을 때만 실행',
+          c: '#c98a2a',
+          f: [
+            { k: 'a', l: '값', d: '{미응답수}' },
+            { k: 'op', t: 'select', o: OPS, d: '>' },
+            { k: 'b', l: '값', d: '0' }
+          ],
+          kids: 1
+        },
+        setvar: {
+          n: '변수 정하기',
+          h: '{이름}으로 다시 사용',
+          c: '#c98a2a',
+          f: [
+            { k: 'name', l: '이름', d: '문구' },
+            { k: 'value', l: '값', d: '{날짜} ({요일})' }
+          ]
+        },
+        js: {
+          n: '자바스크립트 실행',
+          h: '블록 안에 코드 직접 작성',
+          c: '#6c7a86',
+          f: [{ k: 'code', t: 'area', d: "api.banner('안녕하세요', '#3f9463', 5);" }]
+        }
+      };
+      const TRIG = [
+        ['load', '관제 화면이 열릴 때'],
+        ['minute', '매 분마다'],
+        ['time', '정해진 시각에'],
+        ['data', '자료가 바뀔 때마다']
+      ];
+      const newBlock = t => {
+        const b = { type: t, args: {} };
+        B[t].f.forEach(f => (b.args[f.k] = f.d));
+        if (B[t].kids) {
+          b.children = [];
+          b.else = [];
+        }
+        return b;
+      };
+      /* 고른 블록 스크립트 개체 (UI 트리 안의 BlockScript) */
+      const S = () => {
+        const n = isG() && G() && UE.active() && UE.prim();
+        return n && n.c === 'BlockScript' ? { node: n, name: n.p.Name, trigger: n.p.Trig, blocks: n.p.Blocks } : null;
+      };
+      const BS = (type, at, blocks) => ({ c: 'BlockScript', p: { Trig: { type, at }, Blocks: blocks } }),
+        LS = (RunOn, Source) => ({ c: 'LocalScript', p: { RunOn, Source } });
+      const EX = {
+        '저녁점호 알림 (블록)': BS('time', '21:20', [newBlock('beep'), newBlock('banner')]),
+        '미응답자 독촉 카드 (블록)': BS('data', '', [
+          Object.assign(newBlock('if'), {
+            children: [
+              {
+                type: 'widget',
+                args: {
+                  title: '인원 종합 미응답',
+                  body: '아직 {미응답수}건이 응답되지 않았습니다. 관제 화면에서 본인 이름을 눌러 주세요.'
+                }
+              },
+              { type: 'css', args: { target: '#w-survey', prop: 'border-color', value: '#e06a5f' } }
+            ]
+          })
+        ]),
+        '생일 축하 배너 (블록)': BS('load', '', [
+          Object.assign(newBlock('if'), {
+            args: { a: '{생일자수}', op: '>', b: '0' },
+            children: [
+              {
+                type: 'banner',
+                args: { text: '오늘은 {생일자} 생일입니다. 축하해 주세요!', color: '#c2588f', sec: 15 }
+              }
+            ]
+          })
+        ]),
+        '전역 임박자 카드 (Luau)': LS(
+          'Data',
+          '-- 30일 안에 전역하는 인원을 커스텀 위젯에 표시\nlocal lines = {}\nfor _, p in Data:GetPeople() do\n\tif p.Discharge ~= "" then\n\t\tlocal d = Data:DaysUntil(p.Discharge)\n\t\tif d >= 0 and d <= 30 then\n\t\t\ttable.insert(lines, p.Rank .. " " .. p.Name .. "  D-" .. d)\n\t\tend\n\tend\nend\nif #lines > 0 then\n\tData:Card("전역 30일 이내", table.concat(lines, "\\n"))\nend\n'
+        ),
+        '화면 꾸미기 (Luau)': LS(
+          'Load',
+          '-- 선택자, 속성, 값으로 관제 화면 모양을 바꿉니다\nData:Css("#w-notice", "border-color", "#e2a53c")\nData:Css("#clock", "color", "#7fd1a0")\n'
+        )
+      };
 
-const fill = (k, p) => ({ c: 'Frame', p: Object.assign({ Name: 'Box', Size: [1, 0, 1, 0], BackgroundColor3: [255, 255, 255] }, p || {}), k });
-const GEX = {
-  '빈 화면': () => [],
-  '현황 카드': () => [fill([{ c: 'UIPadding', p: { PaddingTop: [0, 14], PaddingBottom: [0, 14], PaddingLeft: [0, 16], PaddingRight: [0, 16] } }, { c: 'UIListLayout', p: { Padding: [0, 6] } },
-    { c: 'TextLabel', p: { Name: 'Title', Text: '{부대명} 현황', Size: [1, 0, 0, 30], BackgroundTransparency: 1, TextSize: 20, Font: 'GothamBold', TextXAlignment: 'Left', LayoutOrder: 1 } },
-    { c: 'TextLabel', p: { Name: 'Big', Text: '{현재원} / {총원}', Size: [1, 0, 0, 84], BackgroundTransparency: 1, TextScaled: true, Font: 'GothamBlack', TextColor3: [61, 90, 42], LayoutOrder: 2 } },
-    { c: 'TextLabel', p: { Name: 'Sub', Text: '휴가 {휴가자수} · 외출 {외출자수} · 외박 {외박자수}', Size: [1, 0, 0, 26], BackgroundTransparency: 1, TextSize: 16, TextColor3: [102, 112, 133], LayoutOrder: 3 } }])],
-  '버튼과 스크립트': () => [fill([
-    { c: 'TextLabel', p: { Name: 'Count', Text: '0', Position: [.5, 0, .35, 0], AnchorPoint: [.5, .5], Size: [.8, 0, 0, 90], BackgroundTransparency: 1, TextScaled: true, Font: 'GothamBlack', TextColor3: [61, 90, 42] } },
-    { c: 'TextButton', p: { Name: 'Add', Text: '+1', Position: [.5, 0, .75, 0], AnchorPoint: [.5, .5], Size: [0, 140, 0, 48], BackgroundColor3: [61, 90, 42], TextColor3: [255, 255, 255], TextSize: 22, Font: 'GothamBold' }, k: [{ c: 'UICorner', p: { CornerRadius: [0, 10] } }] },
-    { c: 'LocalScript', p: { Name: 'Main', Source: 'local box = script.Parent\nlocal n = 0\n\nbox.Add.MouseButton1Click:Connect(function()\n\tn += 1\n\tbox.Count.Text = tostring(n)\nend)\n' } }])],
-  '휴가자 목록 (스크립트)': () => [fill([{ c: 'UIPadding', p: { PaddingTop: [0, 12], PaddingBottom: [0, 12], PaddingLeft: [0, 14], PaddingRight: [0, 14] } },
-    { c: 'TextLabel', p: { Name: 'Title', Text: '휴가자', Size: [1, 0, 0, 30], BackgroundTransparency: 1, TextSize: 20, Font: 'GothamBold', TextXAlignment: 'Left' } },
-    { c: 'ScrollingFrame', p: { Name: 'List', Position: [0, 0, 0, 36], Size: [1, 0, 1, -36], BackgroundTransparency: 1, CanvasSize: [0, 0, 0, 0] }, k: [{ c: 'UIListLayout', p: { Padding: [0, 2] } }] },
-    { c: 'LocalScript', p: { Name: 'Main', Source: 'local box = script.Parent\nlocal list = box.List\n\nlocal function draw()\n\tfor _, c in list:GetChildren() do\n\t\tif c:IsA("TextLabel") then c:Destroy() end\n\tend\n\tlocal names = Data:GetAway("휴가")\n\tbox.Title.Text = "휴가자 " .. #names .. "명"\n\tfor i, name in names do\n\t\tlocal l = Instance.new("TextLabel")\n\t\tl.Name = "Row" .. i\n\t\tl.Size = UDim2.new(1, 0, 0, 28)\n\t\tl.BackgroundTransparency = 1\n\t\tl.TextXAlignment = Enum.TextXAlignment.Left\n\t\tl.Text = name\n\t\tl.LayoutOrder = i\n\t\tl.Parent = list\n\tend\nend\n\ndraw()\nData.Changed:Connect(draw)\n' } }])]
-};
-function addGui(ex, o) { const g = Object.assign({ id: CC.uid(), name: ex === '빈 화면' ? '새 UI ' + (guis.length + 1) : ex.replace(/ \(.*/, ''), on: true, place: 'widget', w: 480, h: 360, def: { c: 'ScreenGui', p: { Name: 'ScreenGui' }, k: GEX[ex]() } }, o || {}); UE.fix(g.def); guis.push(g); cur = 'g:' + g.id; save(1); render(); return g; }
-/* 스크립트는 따로 두지 않고 UI 개체 안에 넣는다. 열린 UI 가 없으면 화면 전체용 "스크립트" UI 를 만들어 거기에 넣는다 */
-function addScript(d, name) {
-  if (!isG() || !G()) { if (guis.length) { cur = 'g:' + guis[0].id; render(); } else addGui('빈 화면', { name: '스크립트', place: 'screen', w: 1280, h: 720 }); }
-  return UE.addNode(Object.assign({}, d, { p: Object.assign({ Name: name }, d.p) }));
-}
-Object.assign(GUI.HOST, { banner: (t, c, s) => CC.toast('배너: ' + t), toast: CC.toast, beep() { }, tool: v => CC.toast('편의 기능 열기: ' + v) });
+      const fill = (k, p) => ({
+        c: 'Frame',
+        p: Object.assign({ Name: 'Box', Size: [1, 0, 1, 0], BackgroundColor3: [255, 255, 255] }, p || {}),
+        k
+      });
+      const GEX = {
+        '빈 화면': () => [],
+        '현황 카드': () => [
+          fill([
+            {
+              c: 'UIPadding',
+              p: { PaddingTop: [0, 14], PaddingBottom: [0, 14], PaddingLeft: [0, 16], PaddingRight: [0, 16] }
+            },
+            { c: 'UIListLayout', p: { Padding: [0, 6] } },
+            {
+              c: 'TextLabel',
+              p: {
+                Name: 'Title',
+                Text: '{부대명} 현황',
+                Size: [1, 0, 0, 30],
+                BackgroundTransparency: 1,
+                TextSize: 20,
+                Font: 'GothamBold',
+                TextXAlignment: 'Left',
+                LayoutOrder: 1
+              }
+            },
+            {
+              c: 'TextLabel',
+              p: {
+                Name: 'Big',
+                Text: '{현재원} / {총원}',
+                Size: [1, 0, 0, 84],
+                BackgroundTransparency: 1,
+                TextScaled: true,
+                Font: 'GothamBlack',
+                TextColor3: [61, 90, 42],
+                LayoutOrder: 2
+              }
+            },
+            {
+              c: 'TextLabel',
+              p: {
+                Name: 'Sub',
+                Text: '휴가 {휴가자수} · 외출 {외출자수} · 외박 {외박자수}',
+                Size: [1, 0, 0, 26],
+                BackgroundTransparency: 1,
+                TextSize: 16,
+                TextColor3: [102, 112, 133],
+                LayoutOrder: 3
+              }
+            }
+          ])
+        ],
+        '버튼과 스크립트': () => [
+          fill([
+            {
+              c: 'TextLabel',
+              p: {
+                Name: 'Count',
+                Text: '0',
+                Position: [0.5, 0, 0.35, 0],
+                AnchorPoint: [0.5, 0.5],
+                Size: [0.8, 0, 0, 90],
+                BackgroundTransparency: 1,
+                TextScaled: true,
+                Font: 'GothamBlack',
+                TextColor3: [61, 90, 42]
+              }
+            },
+            {
+              c: 'TextButton',
+              p: {
+                Name: 'Add',
+                Text: '+1',
+                Position: [0.5, 0, 0.75, 0],
+                AnchorPoint: [0.5, 0.5],
+                Size: [0, 140, 0, 48],
+                BackgroundColor3: [61, 90, 42],
+                TextColor3: [255, 255, 255],
+                TextSize: 22,
+                Font: 'GothamBold'
+              },
+              k: [{ c: 'UICorner', p: { CornerRadius: [0, 10] } }]
+            },
+            {
+              c: 'LocalScript',
+              p: {
+                Name: 'Main',
+                Source:
+                  'local box = script.Parent\nlocal n = 0\n\nbox.Add.MouseButton1Click:Connect(function()\n\tn += 1\n\tbox.Count.Text = tostring(n)\nend)\n'
+              }
+            }
+          ])
+        ],
+        '휴가자 목록 (스크립트)': () => [
+          fill([
+            {
+              c: 'UIPadding',
+              p: { PaddingTop: [0, 12], PaddingBottom: [0, 12], PaddingLeft: [0, 14], PaddingRight: [0, 14] }
+            },
+            {
+              c: 'TextLabel',
+              p: {
+                Name: 'Title',
+                Text: '휴가자',
+                Size: [1, 0, 0, 30],
+                BackgroundTransparency: 1,
+                TextSize: 20,
+                Font: 'GothamBold',
+                TextXAlignment: 'Left'
+              }
+            },
+            {
+              c: 'ScrollingFrame',
+              p: {
+                Name: 'List',
+                Position: [0, 0, 0, 36],
+                Size: [1, 0, 1, -36],
+                BackgroundTransparency: 1,
+                CanvasSize: [0, 0, 0, 0]
+              },
+              k: [{ c: 'UIListLayout', p: { Padding: [0, 2] } }]
+            },
+            {
+              c: 'LocalScript',
+              p: {
+                Name: 'Main',
+                Source:
+                  'local box = script.Parent\nlocal list = box.List\n\nlocal function draw()\n\tfor _, c in list:GetChildren() do\n\t\tif c:IsA("TextLabel") then c:Destroy() end\n\tend\n\tlocal names = Data:GetAway("휴가")\n\tbox.Title.Text = "휴가자 " .. #names .. "명"\n\tfor i, name in names do\n\t\tlocal l = Instance.new("TextLabel")\n\t\tl.Name = "Row" .. i\n\t\tl.Size = UDim2.new(1, 0, 0, 28)\n\t\tl.BackgroundTransparency = 1\n\t\tl.TextXAlignment = Enum.TextXAlignment.Left\n\t\tl.Text = name\n\t\tl.LayoutOrder = i\n\t\tl.Parent = list\n\tend\nend\n\ndraw()\nData.Changed:Connect(draw)\n'
+              }
+            }
+          ])
+        ]
+      };
+      function addGui(ex, o) {
+        const g = Object.assign(
+          {
+            id: CC.uid(),
+            name: ex === '빈 화면' ? '새 UI ' + (guis.length + 1) : ex.replace(/ \(.*/, ''),
+            on: true,
+            place: 'widget',
+            w: 480,
+            h: 360,
+            def: { c: 'ScreenGui', p: { Name: 'ScreenGui' }, k: GEX[ex]() }
+          },
+          o || {}
+        );
+        UE.fix(g.def);
+        guis.push(g);
+        cur = 'g:' + g.id;
+        save(1);
+        render();
+        return g;
+      }
+      /* 스크립트는 따로 두지 않고 UI 개체 안에 넣는다. 열린 UI 가 없으면 화면 전체용 "스크립트" UI 를 만들어 거기에 넣는다 */
+      function addScript(d, name) {
+        if (!isG() || !G()) {
+          if (guis.length) {
+            cur = 'g:' + guis[0].id;
+            render();
+          } else addGui('빈 화면', { name: '스크립트', place: 'screen', w: 1280, h: 720 });
+        }
+        return UE.addNode(Object.assign({}, d, { p: Object.assign({ Name: name }, d.p) }));
+      }
+      Object.assign(GUI.HOST, {
+        banner: (t, c, s) => CC.toast('배너: ' + t),
+        toast: CC.toast,
+        beep() {},
+        tool: v => CC.toast('편의 기능 열기: ' + v)
+      });
 
-/* ---------- 저장 ---------- */
-function save(now) { clearTimeout(saveT); const go = () => CC.update(d => { d.widgetCode = JSON.parse(JSON.stringify(wcode)); d.guis = JSON.parse(JSON.stringify(guis)); }); if (now) go(); else saveT = setTimeout(go, 400); }
+      /* ---------- 저장 ---------- */
+      function save(now) {
+        clearTimeout(saveT);
+        const go = () =>
+          CC.update(d => {
+            d.widgetCode = JSON.parse(JSON.stringify(wcode));
+            d.guis = JSON.parse(JSON.stringify(guis));
+          });
+        if (now) go();
+        else saveT = setTimeout(go, 400);
+      }
 
-/* ---------- 블록 → 코드 ---------- */
-const q = s => JSON.stringify(String(s == null ? '' : s));
-function toCode(list, ind) {
-  ind = ind || ''; return (list || []).map(b => {
-    const a = b.args || {}, sel = q(a.target === 'custom' ? (a.sel || 'body') : a.target);
-    switch (b.type) {
-      case 'banner': return `${ind}Data:Banner(${q(a.text)}, ${q(a.color)}, ${+a.sec || 8})`;
-      case 'beep': return `${ind}Data:Beep()`;
-      case 'widget': return `${ind}Data:Card(${q(a.title)}, ${q(a.body)})`;
-      case 'css': return `${ind}Data:Css(${sel}, ${q(a.prop)}, ${q(a.value)})`;
-      case 'hide': return `${ind}Data:Hide(${sel})`;
-      case 'text': return `${ind}Data:SetText(${sel}, ${q(a.text)})`;
-      case 'setvar': return `${ind}Data:SetVar(${q(a.name)}, ${q(a.value)})`;
-      case 'if': return `${ind}if Data:Compare(${q(a.a)}, ${q(a.op)}, ${q(a.b)}) then\n${toCode(b.children, ind + '\t')}` + ((b.else || []).length ? `\n${ind}else\n${toCode(b.else, ind + '\t')}` : '') + `\n${ind}end`;
-      case 'js': return `${ind}-- (자바스크립트 블록은 Luau 로 옮길 수 없습니다)`;
-    }
-  }).join('\n');
-}
+      /* ---------- 블록 → 코드 ---------- */
+      const q = s => JSON.stringify(String(s == null ? '' : s));
+      function toCode(list, ind) {
+        ind = ind || '';
+        return (list || [])
+          .map(b => {
+            const a = b.args || {},
+              sel = q(a.target === 'custom' ? a.sel || 'body' : a.target);
+            switch (b.type) {
+              case 'banner':
+                return `${ind}Data:Banner(${q(a.text)}, ${q(a.color)}, ${+a.sec || 8})`;
+              case 'beep':
+                return `${ind}Data:Beep()`;
+              case 'widget':
+                return `${ind}Data:Card(${q(a.title)}, ${q(a.body)})`;
+              case 'css':
+                return `${ind}Data:Css(${sel}, ${q(a.prop)}, ${q(a.value)})`;
+              case 'hide':
+                return `${ind}Data:Hide(${sel})`;
+              case 'text':
+                return `${ind}Data:SetText(${sel}, ${q(a.text)})`;
+              case 'setvar':
+                return `${ind}Data:SetVar(${q(a.name)}, ${q(a.value)})`;
+              case 'if':
+                return (
+                  `${ind}if Data:Compare(${q(a.a)}, ${q(a.op)}, ${q(a.b)}) then\n${toCode(b.children, ind + '\t')}` +
+                  ((b.else || []).length ? `\n${ind}else\n${toCode(b.else, ind + '\t')}` : '') +
+                  `\n${ind}end`
+                );
+              case 'js':
+                return `${ind}-- (자바스크립트 블록은 Luau 로 옮길 수 없습니다)`;
+            }
+          })
+          .join('\n');
+      }
 
-/* ---------- 그리기 ---------- */
-function fieldHTML(bi, b, f) {
-  const v = b.args[f.k] == null ? '' : b.args[f.k], a = `data-b="${bi}" data-f="${f.k}"`, lb = f.l ? `<span class="dim">${f.l}</span>` : '';
-  if (f.t === 'select') return lb + `<select ${a}>${f.o.map(o => { const [x, n] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(x)}" ${x === v ? 'selected' : ''}>${esc(n)}</option>`; }).join('')}</select>` + (f.k === 'target' && v === 'custom' ? `<input type="text" data-b="${bi}" data-f="sel" value="${esc(b.args.sel || '')}" placeholder="#w-duty table th">` : '');
-  if (f.t === 'area') return `<textarea ${a} spellcheck="false">${esc(v)}</textarea>`;
-  return lb + `<input type="${f.t || 'text'}" ${a} value="${esc(v)}">`;
-}
-const zone = (list, i) => `<div class="dz" data-z="${zones.push({ list, i }) - 1}"></div>`;
-function blocksHTML(list) {
-  let h = zone(list, 0);
-  list.forEach((b, i) => {
-    const d = B[b.type]; if (!d) return; const bi = reg.push({ list, b }) - 1;
-    h += `<div class="blk" style="--c:${d.c}"><div class="bh"><span class="grip" draggable="true" data-b="${bi}" title="끌어서 이동">⠿ ${d.n}</span>${d.f.map(f => fieldHTML(bi, b, f)).join('')}<button class="x" data-rm="${bi}" title="삭제">✕</button></div>`
-      + (d.kids ? `<div class="kids">${blocksHTML(b.children)}</div><div class="else">아니면</div><div class="kids">${blocksHTML(b.else = b.else || [])}</div>` : '') + '</div>' + zone(list, i + 1);
-  });
-  return h;
-}
-function render() {
-  CC.applyTheme(db);
-  const g = isG() && G();
-  $('#left').innerHTML = `<h1><span class="brand"><i class="eye"><i></i></i>한눈에</span>개발 에디터</h1>`
-    + `<h4>탐색기 <button class="sm pri" data-act="new-gui" style="float:right">+ UI</button></h4>` + guis.map(x => `<div class="sc ${'g:' + x.id === cur ? 'on' : ''}" data-sel="g:${x.id}"><input type="checkbox" data-gon="${x.id}" ${x.on ? 'checked' : ''} title="관제에 표시"><span class="nm ${x.on ? '' : 'off'}">${esc(x.name)}</span><span class="badge">${x.place === 'widget' ? '위젯' : '화면'}</span><button class="sm bad" data-grm="${x.id}" title="삭제">×</button></div>${'g:' + x.id === cur ? '<div class="ue-tree" id="ue-tree"></div>' : ''}`).join('')
-    + (guis.length ? '' : '<p class="dim" style="font-size:12px">"+ UI" 를 눌러 화면을 만들고, 그 안에 상자 · 글자 · 버튼 · 스크립트를 넣습니다.</p>')
-    + `<h4>UI 예제</h4>${Object.keys(GEX).slice(1).map(k => `<div class="var" data-gex="${esc(k)}">${esc(k)}</div>`).join('')}`
-    + `<h4>스크립트 예제 <span style="font-weight:400">(고른 개체 안에 넣기)</span></h4>${Object.keys(EX).map(k => `<div class="var" data-ex="${esc(k)}">${esc(k)}</div>`).join('')}`
-    + `<details ${isW() ? 'open' : ''}><summary><h4 style="display:inline-block">기본 위젯 코드</h4></summary>${Object.keys(WSRC).map(k => `<div class="sc ${cur === 'w:' + k ? 'on' : ''}" data-sel="w:${k}">${wcode[k] ? `<input type="checkbox" data-won="${k}" ${wcode[k].on ? 'checked' : ''} title="수정본 사용">` : ''}<span class="nm">${esc(CC.WIDGETS[k] || k)}</span>${wcode[k] ? '<span class="badge">수정됨</span>' : ''}</div>`).join('')}</details>`
-    + `<h4>파일</h4><div class="row"><button class="sm" data-act="export">내보내기</button><button class="sm" data-act="import">가져오기</button><input type="file" id="ifile" accept=".json" hidden></div>`
-    + `<h4>바로가기</h4><div class="row"><button class="sm" data-act="open-control">관제 화면</button><button class="sm" data-act="open-admin">관리 화면</button></div>`;
-  reg = []; zones = [];
-  if (g) return UE.open(g, now => save(now));
-  UE.close();
-  if (isW()) {
-    const k = wid(), o = wcode[k];
-    $('#mid').innerHTML = `<div class="hat"><b style="font-size:16px">${esc(CC.WIDGETS[k] || k)} 위젯</b><span class="badge" style="background:#fff;color:#3d5a2a;border-color:#fff">${o ? (o.on ? '수정본 사용 중' : '수정본 꺼짐') : '기본 코드'}</span><span class="sp"></span><label style="font-weight:400;font-size:13px"><input type="checkbox" id="wrapon" ${wrapOn ? 'checked' : ''}> 긴 줄 접기</label><button class="sm" data-act="wcheck" style="color:#1f2a1a;background:#fff">문법 검사</button><button class="sm bad" data-act="wreset" ${o ? '' : 'disabled'}>기본 코드로 되돌리기</button></div>`
-      + `<div class="code"><pre id="ln"></pre><textarea id="code" spellcheck="false">${esc(o ? o.code : WSRC[k])}</textarea></div><div id="msg" class="dim">고치면 바로 관제 화면에 반영됩니다. 오류가 나면 관제는 기본 코드로 계속 동작합니다.</div>`;
-    lines();
-    $('#right').innerHTML = `<h4 style="margin-top:0">위젯 코드 구조</h4><div class="ref"><div><code>head()</code><br>제목 줄 오른쪽에 들어갈 HTML (없어도 됨)</div><div><code>body()</code><br>위젯 내용 HTML 을 돌려주는 함수</div><div><code>db</code> <code>CC</code> <code>esc()</code> <code>today()</code> <code>pl(사람)</code> <code>list(사람들)</code> 을 그대로 쓸 수 있습니다.</div></div>` + refHTML(true);
-    return;
-  }
-  $('#mid').innerHTML = `<h2 style="margin-top:0">UI 가 없습니다</h2><p class="dim">화면(UI)을 만들고 그 안에 상자 · 글자 · 버튼을 놓은 뒤, 개체 안에 스크립트를 넣어 동작을 붙입니다.<br>왼쪽의 "+ UI" 또는 예제를 눌러 시작하세요.</p>`; $('#right').innerHTML = refHTML();
-}
-/* UI 트리 안의 블록 스크립트를 골랐을 때: 가운데 = 블록 작업판, 오른쪽 = 블록 목록 */
-UE.blockView = n => { reg = []; zones = []; const tr = n.p.Trig, bl = n.p.Blocks;
-  return `<div class="hat"><span>언제:</span><select id="trig">${TRIG.map(([k, t]) => `<option value="${k}" ${tr.type === k ? 'selected' : ''}>${t}</option>`).join('')}</select>${tr.type === 'time' ? `<input type="time" id="tat" value="${esc(tr.at || '21:20')}">` : ''}<span class="sp"></span><button class="sm" data-act="view-code" style="color:#1f2a1a;background:#fff">코드 보기</button><button class="sm" data-act="to-code" style="color:#1f2a1a;background:#fff">Luau 스크립트로 변환</button></div>`
-    + `<div class="ws">${blocksHTML(bl)}${bl.length ? '' : '<p class="dim">오른쪽 블록을 끌어다 놓거나 눌러서 추가하세요.</p>'}</div>`; };
-UE.blockSide = () => `<h4>블록</h4>` + Object.entries(B).filter(([k]) => k !== 'js').map(([k, d]) => `<div class="pal" draggable="true" data-new="${k}" style="--c:${d.c}"><b>${d.n}</b><small>${d.h}</small></div>`).join('') + refHTML();
-function refHTML(code) {
-  const v = CC.vars(db);
-  return `<h4 ${code ? 'style="margin-top:0"' : ''}>쓸 수 있는 값 <span style="font-weight:400">(눌러서 넣기)</span></h4>` + Object.entries(v).map(([k, x]) => `<span class="var" data-var="{${k}}" title="지금 값: ${esc(x)}">{${k}}</span>`).join('')
-    + (code === 'lua' ? `<h4>코드에서 쓰는 명령 (Luau)</h4><div class="ref">
+      /* ---------- 그리기 ---------- */
+      function fieldHTML(bi, b, f) {
+        const v = b.args[f.k] == null ? '' : b.args[f.k],
+          a = `data-b="${bi}" data-f="${f.k}"`,
+          lb = f.l ? `<span class="dim">${f.l}</span>` : '';
+        if (f.t === 'select')
+          return (
+            lb +
+            `<select ${a}>${f.o
+              .map(o => {
+                const [x, n] = Array.isArray(o) ? o : [o, o];
+                return `<option value="${esc(x)}" ${x === v ? 'selected' : ''}>${esc(n)}</option>`;
+              })
+              .join('')}</select>` +
+            (f.k === 'target' && v === 'custom'
+              ? `<input type="text" data-b="${bi}" data-f="sel" value="${esc(b.args.sel || '')}" placeholder="#w-duty table th">`
+              : '')
+          );
+        if (f.t === 'area') return `<textarea ${a} spellcheck="false">${esc(v)}</textarea>`;
+        return lb + `<input type="${f.t || 'text'}" ${a} value="${esc(v)}">`;
+      }
+      const zone = (list, i) => `<div class="dz" data-z="${zones.push({ list, i }) - 1}"></div>`;
+      function blocksHTML(list) {
+        let h = zone(list, 0);
+        list.forEach((b, i) => {
+          const d = B[b.type];
+          if (!d) return;
+          const bi = reg.push({ list, b }) - 1;
+          h +=
+            `<div class="blk" style="--c:${d.c}"><div class="bh"><span class="grip" draggable="true" data-b="${bi}" title="끌어서 이동">⠿ ${d.n}</span>${d.f.map(f => fieldHTML(bi, b, f)).join('')}<button class="x" data-rm="${bi}" title="삭제">✕</button></div>` +
+            (d.kids
+              ? `<div class="kids">${blocksHTML(b.children)}</div><div class="else">아니면</div><div class="kids">${blocksHTML((b.else = b.else || []))}</div>`
+              : '') +
+            '</div>' +
+            zone(list, i + 1);
+        });
+        return h;
+      }
+      function render() {
+        CC.applyTheme(db);
+        const g = isG() && G();
+        $('#left').innerHTML =
+          `<h1><span class="brand"><i class="eye"><i></i></i>한눈에</span>개발 에디터</h1>` +
+          `<h4>탐색기 <button class="sm pri" data-act="new-gui" style="float:right">+ UI</button></h4>` +
+          guis
+            .map(
+              x =>
+                `<div class="sc ${'g:' + x.id === cur ? 'on' : ''}" data-sel="g:${x.id}"><input type="checkbox" data-gon="${x.id}" ${x.on ? 'checked' : ''} title="관제에 표시"><span class="nm ${x.on ? '' : 'off'}">${esc(x.name)}</span><span class="badge">${x.place === 'widget' ? '위젯' : '화면'}</span><button class="sm bad" data-grm="${x.id}" title="삭제">×</button></div>${'g:' + x.id === cur ? '<div class="ue-tree" id="ue-tree"></div>' : ''}`
+            )
+            .join('') +
+          (guis.length
+            ? ''
+            : '<p class="dim" style="font-size:12px">"+ UI" 를 눌러 화면을 만들고, 그 안에 상자 · 글자 · 버튼 · 스크립트를 넣습니다.</p>') +
+          `<h4>UI 예제</h4>${Object.keys(GEX)
+            .slice(1)
+            .map(k => `<div class="var" data-gex="${esc(k)}">${esc(k)}</div>`)
+            .join('')}` +
+          `<h4>스크립트 예제 <span style="font-weight:400">(고른 개체 안에 넣기)</span></h4>${Object.keys(EX)
+            .map(k => `<div class="var" data-ex="${esc(k)}">${esc(k)}</div>`)
+            .join('')}` +
+          `<details ${isW() ? 'open' : ''}><summary><h4 style="display:inline-block">기본 위젯 코드</h4></summary>${Object.keys(
+            WSRC
+          )
+            .map(
+              k =>
+                `<div class="sc ${cur === 'w:' + k ? 'on' : ''}" data-sel="w:${k}">${wcode[k] ? `<input type="checkbox" data-won="${k}" ${wcode[k].on ? 'checked' : ''} title="수정본 사용">` : ''}<span class="nm">${esc(CC.WIDGETS[k] || k)}</span>${wcode[k] ? '<span class="badge">수정됨</span>' : ''}</div>`
+            )
+            .join('')}</details>` +
+          (BOOT
+            ? `<details ${isP() ? 'open' : ''}><summary><h4 style="display:inline-block">프로그램 코드</h4>${Object.keys(pov).length ? ' <span class="badge">수정 ' + Object.keys(pov).length + '</span>' : ''}</summary>${Object.keys(
+                PNAME
+              )
+                .filter(k => k in BOOT.orig)
+                .map(
+                  k =>
+                    `<div class="sc ${cur === 's:' + k ? 'on' : ''}" data-sel="s:${k}"><span class="nm">${esc(PNAME[k])}</span>${k in pdraft ? '<span class="badge">저장 안 됨</span>' : k in pov ? '<span class="badge">수정됨</span>' : ''}</div>`
+                )
+                .join(
+                  ''
+                )}<div class="row" style="margin-top:6px"><button class="sm" data-act="pexport">수정본 HTML 내려받기</button><button class="sm bad" data-act="pclear" ${Object.keys(pov).length ? '' : 'disabled'}>모든 수정 되돌리기</button></div></details>`
+            : '') +
+          `<h4>파일</h4><div class="row"><button class="sm" data-act="export">내보내기</button><button class="sm" data-act="import">가져오기</button><input type="file" id="ifile" accept=".json" hidden></div>` +
+          `<h4>바로가기</h4><div class="row"><button class="sm" data-act="open-control">관제 화면</button><button class="sm" data-act="open-admin">관리 화면</button></div>`;
+        reg = [];
+        zones = [];
+        if (g) return UE.open(g, now => save(now));
+        UE.close();
+        if (isW()) {
+          const k = wid(),
+            o = wcode[k];
+          $('#mid').innerHTML =
+            `<div class="hat"><b style="font-size:16px">${esc(CC.WIDGETS[k] || k)} 위젯</b><span class="badge" style="background:#fff;color:#3d5a2a;border-color:#fff">${o ? (o.on ? '수정본 사용 중' : '수정본 꺼짐') : '기본 코드'}</span><span class="sp"></span><label style="font-weight:400;font-size:13px"><input type="checkbox" id="wrapon" ${wrapOn ? 'checked' : ''}> 긴 줄 접기</label><button class="sm" data-act="wcheck" style="color:#1f2a1a;background:#fff">문법 검사</button><button class="sm bad" data-act="wreset" ${o ? '' : 'disabled'}>기본 코드로 되돌리기</button></div>` +
+            `<div class="code"><pre id="ln"></pre><textarea id="code" spellcheck="false">${esc(o ? o.code : WSRC[k])}</textarea></div><div id="msg" class="dim">고치면 바로 관제 화면에 반영됩니다. 오류가 나면 관제는 기본 코드로 계속 동작합니다.</div>`;
+          lines();
+          $('#right').innerHTML =
+            `<h4 style="margin-top:0">위젯 코드 구조</h4><div class="ref"><div><code>head()</code><br>제목 줄 오른쪽에 들어갈 HTML (없어도 됨)</div><div><code>body()</code><br>위젯 내용 HTML 을 돌려주는 함수</div><div><code>db</code> <code>CC</code> <code>esc()</code> <code>today()</code> <code>pl(사람)</code> <code>list(사람들)</code> 을 그대로 쓸 수 있습니다.</div></div>` +
+            refHTML(true);
+          return;
+        }
+        if (isP()) {
+          const k = pid(),
+            bad = BOOT.bad.find(x => x[0] === k);
+          $('#mid').innerHTML =
+            `<div class="hat"><b style="font-size:16px">${esc(PNAME[k] || k)}</b><span class="badge" style="background:#fff;color:#3d5a2a;border-color:#fff">${k in pdraft ? '저장 안 됨' : k in pov ? '수정본' : '원본'}</span><input id="pfind" placeholder="찾기 (Enter)" style="width:170px;color:#1f2a1a"><span class="sp"></span><button class="sm" data-act="pcheck" style="color:#1f2a1a;background:#fff">문법 검사</button><button class="sm" data-act="psave" style="color:#1f2a1a;background:#fff" ${k in pdraft ? '' : 'disabled'}>저장 · 적용</button><button class="sm bad" data-act="preset" ${k in pdraft || k in pov ? '' : 'disabled'}>원본으로 되돌리기</button></div>` +
+            `<div class="code"><pre id="ln"></pre><textarea id="code" spellcheck="false" wrap="off">${esc(ptext(k))}</textarea></div><div id="msg" class="${bad ? 'badc' : 'dim'}">${bad ? '저장된 수정본에 문법 오류가 있어 지금은 원본으로 동작 중입니다: ' + esc(bad[1]) : '"저장 · 적용"을 누르면 이 PC 에 저장되고, 관제 화면은 바로 다시 열립니다. 관리 · 에디터는 새로고침(F5) 후 적용됩니다.'}</div>`;
+          lines();
+          $('#right').innerHTML =
+            `<h4 style="margin-top:0">프로그램 코드 고치기</h4><div class="ref"><div>한눈에가 돌아가는 <b>원본 코드</b>입니다. 문구 · 계산 기준 · 화면 구성 등 무엇이든 여기서 고칠 수 있습니다.</div>` +
+            `<div><b>찾기</b> 칸에 화면에 보이는 글자를 넣고 Enter 를 누르면 그 코드로 갑니다. 이 파일에 없으면 어느 파일에 있는지 알려 줍니다.</div>` +
+            `<div><b>저장 · 적용</b> — 문법 검사를 통과해야 저장됩니다. 고친 내용은 <b>이 PC 의 브라우저</b>에만 저장됩니다.</div>` +
+            `<div><b>수정본 HTML 내려받기</b> — 고친 내용을 원본으로 담은 새 <code>한눈에.html</code> 을 만듭니다. 다른 PC 로 옮기거나 브라우저 기록을 지워도 남게 하려면 이 파일로 바꿔 쓰세요.</div>` +
+            `<div><b>화면이 안 열릴 때</b> — 주소 끝에 <code>&amp;safe</code> 를 붙여 여세요 (예: <code>한눈에.html?editor&amp;safe</code>). 수정을 무시하고 원본으로 열리므로 여기서 고치거나 되돌릴 수 있습니다. 시작 화면에도 같은 링크가 나옵니다.</div>` +
+            `<div class="dim">${BOOT.safe ? '<b>지금은 안전 모드입니다 (원본으로 실행 중).</b> ' : ''}${BOOT.used.length ? '적용 중인 수정: ' + BOOT.used.map(x => esc(PNAME[x] || x)).join(', ') : ''}</div></div>`;
+          return;
+        }
+        $('#mid').innerHTML =
+          `<h2 style="margin-top:0">UI 가 없습니다</h2><p class="dim">화면(UI)을 만들고 그 안에 상자 · 글자 · 버튼을 놓은 뒤, 개체 안에 스크립트를 넣어 동작을 붙입니다.<br>왼쪽의 "+ UI" 또는 예제를 눌러 시작하세요.</p>`;
+        $('#right').innerHTML = refHTML();
+      }
+      /* UI 트리 안의 블록 스크립트를 골랐을 때: 가운데 = 블록 작업판, 오른쪽 = 블록 목록 */
+      UE.blockView = n => {
+        reg = [];
+        zones = [];
+        const tr = n.p.Trig,
+          bl = n.p.Blocks;
+        return (
+          `<div class="hat"><span>언제:</span><select id="trig">${TRIG.map(([k, t]) => `<option value="${k}" ${tr.type === k ? 'selected' : ''}>${t}</option>`).join('')}</select>${tr.type === 'time' ? `<input type="time" id="tat" value="${esc(tr.at || '21:20')}">` : ''}<span class="sp"></span><button class="sm" data-act="view-code" style="color:#1f2a1a;background:#fff">코드 보기</button><button class="sm" data-act="to-code" style="color:#1f2a1a;background:#fff">Luau 스크립트로 변환</button></div>` +
+          `<div class="ws">${blocksHTML(bl)}${bl.length ? '' : '<p class="dim">오른쪽 블록을 끌어다 놓거나 눌러서 추가하세요.</p>'}</div>`
+        );
+      };
+      UE.blockSide = () =>
+        `<h4>블록</h4>` +
+        Object.entries(B)
+          .filter(([k]) => k !== 'js')
+          .map(
+            ([k, d]) =>
+              `<div class="pal" draggable="true" data-new="${k}" style="--c:${d.c}"><b>${d.n}</b><small>${d.h}</small></div>`
+          )
+          .join('') +
+        refHTML();
+      function refHTML(code) {
+        const v = CC.vars(db);
+        return (
+          `<h4 ${code ? 'style="margin-top:0"' : ''}>쓸 수 있는 값 <span style="font-weight:400">(눌러서 넣기)</span></h4>` +
+          Object.entries(v)
+            .map(([k, x]) => `<span class="var" data-var="{${k}}" title="지금 값: ${esc(x)}">{${k}}</span>`)
+            .join('') +
+          (code === 'lua'
+            ? `<h4>코드에서 쓰는 명령 (Luau)</h4><div class="ref">
 <div><code>Data:Banner(글, 색, 초)</code><br>화면 위 알림 배너</div><div><code>Data:Card(제목, 내용)</code><br>커스텀 위젯에 카드 추가</div>
 <div><code>Data:Css(선택자, 속성, 값)</code> · <code>Data:Hide(선택자)</code> · <code>Data:SetText(선택자, 글)</code></div><div><code>Data:Beep()</code> · <code>Data:Toast(글)</code> · <code>Data:OpenTool("timer")</code></div>
 <div><code>Data:Get("현재원")</code> 위 값 읽기 · <code>Data:Format("{현재원}명")</code></div><div><code>Data:GetPeople()</code> → { Name, Rank, Category, Squad, Room, Status, Discharge, Birth }</div>
 <div><code>Data:GetAway("휴가")</code> · <code>Data:GetDuty(0)</code> · <code>Data:GetNotices()</code> · <code>Data:GetEvents(0)</code> · <code>Data:DaysUntil("2027-01-01")</code></div>
-<div><code>task.wait(초)</code> · <code>task.delay(초, f)</code> · <code>print(…)</code></div><div class="dim">위젯 선택자: ${Object.keys(CC.WIDGETS).map(k => '#w-' + k).join(', ')}</div></div>`
-    : code ? `<h4>코드에서 쓰는 명령</h4><div class="ref">
+<div><code>task.wait(초)</code> · <code>task.delay(초, f)</code> · <code>print(…)</code></div><div class="dim">위젯 선택자: ${Object.keys(
+                CC.WIDGETS
+              )
+                .map(k => '#w-' + k)
+                .join(', ')}</div></div>`
+            : code
+              ? `<h4>코드에서 쓰는 명령</h4><div class="ref">
 <div><code>api.banner(글, 색, 초)</code><br>화면 위 알림 배너</div><div><code>api.card(제목, 내용)</code><br>커스텀 위젯에 카드 추가</div>
 <div><code>api.css(선택자, 속성, 값)</code> / <code>api.css('규칙')</code><br>모양 바꾸기</div><div><code>api.hide(선택자)</code> · <code>api.text(선택자, 글)</code></div>
 <div><code>api.beep()</code> · <code>api.toast(글)</code></div><div><code>api.t('{현재원}명')</code><br>{값} 을 실제 값으로 바꾼 글</div>
 <div><code>vars.현재원</code><br>위 값들을 직접 읽기</div><div><code>db</code><br>전체 자료 (db.people, db.events, db.duties, db.surveys, db.notices …)</div>
 <div><code>CC.today()</code> <code>CC.pl(사람)</code> <code>CC.active(db)</code> <code>CC.awayOn(db, 날짜, '휴가')</code> <code>CC.birthdays(db, 날짜)</code> <code>CC.disOf(사람)</code> <code>CC.diffDays(a, b)</code></div>
-<div class="dim">위젯 선택자: ${Object.keys(CC.WIDGETS).map(k => '#w-' + k).join(', ')}</div>
-<div class="dim">자료를 고치려면 <code>CC.update(d =&gt; { … })</code> — 매 분 실행되는 스크립트 안에서는 쓰지 마세요.</div></div>` : '');
-}
-let wrapOn = localStorage.getItem('cc_wrap') !== '0';
-function lines() {
-  const c = $('#code'); if (!c) return; const wrap = wrapOn && isW(), L = c.value.split('\n'); c.parentNode.classList.toggle('wrap', wrap);
-  if (!wrap) $('#ln').textContent = L.map((_, i) => i + 1).join('\n');
-  else { // 줄마다 화면에서 몇 줄을 차지하는지 재서 번호 사이를 띄운다
-    let m = $('.code-mir'); if (!m) { m = document.createElement('div'); m.className = 'code-mir'; document.body.append(m); }
-    m.style.width = (c.clientWidth - 20) + 'px'; m.innerHTML = L.map(l => `<div>${esc(l) || '&#8203;'}</div>`).join('');
-    const lh = 19.5; $('#ln').textContent = [...m.children].map((d, i) => (i + 1) + '\n'.repeat(Math.max(1, Math.round(d.offsetHeight / lh)) - 1)).join('\n'); m.innerHTML = '';
-  }
-  $('#ln').scrollTop = c.scrollTop;
-}
-addEventListener('resize', () => { if (isW()) lines(); });
-function insert(el, text) { const a = el.selectionStart, b = el.selectionEnd; el.setRangeText(text, a, b, 'end'); el.dispatchEvent(new Event('input', { bubbles: true })); el.focus(); }
+<div class="dim">위젯 선택자: ${Object.keys(CC.WIDGETS)
+                  .map(k => '#w-' + k)
+                  .join(', ')}</div>
+<div class="dim">자료를 고치려면 <code>CC.update(d =&gt; { … })</code> — 매 분 실행되는 스크립트 안에서는 쓰지 마세요.</div></div>`
+              : '')
+        );
+      }
+      let wrapOn = localStorage.getItem('cc_wrap') !== '0';
+      function lines() {
+        const c = $('#code');
+        if (!c) return;
+        const wrap = wrapOn && isW(),
+          L = c.value.split('\n');
+        c.parentNode.classList.toggle('wrap', wrap);
+        if (!wrap) $('#ln').textContent = L.map((_, i) => i + 1).join('\n');
+        else {
+          // 줄마다 화면에서 몇 줄을 차지하는지 재서 번호 사이를 띄운다
+          let m = $('.code-mir');
+          if (!m) {
+            m = document.createElement('div');
+            m.className = 'code-mir';
+            document.body.append(m);
+          }
+          m.style.width = c.clientWidth - 20 + 'px';
+          m.innerHTML = L.map(l => `<div>${esc(l) || '&#8203;'}</div>`).join('');
+          const lh = 19.5;
+          $('#ln').textContent = [...m.children]
+            .map((d, i) => i + 1 + '\n'.repeat(Math.max(1, Math.round(d.offsetHeight / lh)) - 1))
+            .join('\n');
+          m.innerHTML = '';
+        }
+        $('#ln').scrollTop = c.scrollTop;
+      }
+      addEventListener('resize', () => {
+        if (isW()) lines();
+      });
+      function insert(el, text) {
+        const a = el.selectionStart,
+          b = el.selectionEnd;
+        el.setRangeText(text, a, b, 'end');
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.focus();
+      }
 
-/* ---------- 이벤트 ---------- */
-let lastField = null;
-const A = {
-  wcheck() { const e = wcheck($('#code').value); msg(e ? '문법 오류: ' + e : '문법 이상 없음', e); },
-  async wreset() { if (await CC.confirm('고친 내용을 지우고 기본 코드로 되돌릴까요?')) { delete wcode[wid()]; save(1); render(); } },
-  'new-gui'() { addGui('빈 화면'); },
-  test() { if (isG()) return UE.togglePlay(); if (isW()) return A.wcheck(); },
-  'view-code'() { CC.modal('생성된 코드 (Luau)', `<pre style="white-space:pre-wrap;font-family:Consolas,monospace;font-size:13px;margin:0">${esc(toCode(S().blocks) || '-- 블록이 없습니다')}</pre>`); },
-  'to-code'() { const s = S(), RO = { load: 'Load', minute: 'Minute', time: 'Time', data: 'Data' }; s.node.p.Disabled = true; addScript({ c: 'LocalScript', p: { RunOn: RO[s.trigger.type] || 'Load', At: s.trigger.at || '21:20', Source: `-- "${s.name}" 블록에서 변환됨\n${toCode(s.blocks)}\n` } }, s.name + 'Code'); CC.toast('Luau 스크립트를 새로 만들고, 원래 블록 스크립트는 꺼 두었습니다'); },
-  export() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(guis, null, 1)], { type: 'application/json' })); a.download = `한눈에_UI_${CC.today()}.json`; a.click(); },
-  import() { $('#ifile').click(); },
-  'open-control'() { window.open(CC.page('control'), 'cc_control'); }, 'open-admin'() { window.open(CC.page('admin'), 'cc_admin'); }
-};
-function msg(t, bad) { const m = $('#msg'); if (m) { m.textContent = t; m.className = bad ? 'badc' : 'ok'; } else CC.toast(t); }
-document.addEventListener('click', async e => {
-  const t = e.target;
-  if (isG() && G() && UE.click(e)) return;
-  if (t.dataset.gon) { guis.find(x => x.id === t.dataset.gon).on = t.checked; save(1); return render(); }
-  if (t.dataset.grm) { const x = guis.find(y => y.id === t.dataset.grm); if (await CC.confirm(`"${x.name}" UI 를 삭제할까요?`)) { guis = guis.filter(y => y !== x); if (cur === 'g:' + x.id) cur = guis[0] ? 'g:' + guis[0].id : null; save(1); render(); } return; }
-  if (t.dataset.gex) return addGui(t.dataset.gex);
-  if (t.dataset.won) { wcode[t.dataset.won].on = t.checked; save(1); return render(); }
-  const a = t.closest('[data-act]'); if (a) return A[a.dataset.act]();
-  if (t.dataset.rm) { const r = reg[+t.dataset.rm]; UE.snap(); r.list.splice(r.list.indexOf(r.b), 1); save(1); return UE.redraw(); }
-  if (t.dataset.ex) { addScript(EX[t.dataset.ex], t.dataset.ex.replace(/ \(.*/, '').replace(/ /g, '')); return; }
-  if (t.dataset.var) { const el = lastField && document.contains(lastField) ? lastField : $('#code'); if (el) insert(el, t.dataset.var); else CC.toast('먼저 값을 넣을 입력칸을 누르세요'); return; }
-  const p = t.closest('.pal'); if (p && S()) { UE.snap(); S().blocks.push(newBlock(p.dataset.new)); save(1); return UE.redraw(); }
-  const sc = t.closest('[data-sel]'); if (sc) { cur = sc.dataset.sel; render(); }
-});
-document.addEventListener('focusin', e => { if (e.target.matches('.bh input[type=text],.bh textarea,#code')) lastField = e.target; });
-document.addEventListener('input', e => {
-  const t = e.target, s = S();
-  if (isG() && G()) { if (t.id === 'code') { UE.codeInput(t.value); lines(); return; } if (UE.input(e)) return; }
-  if (t.id === 'code' && isW()) { const k = wid(), had = !!wcode[k]; if (t.value === WSRC[k]) delete wcode[k]; else wcode[k] = { code: t.value, on: had ? wcode[k].on : true }; lines(); save(); if (had !== !!wcode[k]) { const a = t.selectionStart; render(); const c = $('#code'); c.focus(); c.setSelectionRange(a, a); } return; }
-  if (t.dataset.b !== undefined && t.dataset.f) { reg[+t.dataset.b].b.args[t.dataset.f] = t.type === 'number' ? +t.value : t.value; save(); if (t.dataset.f === 'target') UE.redraw(); }
-  else if (t.id === 'tat' && s) { s.trigger.at = t.value; save(); }
-  else if (t.id === 'trig' && s) { UE.snap(); s.trigger.type = t.value; if (t.value === 'time' && !s.trigger.at) s.trigger.at = '21:20'; save(1); UE.redraw(); }
-});
-document.addEventListener('change', e => {
-  const t = e.target; if (t.id === 'wrapon') { wrapOn = t.checked; localStorage.setItem('cc_wrap', wrapOn ? '1' : '0'); return lines(); } if (isG() && G() && UE.change(e)) { if (t.id === 'ue-name' || t.id === 'ue-place' || t.id === 'ue-on') { const a = document.activeElement; $('#left').querySelectorAll('.sc.on .nm').forEach(x => x.textContent = G().name); } return; } if (t.id === 'sname') render();
-  if (t.id === 'ifile' && t.files[0]) { const r = new FileReader(); r.onload = () => { try { const a = JSON.parse(r.result); if (!Array.isArray(a) || !a.length) throw 0;
-    if (a[0].def) { a.forEach(x => { x.id = CC.uid(); x.on = false; UE.fix(x.def); guis.push(x); }); save(1); }
-    else { save(1); CC.update(d => { d.scripts = a.map(x => Object.assign({ trigger: { type: 'load', at: '' }, blocks: [], code: '' }, x, { id: CC.uid(), enabled: false })); }); guis = JSON.parse(JSON.stringify(CC.load().guis)); } // 예전 스크립트 파일 → "스크립트" UI 안으로
-    render(); CC.toast(a.length + '개를 가져왔습니다 (꺼진 상태)'); } catch (x) { CC.alert('파일을 읽을 수 없습니다.'); } }; r.readAsText(t.files[0]); t.value = ''; }
-});
-document.addEventListener('scroll', e => { if (e.target.id === 'code') $('#ln').scrollTop = e.target.scrollTop; }, true);
-const isLua = () => isG() && !!G();
-document.addEventListener('input', e => { if (e.target.id === 'code' && isLua()) { LC.setContext(isG() ? UE.scriptCtx() : null); LC.update(e.target); } });
-document.addEventListener('pointerdown', e => { LC.close(); if (isG() && G()) UE.down(e); });
-document.addEventListener('keydown', e => {
-  if (e.target.id === 'code' && isLua()) { LC.setContext(isG() ? UE.scriptCtx() : null); if (LC.key(e)) return; }
-  if (isG() && G() && UE.key(e)) return;
-  if (e.target.id !== 'code') return;
-  if (e.key === 'Tab') { e.preventDefault(); insert(e.target, isLua() ? '\t' : '  '); }
-  else if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); A.test(); }
-  else if (e.key === 'Enter' && isLua()) { e.preventDefault(); LC.enter(e.target); e.target.dispatchEvent(new Event('input', { bubbles: true })); LC.close(); }
-  else if (e.key === 'Enter') { e.preventDefault(); const v = e.target.value, a = e.target.selectionStart, ls = v.lastIndexOf('\n', a - 1) + 1, ind = v.slice(ls, a).match(/^\s*/)[0] + (/[{(\[]\s*$/.test(v.slice(ls, a)) ? '  ' : ''); insert(e.target, '\n' + ind); }
-});
-/* 끌어다 놓기 */
-document.addEventListener('dragstart', e => {
-  if (isG() && UE.dragstart(e)) return;
-  const t = e.target; if (!t.dataset) return;
-  if (t.dataset.new) drag = { type: t.dataset.new }; else if (t.classList.contains('grip')) { drag = { r: reg[+t.dataset.b] }; try { e.dataTransfer.setDragImage(t.closest('.blk'), 10, 10); } catch (x) { } } else return;
-  e.dataTransfer.setData('text/plain', 'b'); e.dataTransfer.effectAllowed = 'move'; setTimeout(() => document.body.classList.add('dragging'));
-});
-document.addEventListener('dragend', () => { drag = null; document.body.classList.remove('dragging'); document.querySelectorAll('.dz.over').forEach(z => z.classList.remove('over')); });
-document.addEventListener('dragover', e => { if (isG() && UE.dragover(e)) return; const z = e.target.closest && e.target.closest('.dz'); document.querySelectorAll('.dz.over').forEach(x => x !== z && x.classList.remove('over')); if (z && drag) { e.preventDefault(); z.classList.add('over'); } });
-const inside = (b, list) => b.children === list || b.else === list || (b.children || []).concat(b.else || []).some(c => inside(c, list));
-document.addEventListener('drop', e => {
-  if (isG() && UE.drop(e)) return;
-  const z = e.target.closest && e.target.closest('.dz'); if (!z || !drag) return; e.preventDefault();
-  const tg = zones[+z.dataset.z]; let i = tg.i; UE.snap();
-  if (drag.type) tg.list.splice(i, 0, newBlock(drag.type));
-  else { const { list, b } = drag.r; if (inside(b, tg.list)) return CC.toast('블록을 자기 자신 안으로는 옮길 수 없습니다'); const si = list.indexOf(b); list.splice(si, 1); if (list === tg.list && si < i) i--; tg.list.splice(i, 0, b); }
-  drag = null; document.body.classList.remove('dragging'); save(1); UE.redraw();
-});
-CC.sub((d, local) => { db = d; if (local) return; const ae = document.activeElement; if (ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) return; wcode = JSON.parse(JSON.stringify(db.widgetCode || {})); guis = JSON.parse(JSON.stringify(db.guis || [])); if (isG() && !G()) cur = guis[0] ? 'g:' + guis[0].id : null; render(); });
-render();
-</script>
-</body>
+      /* ---------- 이벤트 ---------- */
+      let lastField = null;
+      const A = {
+        pcheck() {
+          const e = BOOT.check(pid(), $('#code').value);
+          msg(e ? '문법 오류: ' + e : '문법 이상 없음', e);
+          return !e;
+        },
+        psave() {
+          const k = pid(),
+            v = $('#code').value;
+          if (!A.pcheck()) return CC.alert('문법 오류가 있어 저장하지 않았습니다.\n아래에 표시된 오류를 고친 뒤 다시 저장하세요.');
+          if (v === BOOT.orig[k]) delete pov[k];
+          else pov[k] = v;
+          delete pdraft[k];
+          if (!pstore()) return;
+          render();
+          msg('저장했습니다. 관제 화면은 바로 다시 열리고, 관리 · 에디터는 새로고침(F5) 후 적용됩니다.');
+        },
+        async preset() {
+          const k = pid();
+          if (!(await CC.confirm(`"${PNAME[k] || k}" 를 원본으로 되돌릴까요?\n고친 내용은 사라집니다.`))) return;
+          delete pov[k];
+          delete pdraft[k];
+          pstore();
+          render();
+        },
+        async pclear() {
+          if (!(await CC.confirm('고친 프로그램 코드를 모두 지우고 원본으로 되돌릴까요?'))) return;
+          pov = {};
+          pdraft = {};
+          pstore();
+          render();
+          CC.toast('모두 원본으로 되돌렸습니다');
+        },
+        async pexport() {
+          if (Object.keys(pdraft).length && !(await CC.confirm('저장하지 않은 내용은 빠집니다. 계속할까요?'))) return;
+          const src = Object.assign({}, BOOT.orig),
+            bad = [];
+          Object.keys(pov).forEach(k => {
+            if (!(k in src)) return;
+            if (BOOT.check(k, pov[k])) bad.push(PNAME[k] || k);
+            else src[k] = pov[k];
+          });
+          const html = BOOT.export(src);
+          if (!html) return CC.alert('파일을 만들지 못했습니다.');
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+          a.download = '한눈에.html';
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+          CC.alert(
+            '고친 내용을 원본으로 담은 한눈에.html 을 내려받았습니다.\n기존 파일과 바꿔 쓰면 다른 PC 에서도 그대로 동작합니다.' +
+              (bad.length ? '\n\n문법 오류로 빠진 것: ' + bad.join(', ') : '')
+          );
+        },
+        wcheck() {
+          const e = wcheck($('#code').value);
+          msg(e ? '문법 오류: ' + e : '문법 이상 없음', e);
+        },
+        async wreset() {
+          if (await CC.confirm('고친 내용을 지우고 기본 코드로 되돌릴까요?')) {
+            delete wcode[wid()];
+            save(1);
+            render();
+          }
+        },
+        'new-gui'() {
+          addGui('빈 화면');
+        },
+        test() {
+          if (isG()) return UE.togglePlay();
+          if (isW()) return A.wcheck();
+          if (isP()) return A.pcheck();
+        },
+        'view-code'() {
+          CC.modal(
+            '생성된 코드 (Luau)',
+            `<pre style="white-space:pre-wrap;font-family:Consolas,monospace;font-size:13px;margin:0">${esc(toCode(S().blocks) || '-- 블록이 없습니다')}</pre>`
+          );
+        },
+        'to-code'() {
+          const s = S(),
+            RO = { load: 'Load', minute: 'Minute', time: 'Time', data: 'Data' };
+          s.node.p.Disabled = true;
+          addScript(
+            {
+              c: 'LocalScript',
+              p: {
+                RunOn: RO[s.trigger.type] || 'Load',
+                At: s.trigger.at || '21:20',
+                Source: `-- "${s.name}" 블록에서 변환됨\n${toCode(s.blocks)}\n`
+              }
+            },
+            s.name + 'Code'
+          );
+          CC.toast('Luau 스크립트를 새로 만들고, 원래 블록 스크립트는 꺼 두었습니다');
+        },
+        export() {
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(new Blob([JSON.stringify(guis, null, 1)], { type: 'application/json' }));
+          a.download = `한눈에_UI_${CC.today()}.json`;
+          a.click();
+        },
+        import() {
+          $('#ifile').click();
+        },
+        'open-control'() {
+          window.open(CC.page('control'), 'cc_control');
+        },
+        'open-admin'() {
+          window.open(CC.page('admin'), 'cc_admin');
+        }
+      };
+      function msg(t, bad) {
+        const m = $('#msg');
+        if (m) {
+          m.textContent = t;
+          m.className = bad ? 'badc' : 'ok';
+        } else CC.toast(t);
+      }
+      document.addEventListener('click', async e => {
+        const t = e.target;
+        if (isG() && G() && UE.click(e)) return;
+        if (t.dataset.gon) {
+          guis.find(x => x.id === t.dataset.gon).on = t.checked;
+          save(1);
+          return render();
+        }
+        if (t.dataset.grm) {
+          const x = guis.find(y => y.id === t.dataset.grm);
+          if (await CC.confirm(`"${x.name}" UI 를 삭제할까요?`)) {
+            guis = guis.filter(y => y !== x);
+            if (cur === 'g:' + x.id) cur = guis[0] ? 'g:' + guis[0].id : null;
+            save(1);
+            render();
+          }
+          return;
+        }
+        if (t.dataset.gex) return addGui(t.dataset.gex);
+        if (t.dataset.won) {
+          wcode[t.dataset.won].on = t.checked;
+          save(1);
+          return render();
+        }
+        const a = t.closest('[data-act]');
+        if (a) return A[a.dataset.act]();
+        if (t.dataset.rm) {
+          const r = reg[+t.dataset.rm];
+          UE.snap();
+          r.list.splice(r.list.indexOf(r.b), 1);
+          save(1);
+          return UE.redraw();
+        }
+        if (t.dataset.ex) {
+          addScript(EX[t.dataset.ex], t.dataset.ex.replace(/ \(.*/, '').replace(/ /g, ''));
+          return;
+        }
+        if (t.dataset.var) {
+          const el = lastField && document.contains(lastField) ? lastField : $('#code');
+          if (el) insert(el, t.dataset.var);
+          else CC.toast('먼저 값을 넣을 입력칸을 누르세요');
+          return;
+        }
+        const p = t.closest('.pal');
+        if (p && S()) {
+          UE.snap();
+          S().blocks.push(newBlock(p.dataset.new));
+          save(1);
+          return UE.redraw();
+        }
+        const sc = t.closest('[data-sel]');
+        if (sc) {
+          cur = sc.dataset.sel;
+          render();
+        }
+      });
+      document.addEventListener('focusin', e => {
+        if (e.target.matches('.bh input[type=text],.bh textarea,#code')) lastField = e.target;
+      });
+      document.addEventListener('input', e => {
+        const t = e.target,
+          s = S();
+        if (isG() && G()) {
+          if (t.id === 'code') {
+            UE.codeInput(t.value);
+            lines();
+            return;
+          }
+          if (UE.input(e)) return;
+        }
+        if (t.id === 'code' && isP()) {
+          const k = pid(),
+            had = k in pdraft;
+          if (t.value === (k in pov ? pov[k] : BOOT.orig[k])) delete pdraft[k];
+          else pdraft[k] = t.value;
+          lines();
+          if (had !== k in pdraft) {
+            const a = t.selectionStart,
+              st = t.scrollTop;
+            render();
+            const c = $('#code');
+            c.focus();
+            c.setSelectionRange(a, a);
+            c.scrollTop = st;
+            $('#ln').scrollTop = st;
+          }
+          return;
+        }
+        if (t.id === 'code' && isW()) {
+          const k = wid(),
+            had = !!wcode[k];
+          if (t.value === WSRC[k]) delete wcode[k];
+          else wcode[k] = { code: t.value, on: had ? wcode[k].on : true };
+          lines();
+          save();
+          if (had !== !!wcode[k]) {
+            const a = t.selectionStart;
+            render();
+            const c = $('#code');
+            c.focus();
+            c.setSelectionRange(a, a);
+          }
+          return;
+        }
+        if (t.dataset.b !== undefined && t.dataset.f) {
+          reg[+t.dataset.b].b.args[t.dataset.f] = t.type === 'number' ? +t.value : t.value;
+          save();
+          if (t.dataset.f === 'target') UE.redraw();
+        } else if (t.id === 'tat' && s) {
+          s.trigger.at = t.value;
+          save();
+        } else if (t.id === 'trig' && s) {
+          UE.snap();
+          s.trigger.type = t.value;
+          if (t.value === 'time' && !s.trigger.at) s.trigger.at = '21:20';
+          save(1);
+          UE.redraw();
+        }
+      });
+      document.addEventListener('change', e => {
+        const t = e.target;
+        if (t.id === 'wrapon') {
+          wrapOn = t.checked;
+          localStorage.setItem('cc_wrap', wrapOn ? '1' : '0');
+          return lines();
+        }
+        if (isG() && G() && UE.change(e)) {
+          if (t.id === 'ue-name' || t.id === 'ue-place' || t.id === 'ue-on') {
+            const a = document.activeElement;
+            $('#left')
+              .querySelectorAll('.sc.on .nm')
+              .forEach(x => (x.textContent = G().name));
+          }
+          return;
+        }
+        if (t.id === 'sname') render();
+        if (t.id === 'ifile' && t.files[0]) {
+          const r = new FileReader();
+          r.onload = () => {
+            try {
+              const a = JSON.parse(r.result);
+              if (!Array.isArray(a) || !a.length) throw 0;
+              if (a[0].def) {
+                a.forEach(x => {
+                  x.id = CC.uid();
+                  x.on = false;
+                  UE.fix(x.def);
+                  guis.push(x);
+                });
+                save(1);
+              } else {
+                save(1);
+                CC.update(d => {
+                  d.scripts = a.map(x =>
+                    Object.assign({ trigger: { type: 'load', at: '' }, blocks: [], code: '' }, x, {
+                      id: CC.uid(),
+                      enabled: false
+                    })
+                  );
+                });
+                guis = JSON.parse(JSON.stringify(CC.load().guis));
+              } // 예전 스크립트 파일 → "스크립트" UI 안으로
+              render();
+              CC.toast(a.length + '개를 가져왔습니다 (꺼진 상태)');
+            } catch (x) {
+              CC.alert('파일을 읽을 수 없습니다.');
+            }
+          };
+          r.readAsText(t.files[0]);
+          t.value = '';
+        }
+      });
+      document.addEventListener(
+        'scroll',
+        e => {
+          if (e.target.id === 'code') $('#ln').scrollTop = e.target.scrollTop;
+        },
+        true
+      );
+      const isLua = () => isG() && !!G();
+      document.addEventListener('input', e => {
+        if (e.target.id === 'code' && isLua()) {
+          LC.setContext(isG() ? UE.scriptCtx() : null);
+          LC.update(e.target);
+        }
+      });
+      document.addEventListener('pointerdown', e => {
+        LC.close();
+        if (isG() && G()) UE.down(e);
+      });
+      document.addEventListener('keydown', e => {
+        if (e.target.id === 'code' && isLua()) {
+          LC.setContext(isG() ? UE.scriptCtx() : null);
+          if (LC.key(e)) return;
+        }
+        if (e.target.id === 'pfind' && e.key === 'Enter') {
+          e.preventDefault();
+          return pfind(e.shiftKey ? -1 : 1);
+        }
+        if (isP() && e.ctrlKey && e.key.toLowerCase() === 's') {
+          e.preventDefault();
+          if (pid() in pdraft) A.psave();
+          return;
+        }
+        if (isG() && G() && UE.key(e)) return;
+        if (e.target.id !== 'code') return;
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          insert(e.target, isLua() ? '\t' : '  ');
+        } else if (e.key === 'Enter' && e.ctrlKey) {
+          e.preventDefault();
+          A.test();
+        } else if (e.key === 'Enter' && isLua()) {
+          e.preventDefault();
+          LC.enter(e.target);
+          e.target.dispatchEvent(new Event('input', { bubbles: true }));
+          LC.close();
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          const v = e.target.value,
+            a = e.target.selectionStart,
+            ls = v.lastIndexOf('\n', a - 1) + 1,
+            ind = v.slice(ls, a).match(/^\s*/)[0] + (/[{(\[]\s*$/.test(v.slice(ls, a)) ? '  ' : '');
+          insert(e.target, '\n' + ind);
+        }
+      });
+      /* 끌어다 놓기 */
+      document.addEventListener('dragstart', e => {
+        if (isG() && UE.dragstart(e)) return;
+        const t = e.target;
+        if (!t.dataset) return;
+        if (t.dataset.new) drag = { type: t.dataset.new };
+        else if (t.classList.contains('grip')) {
+          drag = { r: reg[+t.dataset.b] };
+          try {
+            e.dataTransfer.setDragImage(t.closest('.blk'), 10, 10);
+          } catch (x) {}
+        } else return;
+        e.dataTransfer.setData('text/plain', 'b');
+        e.dataTransfer.effectAllowed = 'move';
+        setTimeout(() => document.body.classList.add('dragging'));
+      });
+      document.addEventListener('dragend', () => {
+        drag = null;
+        document.body.classList.remove('dragging');
+        document.querySelectorAll('.dz.over').forEach(z => z.classList.remove('over'));
+      });
+      document.addEventListener('dragover', e => {
+        if (isG() && UE.dragover(e)) return;
+        const z = e.target.closest && e.target.closest('.dz');
+        document.querySelectorAll('.dz.over').forEach(x => x !== z && x.classList.remove('over'));
+        if (z && drag) {
+          e.preventDefault();
+          z.classList.add('over');
+        }
+      });
+      const inside = (b, list) =>
+        b.children === list || b.else === list || (b.children || []).concat(b.else || []).some(c => inside(c, list));
+      document.addEventListener('drop', e => {
+        if (isG() && UE.drop(e)) return;
+        const z = e.target.closest && e.target.closest('.dz');
+        if (!z || !drag) return;
+        e.preventDefault();
+        const tg = zones[+z.dataset.z];
+        let i = tg.i;
+        UE.snap();
+        if (drag.type) tg.list.splice(i, 0, newBlock(drag.type));
+        else {
+          const { list, b } = drag.r;
+          if (inside(b, tg.list)) return CC.toast('블록을 자기 자신 안으로는 옮길 수 없습니다');
+          const si = list.indexOf(b);
+          list.splice(si, 1);
+          if (list === tg.list && si < i) i--;
+          tg.list.splice(i, 0, b);
+        }
+        drag = null;
+        document.body.classList.remove('dragging');
+        save(1);
+        UE.redraw();
+      });
+      CC.sub((d, local) => {
+        db = d;
+        if (local) return;
+        const ae = document.activeElement;
+        if (ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) return;
+        wcode = JSON.parse(JSON.stringify(db.widgetCode || {}));
+        guis = JSON.parse(JSON.stringify(db.guis || []));
+        if (isG() && !G()) cur = guis[0] ? 'g:' + guis[0].id : null;
+        render();
+      });
+      addEventListener('beforeunload', e => {
+        if (Object.keys(pdraft).length) e.preventDefault();
+      });
+      render();
+      CC.lock.watch();
+    </script>
+  </body>
 </html>

@@ -1,531 +1,2004 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>한눈에 · 관제</title>
-<style>
-/*@common.css*/
-body{overflow-y:auto}
-#hd{position:sticky;top:0;z-index:20;height:56px;display:flex;align-items:center;gap:16px;padding:0 16px;background:var(--pn);border-bottom:1px solid var(--ln)}
-#hd .unit{font-size:20px;font-weight:800;letter-spacing:.02em}
-#hd .clock{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--ac)}
-body.dark .nt.sel{color:#1a1305}
-#hd .tick{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:calc((100vh - 56px - 8px)/12 - 8px);gap:8px;padding:8px}
-.w{background:color-mix(in srgb,var(--pn) 90%,transparent);backdrop-filter:blur(6px);border:1px solid var(--ln);border-radius:8px;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
-.w-title{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--ln);font-weight:800;font-size:14px;flex:none}
-.w-title .sp{flex:1}
-/* 좁은 화면: 제목 줄의 글자가 낱자로 접히지 않게 하고, 자리가 모자라면 덩어리째 다음 줄로 */
-.w-title{flex-wrap:wrap;row-gap:4px}.w-title>*{flex-shrink:0;white-space:nowrap}.w-title>.w-name{flex:0 1 auto;min-width:0;max-width:calc(100% - 84px);overflow:hidden;text-overflow:ellipsis}.w-title>.callg{white-space:normal;flex:0 1 auto}.w-title>.sp{flex:1 0 0}
-.w{container-type:inline-size}
-@container (max-width:330px){.w-title{font-size:13px;padding:5px 8px;gap:5px}.w-title .w-ic{display:none}.w-title>.w-name{max-width:calc(100% - 32px)}.w-title .sm,.w-title button:not(.w-fs){padding:2px 6px;font-size:12px}}
-.w-fs{margin-left:auto;flex:none;width:26px;height:26px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dim);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;opacity:.45;transition:opacity .15s,background-color .15s}
-.w-fs .ic{width:15px;height:15px}.w:hover .w-fs,.w.full .w-fs{opacity:1}.w-fs:hover{background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--ac)}
-.w-title .sp~.w-fs{margin-left:0}
-.w-gui>.w-fs{position:absolute;top:6px;right:6px;z-index:5;background:color-mix(in srgb,var(--pn) 80%,transparent);opacity:0}.w.w-gui{position:relative}
-/* 패널 하나만 창 전체로 */
-.w.full{position:fixed!important;inset:0;z-index:70;border-radius:0;border:0;background:var(--pn);backdrop-filter:none;animation:cc-full .22s ease-out;box-shadow:none}
-@keyframes cc-full{from{opacity:.4;transform:scale(.97)}to{opacity:1;transform:none}}
-.w.full .w-title{padding:10px 16px;font-size:18px}.w.full .w-body{padding:14px 18px}
-.w{animation:cc-up .45s ease-out backwards;transition:box-shadow .2s,border-color .2s}
-.w:nth-child(2){animation-delay:.05s}.w:nth-child(3){animation-delay:.1s}.w:nth-child(4){animation-delay:.15s}.w:nth-child(5){animation-delay:.2s}.w:nth-child(6){animation-delay:.25s}.w:nth-child(n+7){animation-delay:.3s}
-.w:hover{box-shadow:0 4px 18px rgba(0,0,0,.08)}
-.banner{animation:cc-down .35s cubic-bezier(.2,.9,.3,1.2)}
-.place{transition:border-color .15s,background-color .15s,transform .15s}.place.over{background:color-mix(in srgb,var(--ac) 10%,transparent);transform:scale(1.02)}
-.w-ic{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:7px;background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--ac);font-size:13px}
-.opts .ic{width:22px;height:22px;color:var(--ac);margin-right:8px;vertical-align:-5px}
-.w-body{flex:1;min-height:0;overflow:auto;padding:8px 10px;word-break:keep-all;overflow-wrap:anywhere}
-#w-calendar .w-body{padding:2px;overflow:auto}
-#w-calendar .cal .it{white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
-#w-calendar .dense .cal{border-spacing:2px}#w-calendar .dense .cal .cell{min-height:0;padding:2px 3px;gap:1px}#w-calendar .dense .cal th{height:18px;padding:0}#w-calendar .dense .cal .dn{font-size:13px}#w-calendar .dense .cal td.hasn .cell{padding-bottom:18px}
-.sec{margin-bottom:8px}.sec>h5{margin:0 0 2px;font-size:13px;display:flex;gap:6px;align-items:center}
-.sec>h5 b{color:var(--ac)}
-.item{padding:6px 0;border-bottom:1px solid var(--ln)}.item:last-child{border-bottom:0}
-.item.click{cursor:pointer}.item.click:hover{background:var(--pn2)}
-.sv{border:1px solid var(--ln);border-radius:8px;padding:8px 10px;margin-bottom:8px;cursor:pointer;background:var(--pn2)}
-.sv:hover{border-color:var(--ac)}
-.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;align-items:start}
-.place{border:1.5px solid color-mix(in srgb,var(--c) 45%,var(--ln));border-radius:10px;background:var(--pn);overflow:hidden;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.06)}
-.place.big{grid-column:1/-1}
-.place h4{margin:0;padding:6px 10px;font-size:14px;display:flex;align-items:center;gap:6px;background:color-mix(in srgb,var(--c) 15%,var(--pn));color:color-mix(in srgb,var(--c) 75%,var(--tx));border-bottom:1.5px solid color-mix(in srgb,var(--c) 45%,var(--ln))}
-.place h4 span{flex:1}.place h4 b{background:var(--c);color:#fff;border-radius:11px;min-width:24px;text-align:center;padding:0 7px;font-size:13px}
-.place .pb{padding:8px}.place .tags{display:flex;flex-wrap:wrap;gap:5px}
-.place .empty{color:var(--dim);font-size:12px;text-align:center;padding:8px 0}
-.place .sqs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
-.place .sq{border:1px solid var(--ln);border-radius:8px;padding:6px 8px;background:var(--pn2)}
-.place .sq h5{margin:0 0 5px;font-size:12px;color:var(--dim);display:flex;justify-content:space-between}
-.place.over,.place:hover{border-color:var(--c);box-shadow:0 3px 12px color-mix(in srgb,var(--c) 25%,transparent)}
-.place.away{cursor:default}
-.board .nt{margin:0;display:inline-flex;align-items:center;gap:5px;border:1px solid var(--ln);border-radius:6px;padding:2px 8px 2px 3px;background:var(--pn);font-weight:700;font-size:13.5px;cursor:grab;transition:transform .12s,box-shadow .12s,border-color .12s}
-.board .nt small{font-weight:600;font-size:11px;background:var(--pn2);border-radius:4px;padding:1px 5px;color:var(--dim)}
-.board .nt:hover{border-color:var(--c);transform:translateY(-1px);box-shadow:0 2px 6px rgba(0,0,0,.12)}
-.board .nt.sel{background:var(--ac);color:var(--ac-tx);border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 30%,transparent)}
-.board .nt.off{cursor:default;opacity:.8;font-weight:600}
-.nt{display:inline-block;background:var(--pn2);border:1px solid var(--ln);border-radius:5px;padding:3px 8px;margin:2px;cursor:grab;user-select:none;font-size:13px}
-.nt.sel{background:var(--ac);color:var(--ac-tx);border-color:var(--ac);font-weight:700}
-.tt tr.now td{background:var(--ac);color:var(--ac-tx);font-weight:700}
-#guis{position:fixed;inset:0;z-index:80;pointer-events:none}#guis .gbox{position:absolute;inset:0}#guis .g{pointer-events:auto}
-.w.w-gui{padding:0;overflow:hidden;display:block}.w-gui .gbox{position:relative;width:100%;height:100%}
-#banners{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:90;display:flex;flex-direction:column;gap:6px;width:min(720px,92vw)}
-.banner{padding:12px 18px;border-radius:8px;color:#fff;font-size:17px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4);cursor:pointer}
-.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
-.opts button{padding:16px 6px;font-size:17px;font-weight:700}
-.rp-out{min-height:110px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin-top:12px;padding:14px;border-radius:12px;background:var(--pn2);border:1px dashed var(--ln)}
-.rp-w{font-size:30px;font-weight:800;padding:8px 22px;border-radius:12px;background:var(--ac);color:var(--ac-tx);animation:cc-pop .4s cubic-bezier(.2,.9,.3,1.4) backwards}.rp-w.roll{animation:none;opacity:.55}
-.rp-n{cursor:pointer}.rp-n.x{opacity:.4;text-decoration:line-through}
-.tm{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tm h4{margin:0 0 6px;display:flex;gap:6px;align-items:center}.tm .card{margin:0}
-.tm-d{font-size:54px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;color:var(--ac);margin:8px 0}
-.tm-laps{max-height:150px;overflow:auto;margin-top:8px}.tm-laps div{display:flex;justify-content:space-between;padding:2px 8px;font-variant-numeric:tabular-nums}
-.memos{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:10px;max-height:64vh;overflow:auto}
-.memo{border:1px solid var(--ln);border-radius:10px;padding:8px;background:#fff8d6}.memo.pin{border-color:var(--ac);box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 25%,transparent)}
-.memo textarea{width:100%;min-height:130px;border:0;background:transparent;resize:vertical;font-size:15px;color:#1b1f27}body.dark .memo .dim{color:#667085}
-.my-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.my-h{text-align:center;font-size:12px;font-weight:700;color:var(--dim)}.my-h.su{color:#d92d20}.my-h.sa{color:#2f5bea}
-.my-c{min-height:58px;border:1px solid var(--ln);border-radius:6px;padding:2px 4px;display:flex;flex-direction:column;gap:2px;overflow:hidden}.my-c.past{opacity:.45}.my-c.now{border-color:var(--ac);box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 30%,transparent)}
-.my-d{font-size:11px;color:var(--dim)}.my-i{font-size:11px;color:#fff;border-radius:4px;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bd{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:16px}
-</style>
-</head>
-<body class="light" data-art="eye,monitor">
-<div id="hd"><span class="brand"><i class="eye"><i></i></i>한눈에</span><span class="unit" id="unit"></span><span class="dim" id="date"></span><span class="tick" id="tick"></span><button class="pri" data-act="tools">편의 기능</button><button id="tmchip" data-act="tmchip" data-ic="" style="display:none;font-weight:800;font-variant-numeric:tabular-nums"></button><span class="clock" id="clock"></span></div>
-<div id="grid"></div>
-<div id="guis"></div>
-<div id="banners"></div>
-<style id="fxcss"></style>
-<script>
-/*@common.js*/
-/*@gui.js*/
-</script>
-<script>
-'use strict';
-const { esc, pl, today } = CC; const $ = s => document.querySelector(s);
-let db = CC.load(), cal = new Date(), selTag = null, dutyDay = 0;
-const calc = CC.calcState();
-const fx = {}; // 스크립트별 효과
-let calcBox = null; // 편의 기능 창에 열린 계산기
-const calcHTML = () => CC.view.calcForm(calc, db) + `<div class="calc-out" style="margin-top:10px">${CC.view.calcOut(calc)}</div>`;
-const calcSync = () => { if (calcBox && document.contains(calcBox)) calcBox.innerHTML = calcHTML(); };
-
-const list = (ps, empty) => ps.length ? ps.map(p => `<span class="tag">${esc(pl(p))}</span>`).join('') : `<span class="dim">${empty || '없음'}</span>`;
-const W = {
-  calendar: {
-    head: () =>
-      `<button class="sm" data-act="cal" data-v="-1">◀</button><b style="font-size:17px">${cal.getFullYear()}년 ${cal.getMonth() + 1}월</b><button class="sm" data-act="cal" data-v="1">▶</button><button class="sm" data-act="cal" data-v="0">오늘</button><span class="sp"></span>${CC.view.calLegend()}`,
-    body: () => CC.view.calendar(db, cal.getFullYear(), cal.getMonth(), 5)
-  },
-  today: {
-    body() {
-      const t = today(),
-        sec = (n, ps) => `<div class="sec"><h5>${n} <b>${ps.length}</b></h5>${list(ps)}</div>`;
-      const soon = CC.active(db, t)
-        .map(p => [p, CC.disOf(p)])
-        .filter(x => x[1] && x[1] > t && CC.diffDays(t, x[1]) <= 14)
-        .sort((a, b) => (a[1] < b[1] ? -1 : 1));
-      return (
-        sec('휴가', CC.awayOn(db, t, '휴가')) +
-        sec('외출', CC.awayOn(db, t, '외출')) +
-        sec('외박', CC.awayOn(db, t, '외박')) +
-        ['파견', '입원']
-          .filter(k => CC.awayOn(db, t, k).length)
-          .map(k => sec(k, CC.awayOn(db, t, k)))
-          .join('') +
-        sec('금일 복귀 예정', CC.returnees(db, t)) +
-        sec('금일 전역', CC.discharging(db, t)) +
-        (soon.length
-          ? `<div class="sec"><h5>전역 임박 (2주 이내)</h5>${soon.map(x => `<span class="tag">${esc(pl(x[0]))} <span class="dim">D-${CC.diffDays(t, x[1])}</span></span>`).join('')}</div>`
-          : '')
-      );
-    }
-  },
-  notice: {
-    body() {
-      const t = today(),
-        ns = db.notices
-          .filter(n => (!n.start || n.start <= t) && (!n.end || n.end >= t))
-          .sort((a, b) => b.pin - a.pin || (a.at < b.at ? 1 : -1));
-      const col = { 긴급: '#c94a4a', 중요: '#b8922a', 일반: '#6c7a86' };
-      return ns.length
-        ? ns
-            .map(
-              n =>
-                `<div class="item click" data-act="notice" data-id="${n.id}"><span class="chip" style="background:${col[n.level] || col.일반}">${esc(n.level)}</span> ${n.pin ? '<span class="badge">고정</span> ' : ''}<b>${esc(n.title)}</b><div class="dim" style="font-size:12px">${esc(n.author || '')} · ${esc((n.at || '').slice(5))}</div></div>`
-            )
-            .join('')
-        : '<p class="dim">공지사항이 없습니다.</p>';
-    }
-  },
-  duty: {
-    head: () =>
-      `<span class="sp"></span><button class="sm ${dutyDay ? '' : 'pri'}" data-act="dday" data-v="0">오늘</button><button class="sm ${dutyDay ? 'pri' : ''}" data-act="dday" data-v="1">내일</button>`,
-    body: () => CC.view.duty(db, CC.addDays(today(), dutyDay))
-  },
-  survey: {
-    body() {
-      const now = CC.stamp().replace(' ', 'T'),
-        act = CC.svActive(db);
-      const ended = db.surveys.filter(
-        s => CC.svStatus(s) === '종료' && CC.diffDays(s.end.slice(0, 10), today()) <= 1
-      );
-      let h = act
-        .map(s => {
-          const r = CC.svResult(db, s);
-          return `<div class="sv" data-act="survey" data-id="${s.id}"><div class="row"><span class="chip" style="background:#3b7fc4">${esc(s.kind)}</span><b>${esc(s.title)}</b><span class="sp"></span><span class="dim">마감 ${esc(s.end.replace('T', ' ').slice(5))}</span></div><div class="row" style="margin-top:6px"><div class="bar" style="flex:1"><i style="width:${r.total ? (r.done / r.total) * 100 : 0}%"></i></div><span>${r.done} / ${r.total}명</span></div><div class="dim" style="font-size:12px;margin-top:3px">눌러서 응답하기 · ${s.options.map(o => `${esc(o)} ${r.by[o].length}`).join(' · ')}</div></div>`;
-        })
-        .join('');
-      h += ended
-        .map(s => {
-          const r = CC.svResult(db, s);
-          return `<div class="sv" data-act="svres" data-id="${s.id}"><div class="row"><span class="chip" style="background:#6c7a86">종합 결과</span><b>${esc(s.title)}</b></div><div style="margin-top:4px">${s.options.map(o => `${esc(o)} <b>${r.by[o].length}</b>`).join(' · ')} · 미응답 <b>${r.none.length}</b></div></div>`;
-        })
-        .join('');
-      return h || '<p class="dim">진행 중인 인원 종합이 없습니다.</p>';
-    }
-  },
-  remark: {
-    head: () => '<span class="sp"></span><button class="sm pri" data-act="remark-add">+ 작성</button>',
-    body() {
-      const col = { 물품: '#3b7fc4', '시설 개선': '#3f9463', 기타: '#6c7a86' };
-      return db.remarks.length
-        ? db.remarks
-            .slice()
-            .reverse()
-            .map(
-              r =>
-                `<div class="item"><span class="chip" style="background:${col[r.cat] || col.기타}">${esc(r.cat)}</span> ${r.status && r.status !== '접수' ? `<span class="badge">${esc(r.status)}</span> ` : ''}<span style="white-space:pre-wrap">${esc(r.text)}</span><div class="dim" style="font-size:12px">작성자 ${esc(r.author)} · ${esc((r.at || '').slice(5))}${r.reply ? ` · <span class="ok">답변: ${esc(r.reply)}</span>` : ''}</div></div>`
-            )
-            .join('')
-        : '<p class="dim">필요 물품, 시설 개선 의견, 기타 사항을 자유롭게 남겨 주세요.</p>';
-    }
-  },
-  birthday: {
-    body() {
-      const b = CC.birthdays(db, today());
-      return b.length
-        ? b
-            .map(
-              p =>
-                `<div class="bd"><span class="chip" style="background:#c2588f">생일</span><b>${esc(pl(p))}</b><span class="dim">${esc(p.squad || '')}</span></div>`
-            )
-            .join('') + '<div class="dim">생일을 축하합니다!</div>'
-        : '<p class="dim">오늘 생일자가 없습니다.</p>';
-    }
-  },
-  strength: { body: () => CC.view.strength(db) },
-  fill: { body: () => CC.view.fill(db) },
-  board: {
-    head: () =>
-      `<span class="dim" style="font-weight:400;font-size:12px">${selTag ? `<b style="color:var(--ac)">${esc(pl(CC.byId(db, selTag)))}</b> — 이동할 장소를 누르세요` : '이름표를 누른 뒤 갈 곳을 누르거나, 끌어다 놓으세요'}</span>`,
-    body() {
-      const t = today(),
-        aw = CC.awayMap(db, t),
-        act = CC.active(db, t),
-        def = (db.places[0] || {}).id;
-      const at = p => {
-        const l = db.locations[p.id];
-        return l && db.places.some(x => x.id === l.place) ? l.place : def;
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>한눈에 · 관제</title>
+    <style>
+      /*@common.css*/
+      body {
+        overflow-y: auto;
+      }
+      #hd {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        height: 56px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 0 16px;
+        background: var(--pn);
+        border-bottom: 1px solid var(--ln);
+      }
+      #hd .unit {
+        font-size: 20px;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+      }
+      #hd .clock {
+        font-size: 26px;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+        color: var(--ac);
+      }
+      body.dark .nt.sel {
+        color: #1a1305;
+      }
+      #hd .tick {
+        flex: 1;
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #grid {
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        grid-auto-rows: calc((100vh - 56px - 8px) / 12 - 8px);
+        gap: 8px;
+        padding: 8px;
+      }
+      .w {
+        background: color-mix(in srgb, var(--pn) 90%, transparent);
+        backdrop-filter: blur(6px);
+        border: 1px solid var(--ln);
+        border-radius: 8px;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        min-height: 0;
+        overflow: hidden;
+      }
+      .w-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 10px;
+        border-bottom: 1px solid var(--ln);
+        font-weight: 800;
+        font-size: 14px;
+        flex: none;
+      }
+      #actip {
+        position: fixed;
+        left: 50%;
+        bottom: 26px;
+        transform: translateX(-50%);
+        z-index: 3000;
+        background: rgba(31, 42, 26, 0.92);
+        color: #fff;
+        padding: 9px 18px;
+        border-radius: 999px;
+        font-weight: 700;
+        font-size: 14px;
+        pointer-events: none;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+      }
+      /* 자동 슬라이드 패널 */
+      .w-slide .w-title {
+        position: relative;
+      }
+      .sl-dots {
+        display: inline-flex;
+        gap: 5px;
+        align-items: center;
+        margin-left: auto;
+      }
+      .sl-dots i {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--ln);
+        cursor: pointer;
+        transition: 0.2s;
+      }
+      .sl-dots i.on {
+        background: var(--ac, #4a6b35);
+        width: 18px;
+        border-radius: 4px;
+      }
+      .sl-bar {
+        position: absolute;
+        left: 0;
+        bottom: -1px;
+        height: 2px;
+        width: 100%;
+        background: var(--ac, #4a6b35);
+        transform-origin: left;
+        animation: sl-bar var(--sl, 10s) linear infinite;
+        opacity: 0.55;
+      }
+      .w-slide:hover .sl-bar {
+        animation-play-state: paused;
+      }
+      @keyframes sl-bar {
+        from {
+          transform: scaleX(0);
+        }
+        to {
+          transform: scaleX(1);
+        }
+      }
+      .w-body.sl-in {
+        animation: sl-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      @keyframes sl-in {
+        from {
+          opacity: 0;
+          transform: translateX(36px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      .w-title .sp {
+        flex: 1;
+      }
+      /* 좁은 화면: 제목 줄의 글자가 낱자로 접히지 않게 하고, 자리가 모자라면 덩어리째 다음 줄로 */
+      .w-title {
+        flex-wrap: wrap;
+        row-gap: 4px;
+      }
+      .w-title > * {
+        flex-shrink: 0;
+        white-space: nowrap;
+      }
+      .w-title > .w-name {
+        flex: 0 1 auto;
+        min-width: 0;
+        max-width: calc(100% - 84px);
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .w-title > .callg {
+        white-space: normal;
+        flex: 0 1 auto;
+      }
+      .w-title > .sp {
+        flex: 1 0 0;
+      }
+      .w {
+        container-type: inline-size;
+      }
+      @container (max-width:330px) {
+        .w-title {
+          font-size: 13px;
+          padding: 5px 8px;
+          gap: 5px;
+        }
+        .w-title .w-ic {
+          display: none;
+        }
+        .w-title > .w-name {
+          max-width: calc(100% - 32px);
+        }
+        .w-title .sm,
+        .w-title button:not(.w-fs) {
+          padding: 2px 6px;
+          font-size: 12px;
+        }
+      }
+      .w-fs {
+        margin-left: auto;
+        flex: none;
+        width: 26px;
+        height: 26px;
+        padding: 0;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--dim);
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0.45;
+        transition:
+          opacity 0.15s,
+          background-color 0.15s;
+      }
+      .w-fs .ic {
+        width: 15px;
+        height: 15px;
+      }
+      .w:hover .w-fs,
+      .w.full .w-fs {
+        opacity: 1;
+      }
+      .w-fs:hover {
+        background: color-mix(in srgb, var(--ac) 14%, transparent);
+        color: var(--ac);
+      }
+      .w-title .sp ~ .w-fs {
+        margin-left: 0;
+      }
+      .w-gui > .w-fs {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        z-index: 5;
+        background: color-mix(in srgb, var(--pn) 80%, transparent);
+        opacity: 0;
+      }
+      .w.w-gui {
+        position: relative;
+      }
+      /* 패널 하나만 창 전체로 */
+      .w.full {
+        position: fixed !important;
+        inset: 0;
+        z-index: 70;
+        border-radius: 0;
+        border: 0;
+        background: var(--pn);
+        backdrop-filter: none;
+        animation: cc-full 0.22s ease-out;
+        box-shadow: none;
+      }
+      @keyframes cc-full {
+        from {
+          opacity: 0.4;
+          transform: scale(0.97);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      .w.full .w-title {
+        padding: 10px 16px;
+        font-size: 18px;
+      }
+      .w.full .w-body {
+        padding: 14px 18px;
+      }
+      .w {
+        animation: cc-up 0.45s ease-out backwards;
+        transition:
+          box-shadow 0.2s,
+          border-color 0.2s;
+      }
+      .w:nth-child(2) {
+        animation-delay: 0.05s;
+      }
+      .w:nth-child(3) {
+        animation-delay: 0.1s;
+      }
+      .w:nth-child(4) {
+        animation-delay: 0.15s;
+      }
+      .w:nth-child(5) {
+        animation-delay: 0.2s;
+      }
+      .w:nth-child(6) {
+        animation-delay: 0.25s;
+      }
+      .w:nth-child(n + 7) {
+        animation-delay: 0.3s;
+      }
+      .w:hover {
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+      }
+      .banner {
+        animation: cc-down 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+      }
+      .place {
+        transition:
+          border-color 0.15s,
+          background-color 0.15s,
+          transform 0.15s;
+      }
+      .place.over {
+        background: color-mix(in srgb, var(--ac) 10%, transparent);
+        transform: scale(1.02);
+      }
+      .w-ic {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 7px;
+        background: color-mix(in srgb, var(--ac) 14%, transparent);
+        color: var(--ac);
+        font-size: 13px;
+      }
+      .opts .ic {
+        width: 22px;
+        height: 22px;
+        color: var(--ac);
+        margin-right: 8px;
+        vertical-align: -5px;
+      }
+      .w-body {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+        padding: 8px 10px;
+        word-break: keep-all;
+        overflow-wrap: anywhere;
+      }
+      :is(#w-calendar, [data-w="calendar"]) .w-body {
+        padding: 2px;
+        overflow: auto;
+      }
+      :is(#w-calendar, [data-w="calendar"]) .cal .it {
+        white-space: normal;
+        word-break: keep-all;
+        overflow-wrap: anywhere;
+      }
+      :is(#w-calendar, [data-w="calendar"]) .dense .cal {
+        border-spacing: 2px;
+      }
+      :is(#w-calendar, [data-w="calendar"]) .dense .cal .cell {
+        min-height: 0;
+        padding: 2px 3px;
+        gap: 1px;
+      }
+      :is(#w-calendar, [data-w="calendar"]) .dense .cal th {
+        height: 18px;
+        padding: 0;
+      }
+      :is(#w-calendar, [data-w="calendar"]) .dense .cal .dn {
+        font-size: 13px;
+      }
+      :is(#w-calendar, [data-w="calendar"]) .dense .cal td.hasn .cell {
+        padding-bottom: 18px;
+      }
+      .sec {
+        margin-bottom: 8px;
+      }
+      .sec > h5 {
+        margin: 0 0 2px;
+        font-size: 13px;
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .sec > h5 b {
+        color: var(--ac);
+      }
+      .item {
+        padding: 6px 0;
+        border-bottom: 1px solid var(--ln);
+      }
+      .item:last-child {
+        border-bottom: 0;
+      }
+      .item.click {
+        cursor: pointer;
+      }
+      .item.click:hover {
+        background: var(--pn2);
+      }
+      .sv {
+        border: 1px solid var(--ln);
+        border-radius: 8px;
+        padding: 8px 10px;
+        margin-bottom: 8px;
+        cursor: pointer;
+        background: var(--pn2);
+      }
+      .sv:hover {
+        border-color: var(--ac);
+      }
+      .board {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+        gap: 10px;
+        align-items: start;
+      }
+      .place {
+        border: 1.5px solid color-mix(in srgb, var(--c) 45%, var(--ln));
+        border-radius: 10px;
+        background: var(--pn);
+        overflow: hidden;
+        cursor: pointer;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+      }
+      .place.big {
+        grid-column: 1/-1;
+      }
+      .place h4 {
+        margin: 0;
+        padding: 6px 10px;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        background: color-mix(in srgb, var(--c) 15%, var(--pn));
+        color: color-mix(in srgb, var(--c) 75%, var(--tx));
+        border-bottom: 1.5px solid color-mix(in srgb, var(--c) 45%, var(--ln));
+      }
+      .place h4 span {
+        flex: 1;
+      }
+      .place h4 b {
+        background: var(--c);
+        color: #fff;
+        border-radius: 11px;
+        min-width: 24px;
+        text-align: center;
+        padding: 0 7px;
+        font-size: 13px;
+      }
+      .place .pb {
+        padding: 8px;
+      }
+      .place .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+      }
+      .place .empty {
+        color: var(--dim);
+        font-size: 12px;
+        text-align: center;
+        padding: 8px 0;
+      }
+      .place .sqs {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 8px;
+      }
+      .place .sq {
+        border: 1px solid var(--ln);
+        border-radius: 8px;
+        padding: 6px 8px;
+        background: var(--pn2);
+      }
+      .place .sq h5 {
+        margin: 0 0 5px;
+        font-size: 12px;
+        color: var(--dim);
+        display: flex;
+        justify-content: space-between;
+      }
+      .place.over,
+      .place:hover {
+        border-color: var(--c);
+        box-shadow: 0 3px 12px color-mix(in srgb, var(--c) 25%, transparent);
+      }
+      .place.away {
+        cursor: default;
+      }
+      .board .nt {
+        margin: 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        border: 1px solid var(--ln);
+        border-radius: 6px;
+        padding: 2px 8px 2px 3px;
+        background: var(--pn);
+        font-weight: 700;
+        font-size: 13.5px;
+        cursor: grab;
+        transition:
+          transform 0.12s,
+          box-shadow 0.12s,
+          border-color 0.12s;
+      }
+      .board .nt small {
+        font-weight: 600;
+        font-size: 11px;
+        background: var(--pn2);
+        border-radius: 4px;
+        padding: 1px 5px;
+        color: var(--dim);
+      }
+      .board .nt:hover {
+        border-color: var(--c);
+        transform: translateY(-1px);
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+      }
+      .board .nt.sel {
+        background: var(--ac);
+        color: var(--ac-tx);
+        border-color: var(--ac);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--ac) 30%, transparent);
+      }
+      .board .nt.off {
+        cursor: default;
+        opacity: 0.8;
+        font-weight: 600;
+      }
+      .nt {
+        display: inline-block;
+        background: var(--pn2);
+        border: 1px solid var(--ln);
+        border-radius: 5px;
+        padding: 3px 8px;
+        margin: 2px;
+        cursor: grab;
+        user-select: none;
+        font-size: 13px;
+      }
+      .nt.sel {
+        background: var(--ac);
+        color: var(--ac-tx);
+        border-color: var(--ac);
+        font-weight: 700;
+      }
+      .meals {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        height: 100%;
+      }
+      .meal {
+        flex: 1;
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        border: 1px solid var(--ln);
+        border-radius: 8px;
+        padding: 7px 10px;
+        background: var(--pn2);
+      }
+      .meal > b {
+        flex: none;
+        width: 38px;
+        text-align: center;
+        border-radius: 6px;
+        padding: 1px 0;
+        background: color-mix(in srgb, var(--ac) 14%, transparent);
+        color: var(--ac);
+      }
+      .meal > div {
+        flex: 1;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 3px 10px;
+        font-weight: 600;
+      }
+      .meal.now {
+        border-color: var(--ac);
+        background: color-mix(in srgb, var(--ac) 9%, var(--pn));
+      }
+      .meal.now > b {
+        background: var(--ac);
+        color: var(--ac-tx);
+      }
+      .tt tr.now td {
+        background: var(--ac);
+        color: var(--ac-tx);
+        font-weight: 700;
+      }
+      #guis {
+        position: fixed;
+        inset: 0;
+        z-index: 80;
+        pointer-events: none;
+      }
+      #guis .gbox {
+        position: absolute;
+        inset: 0;
+      }
+      #guis .g {
+        pointer-events: auto;
+      }
+      .w.w-gui {
+        padding: 0;
+        overflow: hidden;
+        display: block;
+      }
+      .w-gui .gbox {
+        position: relative;
+        width: 100%;
+        height: 100%;
+      }
+      #banners {
+        position: fixed;
+        top: 64px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 90;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        width: min(720px, 92vw);
+      }
+      .banner {
+        padding: 12px 18px;
+        border-radius: 8px;
+        color: #fff;
+        font-size: 17px;
+        font-weight: 700;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+        cursor: pointer;
+      }
+      .opts {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        gap: 8px;
+      }
+      .opts button {
+        padding: 16px 6px;
+        font-size: 17px;
+        font-weight: 700;
+      }
+      .rp-out {
+        min-height: 110px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        justify-content: center;
+        margin-top: 12px;
+        padding: 14px;
+        border-radius: 12px;
+        background: var(--pn2);
+        border: 1px dashed var(--ln);
+      }
+      .rp-w {
+        font-size: 30px;
+        font-weight: 800;
+        padding: 8px 22px;
+        border-radius: 12px;
+        background: var(--ac);
+        color: var(--ac-tx);
+        animation: cc-pop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.4) backwards;
+      }
+      .rp-w.roll {
+        animation: none;
+        opacity: 0.55;
+      }
+      .rp-n {
+        cursor: pointer;
+      }
+      .rp-n.x {
+        opacity: 0.4;
+        text-decoration: line-through;
+      }
+      .tm {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .tm h4 {
+        margin: 0 0 6px;
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .tm .card {
+        margin: 0;
+      }
+      .tm-d {
+        font-size: 54px;
+        font-weight: 800;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+        color: var(--ac);
+        margin: 8px 0;
+      }
+      .tm-laps {
+        max-height: 150px;
+        overflow: auto;
+        margin-top: 8px;
+      }
+      .tm-laps div {
+        display: flex;
+        justify-content: space-between;
+        padding: 2px 8px;
+        font-variant-numeric: tabular-nums;
+      }
+      .memos {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 10px;
+        margin-top: 10px;
+        max-height: 64vh;
+        overflow: auto;
+      }
+      .memo {
+        border: 1px solid var(--ln);
+        border-radius: 10px;
+        padding: 8px;
+        background: #fff8d6;
+      }
+      .memo.pin {
+        border-color: var(--ac);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--ac) 25%, transparent);
+      }
+      .memo textarea {
+        width: 100%;
+        min-height: 130px;
+        border: 0;
+        background: transparent;
+        resize: vertical;
+        font-size: 15px;
+        color: #1b1f27;
+      }
+      body.dark .memo .dim {
+        color: #667085;
+      }
+      .my-g {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 3px;
+      }
+      .my-h {
+        text-align: center;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--dim);
+      }
+      .my-h.su {
+        color: #d92d20;
+      }
+      .my-h.sa {
+        color: #2f5bea;
+      }
+      .my-c {
+        min-height: 58px;
+        border: 1px solid var(--ln);
+        border-radius: 6px;
+        padding: 2px 4px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        overflow: hidden;
+      }
+      .my-c.past {
+        opacity: 0.45;
+      }
+      .my-c.now {
+        border-color: var(--ac);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--ac) 30%, transparent);
+      }
+      .my-d {
+        font-size: 11px;
+        color: var(--dim);
+      }
+      .my-i {
+        font-size: 11px;
+        color: #fff;
+        border-radius: 4px;
+        padding: 0 4px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .bd {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 0;
+        font-size: 16px;
+      }
+    </style>
+  </head>
+  <body class="light" data-art="eye,monitor">
+    <div id="hd">
+      <span class="brand">
+        <i class="eye"><i></i></i>
+        한눈에
+      </span>
+      <span class="unit" id="unit"></span>
+      <span class="dim" id="date"></span>
+      <span class="tick" id="tick"></span>
+      <button class="pri" data-act="tools">편의 기능</button>
+      <button
+        id="tmchip"
+        data-act="tmchip"
+        data-ic=""
+        style="display: none; font-weight: 800; font-variant-numeric: tabular-nums"
+      ></button>
+      <span class="clock" id="clock"></span>
+    </div>
+    <div id="grid"></div>
+    <div id="guis"></div>
+    <div id="banners"></div>
+    <style id="fxcss"></style>
+    <script>
+      /*@common.js*/
+      /*@gui.js*/
+    </script>
+    <script>
+      'use strict';
+      const { esc, pl, today } = CC;
+      const $ = s => document.querySelector(s);
+      let db = CC.load(),
+        cal = new Date(),
+        selTag = null,
+        dutyDay = 0,
+        mealDay = 0;
+      const calc = CC.calcState();
+      const fx = {}; // 스크립트별 효과
+      let calcBox = null; // 편의 기능 창에 열린 계산기
+      const calcHTML = () =>
+        CC.view.calcForm(calc, db) + `<div class="calc-out" style="margin-top:10px">${CC.view.calcOut(calc)}</div>`;
+      const calcSync = () => {
+        if (calcBox && document.contains(calcBox)) calcBox.innerHTML = calcHTML();
       };
-      const COL = ['#3d5a2a', '#3b7fc4', '#8468cc', '#b87a2a', '#2f8f8a', '#c2588f', '#b8504a', '#6c7a86'];
-      const tagOf = p =>
-        `<span class="nt ${selTag === p.id ? 'sel' : ''}" draggable="true" data-pid="${p.id}" title="${esc((db.locations[p.id] || {}).at || '')}"><small>${esc(CC.rankOf(p, t) || '')}</small>${esc(p.name)}</span>`;
-      const box = (pc, i) => {
-        const ps = act.filter(p => !aw[p.id] && at(p) === pc.id),
-          big = ps.length > 10;
-        let inner;
-        if (big) {
-          const g = {};
-          ps.forEach(p => (g[p.squad || '기타'] = g[p.squad || '기타'] || []).push(p));
-          inner = Object.keys(g)
-            .map(
-              k =>
-                `<div class="sq"><h5>${esc(k)} <span>${g[k].length}</span></h5><div class="tags">${g[k].map(tagOf).join('')}</div></div>`
+
+      const list = (ps, empty) =>
+        ps.length
+          ? ps.map(p => `<span class="tag">${esc(pl(p))}</span>`).join('')
+          : `<span class="dim">${empty || '없음'}</span>`;
+      const W = {
+        calendar: {
+          head: () =>
+            `<button class="sm" data-act="cal" data-v="-1">◀</button><b style="font-size:17px">${cal.getFullYear()}년 ${cal.getMonth() + 1}월</b><button class="sm" data-act="cal" data-v="1">▶</button><button class="sm" data-act="cal" data-v="0">오늘</button><span class="sp"></span>${CC.view.calLegend()}`,
+          body: () => CC.view.calendar(db, cal.getFullYear(), cal.getMonth(), 5)
+        },
+        today: {
+          body() {
+            const t = today(),
+              sec = (n, ps) => `<div class="sec"><h5>${n} <b>${ps.length}</b></h5>${list(ps)}</div>`;
+            const soon = CC.active(db, t)
+              .map(p => [p, CC.disOf(p)])
+              .filter(x => x[1] && x[1] > t && CC.diffDays(t, x[1]) <= 14)
+              .sort((a, b) => (a[1] < b[1] ? -1 : 1));
+            return (
+              sec('휴가', CC.awayOn(db, t, '휴가')) +
+              sec('외출', CC.awayOn(db, t, '외출')) +
+              sec('외박', CC.awayOn(db, t, '외박')) +
+              ['파견', '입원']
+                .filter(k => CC.awayOn(db, t, k).length)
+                .map(k => sec(k, CC.awayOn(db, t, k)))
+                .join('') +
+              sec('금일 복귀 예정', CC.returnees(db, t)) +
+              sec('금일 전역', CC.discharging(db, t)) +
+              (soon.length
+                ? `<div class="sec"><h5>전역 임박 (2주 이내)</h5>${soon.map(x => `<span class="tag">${esc(pl(x[0]))} <span class="dim">D-${CC.diffDays(t, x[1])}</span></span>`).join('')}</div>`
+                : '')
+            );
+          }
+        },
+        notice: {
+          body() {
+            const t = today(),
+              ns = db.notices
+                .filter(n => (!n.start || n.start <= t) && (!n.end || n.end >= t))
+                .sort((a, b) => b.pin - a.pin || (a.at < b.at ? 1 : -1));
+            const col = { 긴급: '#c94a4a', 중요: '#b8922a', 일반: '#6c7a86' };
+            return ns.length
+              ? ns
+                  .map(
+                    n =>
+                      `<div class="item click" data-act="notice" data-id="${n.id}"><span class="chip" style="background:${col[n.level] || col.일반}">${esc(n.level)}</span> ${n.pin ? '<span class="badge">고정</span> ' : ''}<b>${esc(n.title)}</b><div class="dim" style="font-size:12px">${esc(n.author || '')} · ${esc((n.at || '').slice(5))}</div></div>`
+                  )
+                  .join('')
+              : '<p class="dim">공지사항이 없습니다.</p>';
+          }
+        },
+        duty: {
+          head: () =>
+            `<span class="sp"></span><button class="sm ${dutyDay ? '' : 'pri'}" data-act="dday" data-v="0">오늘</button><button class="sm ${dutyDay ? 'pri' : ''}" data-act="dday" data-v="1">내일</button>`,
+          body: () => CC.view.duty(db, CC.addDays(today(), dutyDay))
+        },
+        survey: {
+          body() {
+            const now = CC.stamp().replace(' ', 'T'),
+              act = CC.svActive(db);
+            const ended = db.surveys.filter(
+              s => CC.svStatus(s) === '종료' && CC.diffDays(s.end.slice(0, 10), today()) <= 1
+            );
+            let h = act
+              .map(s => {
+                const r = CC.svResult(db, s);
+                return `<div class="sv" data-act="survey" data-id="${s.id}"><div class="row"><span class="chip" style="background:#3b7fc4">${esc(s.kind)}</span><b>${esc(s.title)}</b><span class="sp"></span><span class="dim">마감 ${esc(s.end.replace('T', ' ').slice(5))}</span></div><div class="row" style="margin-top:6px"><div class="bar" style="flex:1"><i style="width:${r.total ? (r.done / r.total) * 100 : 0}%"></i></div><span>${r.done} / ${r.total}명</span></div><div class="dim" style="font-size:12px;margin-top:3px">눌러서 응답하기 · ${s.options.map(o => `${esc(o)} ${r.by[o].length}`).join(' · ')}</div></div>`;
+              })
+              .join('');
+            h += ended
+              .map(s => {
+                const r = CC.svResult(db, s);
+                return `<div class="sv" data-act="svres" data-id="${s.id}"><div class="row"><span class="chip" style="background:#6c7a86">종합 결과</span><b>${esc(s.title)}</b></div><div style="margin-top:4px">${s.options.map(o => `${esc(o)} <b>${r.by[o].length}</b>`).join(' · ')} · 미응답 <b>${r.none.length}</b></div></div>`;
+              })
+              .join('');
+            return h || '<p class="dim">진행 중인 인원 종합이 없습니다.</p>';
+          }
+        },
+        remark: {
+          head: () => '<span class="sp"></span><button class="sm pri" data-act="remark-add">+ 작성</button>',
+          body() {
+            const col = { 물품: '#3b7fc4', '시설 개선': '#3f9463', 기타: '#6c7a86' };
+            return db.remarks.length
+              ? db.remarks
+                  .slice()
+                  .reverse()
+                  .map(
+                    r =>
+                      `<div class="item"><span class="chip" style="background:${col[r.cat] || col.기타}">${esc(r.cat)}</span> ${r.status && r.status !== '접수' ? `<span class="badge">${esc(r.status)}</span> ` : ''}<span style="white-space:pre-wrap">${esc(r.text)}</span><div class="dim" style="font-size:12px">작성자 ${esc(r.author)} · ${esc((r.at || '').slice(5))}${r.reply ? ` · <span class="ok">답변: ${esc(r.reply)}</span>` : ''}</div></div>`
+                  )
+                  .join('')
+              : '<p class="dim">필요 물품, 시설 개선 의견, 기타 사항을 자유롭게 남겨 주세요.</p>';
+          }
+        },
+        birthday: {
+          body() {
+            const b = CC.birthdays(db, today());
+            return b.length
+              ? b
+                  .map(
+                    p =>
+                      `<div class="bd"><span class="chip" style="background:#c2588f">생일</span><b>${esc(pl(p))}</b><span class="dim">${esc(p.squad || '')}</span></div>`
+                  )
+                  .join('') + '<div class="dim">생일을 축하합니다!</div>'
+              : '<p class="dim">오늘 생일자가 없습니다.</p>';
+          }
+        },
+        strength: { body: () => CC.view.strength(db) },
+        fill: { body: () => CC.view.fill(db) },
+        board: {
+          head: () =>
+            `<span class="dim" style="font-weight:400;font-size:12px">${selTag ? `<b style="color:var(--ac)">${esc(pl(CC.byId(db, selTag)))}</b> — 이동할 장소를 누르세요` : '이름표를 누른 뒤 갈 곳을 누르거나, 끌어다 놓으세요'}</span>`,
+          body() {
+            const t = today(),
+              aw = CC.awayMap(db, t),
+              act = CC.active(db, t),
+              def = (db.places[0] || {}).id;
+            const at = p => {
+              const l = db.locations[p.id];
+              return l && db.places.some(x => x.id === l.place) ? l.place : def;
+            };
+            const COL = ['#3d5a2a', '#3b7fc4', '#8468cc', '#b87a2a', '#2f8f8a', '#c2588f', '#b8504a', '#6c7a86'];
+            const tagOf = p =>
+              `<span class="nt ${selTag === p.id ? 'sel' : ''}" draggable="true" data-pid="${p.id}" title="${esc((db.locations[p.id] || {}).at || '')}"><small>${esc(CC.rankOf(p, t) || '')}</small>${esc(p.name)}</span>`;
+            const box = (pc, i) => {
+              const ps = act.filter(p => !aw[p.id] && at(p) === pc.id),
+                big = ps.length > 10;
+              let inner;
+              if (big) {
+                const g = {};
+                ps.forEach(p => (g[p.squad || '기타'] = g[p.squad || '기타'] || []).push(p));
+                inner = Object.keys(g)
+                  .map(
+                    k =>
+                      `<div class="sq"><h5>${esc(k)} <span>${g[k].length}</span></h5><div class="tags">${g[k].map(tagOf).join('')}</div></div>`
+                  )
+                  .join('');
+              } else
+                inner = ps.length
+                  ? `<div class="tags">${ps.map(tagOf).join('')}</div>`
+                  : '<div class="empty">없음</div>';
+              return `<div class="place ${big ? 'big' : ''}" data-place="${pc.id}" style="--c:${COL[i % COL.length]}"><h4>${CC.icon('map-pin')}<span>${esc(pc.name)}</span><b>${ps.length}</b></h4><div class="pb ${big ? 'sqs' : ''}">${inner}</div></div>`;
+            };
+            let h = db.places.map(box).join('');
+            const out = act.filter(p => aw[p.id]);
+            h += `<div class="place away" style="--c:#6c7a86"><h4>${CC.icon('door-open')}<span>영외 (휴가 · 외출 · 외박)</span><b>${out.length}</b></h4><div class="pb">${out.length ? `<div class="tags">${out.map(p => `<span class="nt off"><small>${esc(aw[p.id])}</small>${esc(p.name)}</span>`).join('')}</div>` : '<div class="empty">없음</div>'}</div></div>`;
+            return `<div class="board">${h}</div>`;
+          }
+        },
+        timetable: {
+          body() {
+            const n = CC.nowHM();
+            return (
+              '<table class="tt">' +
+              CC.ttToday(db)
+                .map(r => {
+                  const on = r[0] <= r[1] ? r[0] <= n && n < r[1] : n >= r[0] || n < r[1];
+                  return `<tr class="${on ? 'now' : ''}"><td style="width:42%">${esc(r[0])} ~ ${esc(r[1])}</td><td class="l">${esc(r[2])}</td></tr>`;
+                })
+                .join('') +
+              '</table>'
+            );
+          }
+        },
+        meal: {
+          head: () =>
+            `<span class="sp"></span><button class="sm ${mealDay ? '' : 'pri'}" data-act="mday" data-v="0">오늘</button><button class="sm ${mealDay ? 'pri' : ''}" data-act="mday" data-v="1">내일</button>`,
+          body() {
+            const d = CC.addDays(today(), mealDay),
+              m = (db.meals || {})[d] || {},
+              n = CC.nowHM();
+            // 지금 먹을 차례인 끼니를 강조한다 (오늘 보기일 때만)
+            const now = mealDay ? '' : n < '09:00' ? 'b' : n < '14:00' ? 'l' : n < '19:30' ? 'd' : '';
+            const items = t =>
+              String(t || '')
+                .split(/\n|,/)
+                .map(x => x.trim())
+                .filter(Boolean);
+            if (!['b', 'l', 'd'].some(k => items(m[k]).length))
+              return `<p class="dim">${CC.md(d)} 식단이 없습니다. 관리 화면의 "식단표"에서 입력하세요.</p>`;
+            return (
+              '<div class="meals">' +
+              [
+                ['b', '조식'],
+                ['l', '중식'],
+                ['d', '석식']
+              ]
+                .map(
+                  ([k, name]) =>
+                    `<div class="meal ${now === k ? 'now' : ''}"><b>${name}</b><div>${
+                      items(m[k])
+                        .map(x => `<span>${esc(x)}</span>`)
+                        .join('') || '<i class="dim">미입력</i>'
+                    }</div></div>`
+                )
+                .join('') +
+              '</div>'
+            );
+          }
+        },
+        calc: { body: () => calcHTML() },
+        custom: {
+          body() {
+            const cs = [].concat(...Object.values(fx).map(f => f.cards));
+            return cs.length
+              ? cs
+                  .map(
+                    c =>
+                      `<div class="item"><b>${esc(c.title)}</b><div style="white-space:pre-wrap">${esc(c.body)}</div></div>`
+                  )
+                  .join('')
+              : '<p class="dim">개발 에디터에서 "위젯 카드 추가" 블록을 쓰면 여기에 표시됩니다.</p>';
+          }
+        }
+      };
+
+      /* 에디터에서 만든 GUI: 위젯 칸 또는 화면 전체 위에 올리고 그 안의 LocalScript(Luau)를 돌린다 */
+      const GM = {};
+      /* 패널 하나만 창 전체로 키우기 (이 화면에서만, 저장하지 않음). Esc · 제목 두 번 누르기로도 전환 */
+      let full = null;
+      const fsBtn = id =>
+        `<button class="w-fs" data-fs="${esc(id)}" data-on="${full === id}" title="${full === id ? '원래 크기로 (Esc)' : '이 패널만 전체 화면'}">${CC.icon(full === id ? 'minimize-2' : 'maximize-2')}</button>`;
+      function setFull(id) {
+        full = full === id ? null : id;
+        document.body.style.overflow = full ? 'hidden' : '';
+        render();
+      }
+      function gdrop(id) {
+        GM[id].M.destroy();
+        GM[id].box.remove();
+        delete GM[id];
+        Object.keys(fx).forEach(k => {
+          if (k.indexOf('g:' + id + ':') === 0) delete fx[k];
+        });
+      }
+      const gtrig = (types, at) =>
+        Object.values(GM).forEach(o => {
+          if (!o.fresh) GUI.trigger(o.M, types, at);
+        });
+      function guiSync() {
+        const seen = new Set();
+        (db.guis || []).forEach(gd => {
+          seen.add(gd.id);
+          const sig = JSON.stringify(gd),
+            o = GM[gd.id];
+          if (o && o.sig === sig) return;
+          if (o) gdrop(gd.id);
+          if (!gd.on) return;
+          const box = document.createElement('div');
+          box.className = 'gbox';
+          if (gd.place !== 'widget') $('#guis').append(box);
+          const M = GUI.mount(box, gd.def, {
+            fxOf: i => (fx['g:' + gd.id + ':' + i.id] = { css: [], cards: [], texts: [] }),
+            tpl: s => CC.tpl(s, CC.vars(db)),
+            log: (lv, m) => {
+              if (lv === 'error') api.banner(`"${gd.name}" 스크립트 오류: ${m}`, '#c94a4a', 12);
+              else console.log('[' + gd.name + ']', m);
+            }
+          });
+          const ne = (GM[gd.id] = { sig, M, box, fresh: true });
+          setTimeout(() => {
+            ne.fresh = false;
+          });
+          GUI.run(M);
+        });
+        Object.keys(GM).forEach(id => {
+          if (!seen.has(id)) gdrop(id);
+        });
+        Object.values(GM).forEach(o => o.M.refresh());
+      }
+      /* 에디터에서 고친 위젯 코드. 오류가 나면 내장 코드로 돌아간다. */
+      const WC = {};
+      function wOf(id) {
+        const o = (db.widgetCode || {})[id];
+        if (!o || !o.on) return W[id];
+        let c = WC[id];
+        if (!c || c.src !== o.code) {
+          c = WC[id] = { src: o.code };
+          try {
+            c.w = new Function('return (' + o.code + '\n)')();
+            if (!c.w || typeof c.w.body !== 'function') throw new Error('body() 가 없습니다');
+          } catch (e) {
+            c.err = e.message;
+          }
+        }
+        return c.err ? W[id] : c.w;
+      }
+      function render() {
+        CC.applyTheme(db);
+        $('#unit').textContent = db.unitName;
+        document.title = '한눈에 · ' + db.unitName + ' 관제';
+        const d = new Date();
+        $('#date').textContent = `${today()} (${CC.DOW[d.getDay()]})`;
+        $('#clock').textContent = CC.nowHM();
+        const urgent = db.notices.filter(
+          n => n.level === '긴급' && (!n.start || n.start <= today()) && (!n.end || n.end >= today())
+        );
+        $('#tick').innerHTML = urgent
+          .map(n => `<span class="chip" style="background:#c94a4a">긴급</span> <b>${esc(n.title)}</b>`)
+          .join(' &nbsp; ');
+        guiSync();
+        const g = $('#grid'),
+          keep = new Set();
+        if (full && !db.layout.some(l => l.id === full && l.on)) full = null;
+        db.layout.forEach(l => {
+          if (l.on && l.id.slice(0, 4) === 'gui:') {
+            const gm = GM[l.id.slice(4)];
+            if (!gm) return;
+            keep.add('w-' + l.id);
+            let el = document.getElementById('w-' + l.id);
+            if (!el) {
+              el = document.createElement('section');
+              el.className = 'w w-gui';
+              el.id = 'w-' + l.id;
+              el.innerHTML = fsBtn(l.id);
+              g.append(el);
+            }
+            el.classList.toggle('full', full === l.id);
+            if (el.firstChild.dataset.on !== String(full === l.id)) el.firstChild.outerHTML = fsBtn(l.id);
+            el.style.gridColumn = `${l.x + 1} / span ${l.w}`;
+            el.style.gridRow = `${l.y + 1} / span ${l.h}`;
+            if (gm.box.parentNode !== el) el.append(gm.box);
+            return;
+          }
+          // 자동 슬라이드 패널: 고른 위젯들을 일정 시간마다 돌아가며 보여 준다
+          const sl = l.on && l.id.slice(0, 6) === 'slide:' ? (db.slides || []).find(x => 'slide:' + x.id === l.id) : null,
+            its = sl ? sl.items.filter(k => W[k]) : null,
+            ss = sl ? SL[l.id] || (SL[l.id] = { i: 0, n: 0, shown: -1 }) : null;
+          if (sl) ss.i = its.length ? ss.i % its.length : 0;
+          const wid = sl ? its[ss.i] : l.id;
+          if (!l.on || (!sl && !W[wid])) return;
+          keep.add('w-' + l.id);
+          let el = document.getElementById('w-' + l.id);
+          if (!el) {
+            el = document.createElement('section');
+            el.className = 'w';
+            el.id = 'w-' + l.id;
+            el.innerHTML = '<div class="w-title"></div><div class="w-body"></div>';
+            g.append(el);
+          }
+          el.style.gridColumn = `${l.x + 1} / span ${l.w}`;
+          el.style.gridRow = `${l.y + 1} / span ${l.h}`;
+          el.classList.toggle('full', full === l.id);
+          if (sl) {
+            el.classList.add('w-slide');
+            el.dataset.w = wid || '';
+            el.style.setProperty('--sl', sl.sec + 's');
+            if (!wid) {
+              el.firstChild.innerHTML = `<span class="w-ic">${CC.icon('layers')}</span><span class="w-name">${esc(sl.name)}</span>` + fsBtn(l.id);
+              el.lastChild.innerHTML = '<div class="empty">관리 화면 → 관제 화면 배치에서 보여 줄 패널을 고르세요.</div>';
+              return;
+            }
+          }
+          if (el.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))
+            return;
+          let w = wOf(wid),
+            hh,
+            bb,
+            bad = '';
+          try {
+            hh = w.head ? w.head() : '';
+            bb = w.body();
+          } catch (e) {
+            if (w === W[wid]) throw e;
+            bad = WC[wid].err = e.message;
+            w = W[wid];
+            hh = w.head ? w.head() : '';
+            bb = w.body();
+          }
+          if (!bad && WC[wid] && WC[wid].err && ((db.widgetCode || {})[wid] || {}).on) bad = WC[wid].err;
+          el.firstChild.innerHTML =
+            `<span class="w-ic">${CC.icon(CC.WICON[wid])}</span><span class="w-name">${esc(CC.WIDGETS[wid])}</span>` +
+            (bad
+              ? `<span class="chip" style="background:#c94a4a" title="${esc(bad)}">수정본 오류 · 기본 동작 중</span>`
+              : '') +
+            hh +
+            (sl && its.length > 1
+              ? `<span class="sl-dots" title="${esc(sl.name)} · ${sl.sec}초마다 넘어감 (마우스를 올리면 멈춤)">${its.map((k, i) => `<i class="${i === ss.i ? 'on' : ''}" data-slgo="${esc(l.id)}|${i}" title="${esc(CC.WIDGETS[k])}"></i>`).join('')}</span>`
+              : '') +
+            fsBtn(l.id) +
+            (sl && its.length > 1 ? '<span class="sl-bar"></span>' : '');
+          const b = el.lastChild,
+            st = b.scrollTop;
+          b.innerHTML = bb;
+          b.scrollTop = st;
+          if (sl && ss.shown !== ss.i) {
+            // 다른 패널로 넘어갈 때만 밀려 들어오는 효과
+            b.scrollTop = 0;
+            if (ss.shown >= 0) {
+              b.classList.remove('sl-in');
+              void b.offsetWidth;
+              b.classList.add('sl-in');
+            }
+            ss.shown = ss.i;
+          }
+        });
+        [...g.children].forEach(c => {
+          if (!keep.has(c.id)) c.remove();
+        });
+        CC.view.calClip(g);
+        fitAll();
+        applyFx();
+      }
+
+      /* 패널 내용이 넘치면 그 패널만 줄여서 다 보이게 한다. 달력은 끝까지(전부 보일 때까지), 나머지는 0.75 배까지만 줄이고 그래도 넘치면 스크롤 */
+      function fit(bd, min) {
+        bd.style.zoom = '';
+        bd.classList.remove('dense');
+        const over = () => bd.scrollHeight > bd.clientHeight + 1;
+        if (!bd.clientHeight || !over()) return;
+        bd.classList.add('dense');
+        if (!over()) return;
+        // 줄이면 글이 덜 접혀 필요한 높이도 같이 줄어든다 → 넘치지 않는 가장 큰 배율을 이분법으로 찾는다
+        let lo = min,
+          hi = 1;
+        bd.style.zoom = lo;
+        if (over()) return;
+        for (let i = 0; i < 7; i++) {
+          const m = (lo + hi) / 2;
+          bd.style.zoom = m;
+          if (over()) hi = m;
+          else lo = m;
+        }
+        bd.style.zoom = lo;
+      }
+      /* 자동 슬라이드: 1초마다 세다가 정한 시간이 되면 다음 패널로. 마우스를 올렸거나 입력 중 · 창이 떠 있으면 멈춘다 */
+      const SL = {};
+      function slGo(id, i) {
+        const ss = SL[id];
+        if (!ss) return;
+        ss.i = i;
+        ss.n = 0;
+        render();
+      }
+      setInterval(() => {
+        if (document.querySelector('.modal-bg,.dlg')) return;
+        let ch = false;
+        (db.slides || []).forEach(s => {
+          const id = 'slide:' + s.id,
+            ss = SL[id],
+            el = document.getElementById('w-' + id);
+          if (!ss || !el || s.items.length < 2) return;
+          if (el.matches(':hover') || el.contains(document.activeElement)) return;
+          if (++ss.n >= s.sec) {
+            ss.n = 0;
+            ss.i++;
+            ch = true;
+          }
+        });
+        if (ch) render();
+      }, 1000);
+      /* 열어 둔 창 자동 닫기: 조작 없이 정한 시간이 지나면 창 · 전체 화면 패널을 닫는다 (관리 화면 "설정"에서 시간 조절) */
+      let idleAt = Date.now();
+      const acTip = t => {
+        let el = $('#actip');
+        if (!t) return el && el.remove();
+        if (!el) {
+          el = document.createElement('div');
+          el.id = 'actip';
+          document.body.append(el);
+        }
+        el.textContent = t;
+      };
+      ['pointerdown', 'pointermove', 'keydown', 'wheel', 'input'].forEach(ev =>
+        addEventListener(
+          ev,
+          e => {
+            if (!e.isTrusted) return;
+            idleAt = Date.now();
+            acTip();
+          },
+          true
+        )
+      );
+      setInterval(() => {
+        const sec = db.autoClose == null ? 120 : +db.autoClose,
+          open = !!document.querySelector('.modal-bg:not(.out)') || !!full;
+        if (!sec || !open || tm.sw.run || tm.td.run) {
+          idleAt = Date.now();
+          return acTip();
+        }
+        const left = Math.ceil(sec - (Date.now() - idleAt) / 1000);
+        if (left > 10) return acTip();
+        if (left > 0) return acTip(left + '초 뒤 창이 자동으로 닫힙니다 · 마우스를 움직이면 취소');
+        acTip();
+        idleAt = Date.now();
+        for (let i = 0; i < 5 && document.querySelector('.modal-bg:not(.out) .dlg'); i++)
+          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        document.querySelectorAll('.modal-bg:not(.out)').forEach(b => b.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })));
+        if (full) setFull(full);
+      }, 1000);
+      function fitAll() {
+        document.querySelectorAll('#grid > .w > .w-body').forEach(bd => {
+          if (bd.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))
+            return;
+          const st = bd.scrollTop;
+          fit(bd, bd.parentNode.id === 'w-calendar' || bd.parentNode.dataset.w === 'calendar' ? 0.3 : 0.75);
+          bd.scrollTop = st;
+        });
+      }
+      let rzT = 0;
+      addEventListener('resize', () => {
+        clearTimeout(rzT);
+        rzT = setTimeout(fitAll, 120);
+      });
+      /* ---------- 조작 ---------- */
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && full && !document.querySelector('.modal-bg')) setFull(full);
+      });
+      document.addEventListener('dblclick', e => {
+        const t = e.target.closest('.w-title');
+        if (t && !e.target.closest('button,input,select,a,[data-act]')) setFull(t.parentNode.id.slice(2));
+      });
+      const A = {
+        cal(e) {
+          const v = +e.dataset.v;
+          cal = v ? new Date(cal.getFullYear(), cal.getMonth() + v, 1) : new Date();
+          render();
+        },
+        dday(e) {
+          dutyDay = +e.dataset.v;
+          render();
+        },
+        mday(e) {
+          mealDay = +e.dataset.v;
+          render();
+        },
+        notice(e) {
+          const n = db.notices.find(x => x.id === e.dataset.id);
+          if (n)
+            CC.modal(
+              `[${n.level}] ${n.title}`,
+              `<div style="white-space:pre-wrap;font-size:16px">${esc(n.body)}</div><p class="dim">${esc(n.author || '')} · ${esc(n.at || '')}</p>`
+            );
+        },
+        survey(e) {
+          respond(e.dataset.id);
+        },
+        svres(e) {
+          const s = db.surveys.find(x => x.id === e.dataset.id);
+          if (s) {
+            const r = CC.svResult(db, s);
+            CC.modal(
+              '종합 결과 — ' + s.title,
+              s.options
+                .map(
+                  o =>
+                    `<div class="sec"><h5>${esc(o)} <b>${r.by[o].length}</b></h5><span class="dim">${esc(r.by[o].join(', ')) || '-'}</span></div>`
+                )
+                .join('') +
+                `<div class="sec"><h5>미응답 <b>${r.none.length}</b></h5><span class="dim">${esc(r.none.join(', ')) || '-'}</span></div>`
+            );
+          }
+        },
+        tools() {
+          CC.modal(
+            '편의 기능',
+            `<div class="opts">${[
+              ['calc', '전역일 계산기', '상병 전역일까, 병장 전역일까', 'calculator'],
+              ['myduty', '내 근무 조회', '앞으로 2주간 내 근무', 'user-search'],
+              ['dday', '전역 D-day', '용사 전역 순서 · 복무율', 'hourglass'],
+              ['bday', '이번 달 생일자', '', 'cake'],
+              ['my', '내 일정 한눈에', '근무 · 휴가 · 전역 · 생일', 'calendar-check'],
+              ['pick', '랜덤 뽑기', '출타 · 근무자 자동 제외', 'dices'],
+              ['timer', '타이머 · 스톱워치', '', 'timer'],
+              ['memo', '메모장', '', 'notebook-pen'],
+              ['tt', '일과 시간표', '', 'clock']
+            ]
+              .map(
+                x =>
+                  `<button data-act="tool" data-v="${x[0]}">${CC.icon(x[3])}${x[1]}<div class="dim" style="font-size:12px;font-weight:400">${x[2]}</div></button>`
+              )
+              .join('')}</div>`
+          );
+        },
+        tool(e) {
+          document.querySelectorAll('.modal-bg:not(.out)').forEach(m => m.remove());
+          const v = e.dataset.v,
+            t = today();
+          if (v === 'calc') {
+            const m = CC.modal('상병 전역일까, 병장 전역일까', '<div></div>');
+            m.el.closest('.modal').style.maxWidth = '980px';
+            calcBox = m.el.firstChild;
+            calcSync();
+          } else if (v === 'myduty')
+            CC.pickPerson({
+              title: '내 근무 조회 — 이름을 누르세요',
+              people: CC.active(db),
+              onPick(id) {
+                const rows = [];
+                for (let i = 0; i < 14; i++) {
+                  const d = CC.addDays(t, i),
+                    dd = db.duties[d] || {};
+                  db.dutyTypes.forEach(ty =>
+                    ty.shifts.forEach((sh, si) => {
+                      if (((dd[ty.id] || [])[si] || []).includes(id))
+                        rows.push(
+                          `<tr><td>${CC.md(d)} (${CC.DOW[CC.dow(d)]})${i === 0 ? ' <span class="badge">오늘</span>' : ''}</td><th>${esc(ty.name)}</th><td class="l">${esc(sh)}</td></tr>`
+                        );
+                    })
+                  );
+                }
+                CC.modal(
+                  pl(CC.byId(db, id)) + ' — 앞으로 2주간 근무',
+                  rows.length
+                    ? `<table>${rows.join('')}</table>`
+                    : '<p class="dim">2주 안에 편성된 근무가 없습니다.</p>'
+                );
+              }
+            });
+          else if (v === 'dday') {
+            const l = CC.active(db)
+              .filter(p => p.cat === '용사' && p.enlist)
+              .map(p => [p, CC.service(p.enlist, p.months, p.miss)])
+              .sort((a, b) => (a[1].dis < b[1].dis ? -1 : 1));
+            CC.modal(
+              '전역 D-day',
+              l.length
+                ? `<table><tr><th>이름</th><th>전역일</th><th>D-day</th><th style="width:34%">복무율</th></tr>${l
+                    .map(([p, sv]) => {
+                      const tot = CC.diffDays(sv.enlist, sv.dis) + 1,
+                        pc = Math.min(100, ((CC.diffDays(sv.enlist, t) + 1) / tot) * 100);
+                      return `<tr><td class="b">${esc(pl(p))}</td><td>${sv.dis}</td><td class="b">D-${CC.diffDays(t, sv.dis)}</td><td><div class="row"><div class="bar" style="flex:1"><i style="width:${pc}%"></i></div>${pc.toFixed(1)}%</div></td></tr>`;
+                    })
+                    .join('')}</table>`
+                : '<p class="dim">입대일이 등록된 용사가 없습니다.</p>'
+            );
+          } else if (v === 'bday') {
+            const l = CC.active(db)
+              .filter(p => p.birth && p.birth.slice(5, 7) === t.slice(5, 7))
+              .sort((a, b) => a.birth.slice(8) - b.birth.slice(8));
+            CC.modal(
+              `${+t.slice(5, 7)}월 생일자`,
+              l
+                .map(
+                  p =>
+                    `<div class="bd"><span class="chip" style="background:#c2588f">${+p.birth.slice(8)}일</span><b>${esc(pl(p))}</b><span class="dim">${esc(p.squad || '')}</span></div>`
+                )
+                .join('') || '<p class="dim">이번 달 생일자가 없습니다.</p>'
+            );
+          } else if (v === 'tt') CC.modal('일과 시간표', W.timetable.body());
+          else if (TOOL[v]) TOOL[v]();
+        },
+        'remark-add'() {
+          const m = CC.modal(
+            'REMARK 작성',
+            `<div class="fld"><label>분류</label><select id="rc">${CC.kinds(db, 'remark').map(c => `<option>${esc(c)}</option>`).join('')}</select></div><div class="fld"><label>내용</label><textarea id="rt" placeholder="예) 2생활관 건조대 파손 / 샤워장 온수 시간 연장 건의"></textarea></div><div class="fld"><label>작성자</label><div class="row"><input id="ra" readonly placeholder="이름 선택" style="flex:1"><button id="rp">이름 선택</button></div></div>`,
+            [
+              ['취소'],
+              [
+                '등록',
+                b => {
+                  const text = b.querySelector('#rt').value.trim(),
+                    author = b.querySelector('#ra').value;
+                  if (!text || !author) {
+                    CC.toast('내용과 작성자를 입력하세요');
+                    return false;
+                  }
+                  CC.update(d =>
+                    d.remarks.push({
+                      id: CC.uid(),
+                      cat: b.querySelector('#rc').value.trim() || '기타',
+                      text,
+                      author,
+                      at: CC.stamp(),
+                      status: '접수'
+                    })
+                  );
+                  CC.toast('등록되었습니다');
+                },
+                'pri'
+              ]
+            ]
+          );
+          m.el.querySelector('#rp').onclick = () =>
+            CC.pickPerson({
+              title: '작성자 선택',
+              people: CC.active(db),
+              onPick: id => (m.el.querySelector('#ra').value = pl(CC.byId(db, id)))
+            });
+        }
+      };
+      /* ---------- 편의 기능: 내 일정 · 랜덤 뽑기 · 타이머 · 메모장 ---------- */
+      const big = (m, w) => {
+        m.el.closest('.modal').style.maxWidth = w + 'px';
+        return m;
+      };
+      const rp = {
+        n: 1,
+        cat: '용사',
+        squad: '',
+        away: true,
+        duty: true,
+        ex: new Set(),
+        win: [],
+        hist: [],
+        m: null,
+        spin: 0
+      };
+      function rpPool() {
+        const t = today(),
+          aw = CC.awayMap(db, t),
+          on = new Set([].concat(...Object.values(db.duties[t] || {}).map(a => [].concat(...a))));
+        return CC.active(db).filter(
+          p =>
+            (!rp.cat || p.cat === rp.cat) &&
+            (!rp.squad || p.squad === rp.squad) &&
+            !(rp.away && aw[p.id]) &&
+            !(rp.duty && on.has(p.id))
+        );
+      }
+      function rpDraw() {
+        const pool = rpPool(),
+          ok = pool.filter(p => !rp.ex.has(p.id)),
+          sq = [
+            ...new Set(
+              CC.active(db)
+                .map(p => p.squad)
+                .filter(Boolean)
             )
+          ];
+        const h =
+          `<div class="row"><label>뽑을 인원 <input type="number" min="1" max="99" style="width:70px" data-rp="n" value="${rp.n}"></label><label>대상 <select data-rp="cat"><option value="">전체</option>${CC.CATS.map(c => `<option ${rp.cat === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label><label>소속 <select data-rp="squad"><option value="">전체</option>${sq.map(c => `<option ${rp.squad === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label><label><input type="checkbox" data-rp="away" ${rp.away ? 'checked' : ''}> 출타자 제외</label><label><input type="checkbox" data-rp="duty" ${rp.duty ? 'checked' : ''}> 금일 근무자 제외</label></div>` +
+          `<div class="rp-out" id="rpout">${rp.win.length ? rp.win.map(n => `<span class="rp-w">${esc(n)}</span>`).join('') : '<span class="dim">아래 버튼을 누르면 뽑습니다</span>'}</div>` +
+          `<div class="row" style="justify-content:center;margin:10px 0"><button class="pri" data-act="rp-go" style="font-size:20px;padding:12px 40px">${CC.icon('dices')} ${rp.win.length ? '다시 뽑기' : '뽑기'}</button>${rp.win.length ? '<button data-act="rp-exw">뽑힌 사람 빼고 다시</button>' : ''}</div>` +
+          `<div class="sec"><h5>뽑기 대상 <b>${ok.length}</b>명 <span class="dim" style="font-weight:400">— 이름을 누르면 이번 뽑기에서 뺍니다</span>${rp.ex.size ? '<button class="sm" data-act="rp-reset">제외 초기화</button>' : ''}</h5>${pool.map(p => `<span class="tag rp-n ${rp.ex.has(p.id) ? 'x' : ''}" data-act="rp-ex" data-id="${p.id}">${esc(pl(p))}</span>`).join('') || '<span class="dim">대상 인원이 없습니다</span>'}</div>` +
+          (rp.hist.length
+            ? `<div class="sec"><h5>이전 결과</h5>${rp.hist
+                .slice(0, 5)
+                .map(x => `<div class="dim">${x.at} · ${esc(x.names.join(', '))}</div>`)
+                .join('')}</div>`
+            : '');
+        if (rp.m && document.contains(rp.m.el)) rp.m.el.innerHTML = h;
+        else rp.m = big(CC.modal('랜덤 뽑기', h), 820);
+      }
+      function rpGo() {
+        const ok = rpPool().filter(p => !rp.ex.has(p.id)),
+          n = Math.min(Math.max(1, rp.n), ok.length);
+        if (!ok.length) return CC.toast('뽑을 대상이 없습니다');
+        const a = ok.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        const win = a.slice(0, n),
+          out = $('#rpout');
+        clearInterval(rp.spin);
+        let k = 0;
+        rp.spin = setInterval(() => {
+          // 이름이 빠르게 바뀌다가 멈춘다
+          if (!document.contains(out)) return clearInterval(rp.spin);
+          if (++k > 14) {
+            clearInterval(rp.spin);
+            rp.win = win.map(p => pl(p));
+            rp.lastIds = win.map(p => p.id);
+            rp.hist.unshift({ at: CC.nowHM(), names: rp.win });
+            api.beep();
+            return rpDraw();
+          }
+          out.innerHTML = win
+            .map(() => `<span class="rp-w roll">${esc(pl(ok[Math.floor(Math.random() * ok.length)]))}</span>`)
             .join('');
-        } else
-          inner = ps.length
-            ? `<div class="tags">${ps.map(tagOf).join('')}</div>`
-            : '<div class="empty">없음</div>';
-        return `<div class="place ${big ? 'big' : ''}" data-place="${pc.id}" style="--c:${COL[i % COL.length]}"><h4>${CC.icon('map-pin')}<span>${esc(pc.name)}</span><b>${ps.length}</b></h4><div class="pb ${big ? 'sqs' : ''}">${inner}</div></div>`;
+        }, 80);
+      }
+      const tm = {
+        sw: { run: false, base: 0, t0: 0, laps: [] },
+        td: { run: false, left: 300000, end: 0, set: 300000 },
+        m: null
       };
-      let h = db.places.map(box).join('');
-      const out = act.filter(p => aw[p.id]);
-      h += `<div class="place away" style="--c:#6c7a86"><h4>${CC.icon('door-open')}<span>영외 (휴가 · 외출 · 외박)</span><b>${out.length}</b></h4><div class="pb">${out.length ? `<div class="tags">${out.map(p => `<span class="nt off"><small>${esc(aw[p.id])}</small>${esc(p.name)}</span>`).join('')}</div>` : '<div class="empty">없음</div>'}</div></div>`;
-      return `<div class="board">${h}</div>`;
-    }
-  },
-  timetable: {
-    body() {
-      const n = CC.nowHM();
-      return (
-        '<table class="tt">' +
-        CC.ttToday(db)
-          .map(r => {
-            const on = r[0] <= r[1] ? r[0] <= n && n < r[1] : n >= r[0] || n < r[1];
-            return `<tr class="${on ? 'now' : ''}"><td style="width:42%">${esc(r[0])} ~ ${esc(r[1])}</td><td class="l">${esc(r[2])}</td></tr>`;
-          })
-          .join('') +
-        '</table>'
-      );
-    }
-  },
-  calc: { body: () => calcHTML() },
-  custom: {
-    body() {
-      const cs = [].concat(...Object.values(fx).map(f => f.cards));
-      return cs.length
-        ? cs
+      const swNow = () => tm.sw.base + (tm.sw.run ? Date.now() - tm.sw.t0 : 0),
+        tdNow = () => (tm.td.run ? Math.max(0, tm.td.end - Date.now()) : tm.td.left);
+      const fSw = ms =>
+          `${CC.pad(Math.floor(ms / 60000))}:${CC.pad(Math.floor(ms / 1000) % 60)}.${Math.floor(ms / 100) % 10}`,
+        fTd = ms => {
+          const s = Math.ceil(ms / 1000);
+          return (s >= 3600 ? Math.floor(s / 3600) + ':' : '') + CC.pad(Math.floor(s / 60) % 60) + ':' + CC.pad(s % 60);
+        };
+      function tmDraw() {
+        const { sw, td } = tm;
+        const h =
+          `<div class="tm"><div class="card"><h4>${CC.icon('timer')} 타이머</h4><div class="tm-d" id="td-d">${fTd(tdNow())}</div><div class="row" style="justify-content:center">${[1, 3, 5, 10, 30, 60].map(n => `<button class="sm" data-act="td-set" data-v="${n}">${n}분</button>`).join('')}</div><div class="row" style="justify-content:center;margin-top:6px"><label><input type="number" min="0" max="999" id="td-m" style="width:64px" value="${Math.floor(td.set / 60000)}"> 분</label><label><input type="number" min="0" max="59" id="td-s" style="width:58px" value="${Math.floor(td.set / 1000) % 60}"> 초</label><button class="sm" data-act="td-set">맞추기</button></div><div class="row" style="justify-content:center;margin-top:10px"><button class="pri" data-act="td-go">${td.run ? '일시정지' : '시작'}</button><button data-act="td-reset">초기화</button></div><p class="dim" style="text-align:center;font-size:12px">창을 닫아도 계속 갑니다. 끝나면 알림음과 배너가 뜹니다.</p></div>` +
+          `<div class="card"><h4>${CC.icon('clock')} 스톱워치</h4><div class="tm-d" id="sw-d">${fSw(swNow())}</div><div class="row" style="justify-content:center;margin-top:10px"><button class="pri" data-act="sw-go">${sw.run ? '정지' : '시작'}</button><button data-act="sw-lap">기록</button><button data-act="sw-reset">초기화</button></div><div class="tm-laps">${sw.laps
             .map(
-              c =>
-                `<div class="item"><b>${esc(c.title)}</b><div style="white-space:pre-wrap">${esc(c.body)}</div></div>`
+              (l, i) =>
+                `<div><span class="dim">${i + 1}</span><b>${fSw(l)}</b><span class="dim">+${fSw(l - (sw.laps[i - 1] || 0))}</span></div>`
             )
-            .join('')
-        : '<p class="dim">개발 에디터에서 "위젯 카드 추가" 블록을 쓰면 여기에 표시됩니다.</p>';
-    }
-  }
-};
-
-/* 에디터에서 만든 GUI: 위젯 칸 또는 화면 전체 위에 올리고 그 안의 LocalScript(Luau)를 돌린다 */
-const GM = {};
-/* 패널 하나만 창 전체로 키우기 (이 화면에서만, 저장하지 않음). Esc · 제목 두 번 누르기로도 전환 */
-let full = null;
-const fsBtn = id => `<button class="w-fs" data-fs="${esc(id)}" data-on="${full === id}" title="${full === id ? '원래 크기로 (Esc)' : '이 패널만 전체 화면'}">${CC.icon(full === id ? 'minimize-2' : 'maximize-2')}</button>`;
-function setFull(id) { full = full === id ? null : id; document.body.style.overflow = full ? 'hidden' : ''; render(); }
-function gdrop(id) { GM[id].M.destroy(); GM[id].box.remove(); delete GM[id]; Object.keys(fx).forEach(k => { if (k.indexOf('g:' + id + ':') === 0) delete fx[k]; }); }
-const gtrig = (types, at) => Object.values(GM).forEach(o => { if (!o.fresh) GUI.trigger(o.M, types, at); });
-function guiSync() {
-  const seen = new Set();
-  (db.guis || []).forEach(gd => {
-    seen.add(gd.id); const sig = JSON.stringify(gd), o = GM[gd.id];
-    if (o && o.sig === sig) return; if (o) gdrop(gd.id);
-    if (!gd.on) return;
-    const box = document.createElement('div'); box.className = 'gbox'; if (gd.place !== 'widget') $('#guis').append(box);
-    const M = GUI.mount(box, gd.def, { fxOf: i => (fx['g:' + gd.id + ':' + i.id] = { css: [], cards: [], texts: [] }), tpl: s => CC.tpl(s, CC.vars(db)), log: (lv, m) => { if (lv === 'error') api.banner(`"${gd.name}" 스크립트 오류: ${m}`, '#c94a4a', 12); else console.log('[' + gd.name + ']', m); } });
-    const ne = GM[gd.id] = { sig, M, box, fresh: true }; setTimeout(() => { ne.fresh = false; }); GUI.run(M);
-  });
-  Object.keys(GM).forEach(id => { if (!seen.has(id)) gdrop(id); });
-  Object.values(GM).forEach(o => o.M.refresh());
-}
-/* 에디터에서 고친 위젯 코드. 오류가 나면 내장 코드로 돌아간다. */
-const WC = {};
-function wOf(id) {
-  const o = (db.widgetCode || {})[id]; if (!o || !o.on) return W[id];
-  let c = WC[id];
-  if (!c || c.src !== o.code) { c = WC[id] = { src: o.code }; try { c.w = new Function('return (' + o.code + '\n)')(); if (!c.w || typeof c.w.body !== 'function') throw new Error('body() 가 없습니다'); } catch (e) { c.err = e.message; } }
-  return c.err ? W[id] : c.w;
-}
-function render() {
-  CC.applyTheme(db);
-  $('#unit').textContent = db.unitName; document.title = '한눈에 · ' + db.unitName + ' 관제';
-  const d = new Date(); $('#date').textContent = `${today()} (${CC.DOW[d.getDay()]})`; $('#clock').textContent = CC.nowHM();
-  const urgent = db.notices.filter(n => n.level === '긴급' && (!n.start || n.start <= today()) && (!n.end || n.end >= today()));
-  $('#tick').innerHTML = urgent.map(n => `<span class="chip" style="background:#c94a4a">긴급</span> <b>${esc(n.title)}</b>`).join(' &nbsp; ');
-  guiSync();
-  const g = $('#grid'), keep = new Set(); if (full && !db.layout.some(l => l.id === full && l.on)) full = null;
-  db.layout.forEach(l => {
-    if (l.on && l.id.slice(0, 4) === 'gui:') { const gm = GM[l.id.slice(4)]; if (!gm) return; keep.add('w-' + l.id);
-      let el = document.getElementById('w-' + l.id); if (!el) { el = document.createElement('section'); el.className = 'w w-gui'; el.id = 'w-' + l.id; el.innerHTML = fsBtn(l.id); g.append(el); }
-      el.classList.toggle('full', full === l.id); if (el.firstChild.dataset.on !== String(full === l.id)) el.firstChild.outerHTML = fsBtn(l.id);
-      el.style.gridColumn = `${l.x + 1} / span ${l.w}`; el.style.gridRow = `${l.y + 1} / span ${l.h}`; if (gm.box.parentNode !== el) el.append(gm.box); return; }
-    if (!l.on || !W[l.id]) return; keep.add('w-' + l.id);
-    let el = document.getElementById('w-' + l.id);
-    if (!el) { el = document.createElement('section'); el.className = 'w'; el.id = 'w-' + l.id; el.innerHTML = '<div class="w-title"></div><div class="w-body"></div>'; g.append(el); }
-    el.style.gridColumn = `${l.x + 1} / span ${l.w}`; el.style.gridRow = `${l.y + 1} / span ${l.h}`; el.classList.toggle('full', full === l.id);
-    if (el.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
-    let w = wOf(l.id), hh, bb, bad = '';
-    try { hh = w.head ? w.head() : ''; bb = w.body(); }
-    catch (e) { if (w === W[l.id]) throw e; bad = WC[l.id].err = e.message; w = W[l.id]; hh = w.head ? w.head() : ''; bb = w.body(); }
-    if (!bad && WC[l.id] && WC[l.id].err && ((db.widgetCode || {})[l.id] || {}).on) bad = WC[l.id].err;
-    el.firstChild.innerHTML = `<span class="w-ic">${CC.icon(CC.WICON[l.id])}</span><span class="w-name">${esc(CC.WIDGETS[l.id])}</span>` + (bad ? `<span class="chip" style="background:#c94a4a" title="${esc(bad)}">수정본 오류 · 기본 동작 중</span>` : '') + hh + fsBtn(l.id);
-    const b = el.lastChild, st = b.scrollTop; b.innerHTML = bb; b.scrollTop = st;
-  });
-  [...g.children].forEach(c => { if (!keep.has(c.id)) c.remove(); });
-  CC.view.calClip(g); fitAll();
-  applyFx();
-}
-
-/* 패널 내용이 넘치면 그 패널만 줄여서 다 보이게 한다. 달력은 끝까지(전부 보일 때까지), 나머지는 0.75 배까지만 줄이고 그래도 넘치면 스크롤 */
-function fit(bd, min) {
-  bd.style.zoom = ''; bd.classList.remove('dense'); const over = () => bd.scrollHeight > bd.clientHeight + 1; if (!bd.clientHeight || !over()) return;
-  bd.classList.add('dense'); if (!over()) return;
-  // 줄이면 글이 덜 접혀 필요한 높이도 같이 줄어든다 → 넘치지 않는 가장 큰 배율을 이분법으로 찾는다
-  let lo = min, hi = 1; bd.style.zoom = lo; if (over()) return;
-  for (let i = 0; i < 7; i++) { const m = (lo + hi) / 2; bd.style.zoom = m; if (over()) hi = m; else lo = m; }
-  bd.style.zoom = lo;
-}
-function fitAll() { document.querySelectorAll('#grid > .w > .w-body').forEach(bd => { if (bd.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return; const st = bd.scrollTop; fit(bd, bd.parentNode.id === 'w-calendar' ? .3 : .75); bd.scrollTop = st; }); }
-let rzT = 0; addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(fitAll, 120); });
-/* ---------- 조작 ---------- */
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && full && !document.querySelector('.modal-bg')) setFull(full); });
-document.addEventListener('dblclick', e => { const t = e.target.closest('.w-title'); if (t && !e.target.closest('button,input,select,a,[data-act]')) setFull(t.parentNode.id.slice(2)); });
-const A = {
-  cal(e) { const v = +e.dataset.v; cal = v ? new Date(cal.getFullYear(), cal.getMonth() + v, 1) : new Date(); render(); },
-  dday(e) { dutyDay = +e.dataset.v; render(); },
-  notice(e) { const n = db.notices.find(x => x.id === e.dataset.id); if (n) CC.modal(`[${n.level}] ${n.title}`, `<div style="white-space:pre-wrap;font-size:16px">${esc(n.body)}</div><p class="dim">${esc(n.author || '')} · ${esc(n.at || '')}</p>`); },
-  survey(e) { respond(e.dataset.id); },
-  svres(e) { const s = db.surveys.find(x => x.id === e.dataset.id); if (s) { const r = CC.svResult(db, s); CC.modal('종합 결과 — ' + s.title, s.options.map(o => `<div class="sec"><h5>${esc(o)} <b>${r.by[o].length}</b></h5><span class="dim">${esc(r.by[o].join(', ')) || '-'}</span></div>`).join('') + `<div class="sec"><h5>미응답 <b>${r.none.length}</b></h5><span class="dim">${esc(r.none.join(', ')) || '-'}</span></div>`); } },
-  tools() {
-    CC.modal('편의 기능', `<div class="opts">${[['calc', '전역일 계산기', '상병 전역일까, 병장 전역일까', 'calculator'], ['myduty', '내 근무 조회', '앞으로 2주간 내 근무', 'user-search'], ['dday', '전역 D-day', '용사 전역 순서 · 복무율', 'hourglass'], ['bday', '이번 달 생일자', '', 'cake'], ['my', '내 일정 한눈에', '근무 · 휴가 · 전역 · 생일', 'calendar-check'], ['pick', '랜덤 뽑기', '출타 · 근무자 자동 제외', 'dices'], ['timer', '타이머 · 스톱워치', '', 'timer'], ['memo', '메모장', '', 'notebook-pen'], ['tt', '일과 시간표', '', 'clock']].map(x => `<button data-act="tool" data-v="${x[0]}">${CC.icon(x[3])}${x[1]}<div class="dim" style="font-size:12px;font-weight:400">${x[2]}</div></button>`).join('')}</div>`);
-  },
-  tool(e) {
-    document.querySelectorAll('.modal-bg').forEach(m => m.remove()); const v = e.dataset.v, t = today();
-    if (v === 'calc') { const m = CC.modal('상병 전역일까, 병장 전역일까', '<div></div>'); m.el.closest('.modal').style.maxWidth = '980px'; calcBox = m.el.firstChild; calcSync(); }
-    else if (v === 'myduty') CC.pickPerson({ title: '내 근무 조회 — 이름을 누르세요', people: CC.active(db), onPick(id) {
-      const rows = []; for (let i = 0; i < 14; i++) { const d = CC.addDays(t, i), dd = db.duties[d] || {}; db.dutyTypes.forEach(ty => ty.shifts.forEach((sh, si) => { if (((dd[ty.id] || [])[si] || []).includes(id)) rows.push(`<tr><td>${CC.md(d)} (${CC.DOW[CC.dow(d)]})${i === 0 ? ' <span class="badge">오늘</span>' : ''}</td><th>${esc(ty.name)}</th><td class="l">${esc(sh)}</td></tr>`); })); }
-      CC.modal(pl(CC.byId(db, id)) + ' — 앞으로 2주간 근무', rows.length ? `<table>${rows.join('')}</table>` : '<p class="dim">2주 안에 편성된 근무가 없습니다.</p>');
-    } });
-    else if (v === 'dday') { const l = CC.active(db).filter(p => p.cat === '용사' && p.enlist).map(p => [p, CC.service(p.enlist, p.months, p.miss)]).sort((a, b) => a[1].dis < b[1].dis ? -1 : 1);
-      CC.modal('전역 D-day', l.length ? `<table><tr><th>이름</th><th>전역일</th><th>D-day</th><th style="width:34%">복무율</th></tr>${l.map(([p, sv]) => { const tot = CC.diffDays(sv.enlist, sv.dis) + 1, pc = Math.min(100, (CC.diffDays(sv.enlist, t) + 1) / tot * 100); return `<tr><td class="b">${esc(pl(p))}</td><td>${sv.dis}</td><td class="b">D-${CC.diffDays(t, sv.dis)}</td><td><div class="row"><div class="bar" style="flex:1"><i style="width:${pc}%"></i></div>${pc.toFixed(1)}%</div></td></tr>`; }).join('')}</table>` : '<p class="dim">입대일이 등록된 용사가 없습니다.</p>'); }
-    else if (v === 'bday') { const l = CC.active(db).filter(p => p.birth && p.birth.slice(5, 7) === t.slice(5, 7)).sort((a, b) => a.birth.slice(8) - b.birth.slice(8));
-      CC.modal(`${+t.slice(5, 7)}월 생일자`, l.map(p => `<div class="bd"><span class="chip" style="background:#c2588f">${+p.birth.slice(8)}일</span><b>${esc(pl(p))}</b><span class="dim">${esc(p.squad || '')}</span></div>`).join('') || '<p class="dim">이번 달 생일자가 없습니다.</p>'); }
-    else if (v === 'tt') CC.modal('일과 시간표', W.timetable.body());
-    else if (TOOL[v]) TOOL[v]();
-  },
-  'remark-add'() {
-    const m = CC.modal('REMARK 작성', `<div class="fld"><label>분류</label><select id="rc"><option>물품</option><option>시설 개선</option><option>기타</option></select></div><div class="fld"><label>내용</label><textarea id="rt" placeholder="예) 2생활관 건조대 파손 / 샤워장 온수 시간 연장 건의"></textarea></div><div class="fld"><label>작성자</label><div class="row"><input id="ra" readonly placeholder="이름 선택" style="flex:1"><button id="rp">이름 선택</button></div></div>`,
-      [['취소'], ['등록', b => {
-        const text = b.querySelector('#rt').value.trim(), author = b.querySelector('#ra').value;
-        if (!text || !author) { CC.toast('내용과 작성자를 입력하세요'); return false; }
-        CC.update(d => d.remarks.push({ id: CC.uid(), cat: b.querySelector('#rc').value, text, author, at: CC.stamp(), status: '접수' })); CC.toast('등록되었습니다');
-      }, 'pri']]);
-    m.el.querySelector('#rp').onclick = () => CC.pickPerson({ title: '작성자 선택', people: CC.active(db), onPick: id => m.el.querySelector('#ra').value = pl(CC.byId(db, id)) });
-  }
-};
-/* ---------- 편의 기능: 내 일정 · 랜덤 뽑기 · 타이머 · 메모장 ---------- */
-const big = (m, w) => { m.el.closest('.modal').style.maxWidth = w + 'px'; return m; };
-const rp = { n: 1, cat: '용사', squad: '', away: true, duty: true, ex: new Set(), win: [], hist: [], m: null, spin: 0 };
-function rpPool() {
-  const t = today(), aw = CC.awayMap(db, t), on = new Set([].concat(...Object.values(db.duties[t] || {}).map(a => [].concat(...a))));
-  return CC.active(db).filter(p => (!rp.cat || p.cat === rp.cat) && (!rp.squad || p.squad === rp.squad) && !(rp.away && aw[p.id]) && !(rp.duty && on.has(p.id)));
-}
-function rpDraw() {
-  const pool = rpPool(), ok = pool.filter(p => !rp.ex.has(p.id)), sq = [...new Set(CC.active(db).map(p => p.squad).filter(Boolean))];
-  const h = `<div class="row"><label>뽑을 인원 <input type="number" min="1" max="99" style="width:70px" data-rp="n" value="${rp.n}"></label><label>대상 <select data-rp="cat"><option value="">전체</option>${CC.CATS.map(c => `<option ${rp.cat === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label><label>소속 <select data-rp="squad"><option value="">전체</option>${sq.map(c => `<option ${rp.squad === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label><label><input type="checkbox" data-rp="away" ${rp.away ? 'checked' : ''}> 출타자 제외</label><label><input type="checkbox" data-rp="duty" ${rp.duty ? 'checked' : ''}> 금일 근무자 제외</label></div>`
-    + `<div class="rp-out" id="rpout">${rp.win.length ? rp.win.map(n => `<span class="rp-w">${esc(n)}</span>`).join('') : '<span class="dim">아래 버튼을 누르면 뽑습니다</span>'}</div>`
-    + `<div class="row" style="justify-content:center;margin:10px 0"><button class="pri" data-act="rp-go" style="font-size:20px;padding:12px 40px">${CC.icon('dices')} ${rp.win.length ? '다시 뽑기' : '뽑기'}</button>${rp.win.length ? '<button data-act="rp-exw">뽑힌 사람 빼고 다시</button>' : ''}</div>`
-    + `<div class="sec"><h5>뽑기 대상 <b>${ok.length}</b>명 <span class="dim" style="font-weight:400">— 이름을 누르면 이번 뽑기에서 뺍니다</span>${rp.ex.size ? '<button class="sm" data-act="rp-reset">제외 초기화</button>' : ''}</h5>${pool.map(p => `<span class="tag rp-n ${rp.ex.has(p.id) ? 'x' : ''}" data-act="rp-ex" data-id="${p.id}">${esc(pl(p))}</span>`).join('') || '<span class="dim">대상 인원이 없습니다</span>'}</div>`
-    + (rp.hist.length ? `<div class="sec"><h5>이전 결과</h5>${rp.hist.slice(0, 5).map(x => `<div class="dim">${x.at} · ${esc(x.names.join(', '))}</div>`).join('')}</div>` : '');
-  if (rp.m && document.contains(rp.m.el)) rp.m.el.innerHTML = h; else rp.m = big(CC.modal('랜덤 뽑기', h), 820);
-}
-function rpGo() {
-  const ok = rpPool().filter(p => !rp.ex.has(p.id)), n = Math.min(Math.max(1, rp.n), ok.length); if (!ok.length) return CC.toast('뽑을 대상이 없습니다');
-  const a = ok.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  const win = a.slice(0, n), out = $('#rpout'); clearInterval(rp.spin); let k = 0;
-  rp.spin = setInterval(() => { // 이름이 빠르게 바뀌다가 멈춘다
-    if (!document.contains(out)) return clearInterval(rp.spin);
-    if (++k > 14) { clearInterval(rp.spin); rp.win = win.map(p => pl(p)); rp.lastIds = win.map(p => p.id); rp.hist.unshift({ at: CC.nowHM(), names: rp.win }); api.beep(); return rpDraw(); }
-    out.innerHTML = win.map(() => `<span class="rp-w roll">${esc(pl(ok[Math.floor(Math.random() * ok.length)]))}</span>`).join('');
-  }, 80);
-}
-const tm = { sw: { run: false, base: 0, t0: 0, laps: [] }, td: { run: false, left: 300000, end: 0, set: 300000 }, m: null };
-const swNow = () => tm.sw.base + (tm.sw.run ? Date.now() - tm.sw.t0 : 0), tdNow = () => tm.td.run ? Math.max(0, tm.td.end - Date.now()) : tm.td.left;
-const fSw = ms => `${CC.pad(Math.floor(ms / 60000))}:${CC.pad(Math.floor(ms / 1000) % 60)}.${Math.floor(ms / 100) % 10}`, fTd = ms => { const s = Math.ceil(ms / 1000); return (s >= 3600 ? Math.floor(s / 3600) + ':' : '') + CC.pad(Math.floor(s / 60) % 60) + ':' + CC.pad(s % 60); };
-function tmDraw() {
-  const { sw, td } = tm;
-  const h = `<div class="tm"><div class="card"><h4>${CC.icon('timer')} 타이머</h4><div class="tm-d" id="td-d">${fTd(tdNow())}</div><div class="row" style="justify-content:center">${[1, 3, 5, 10, 30, 60].map(n => `<button class="sm" data-act="td-set" data-v="${n}">${n}분</button>`).join('')}</div><div class="row" style="justify-content:center;margin-top:6px"><label><input type="number" min="0" max="999" id="td-m" style="width:64px" value="${Math.floor(td.set / 60000)}"> 분</label><label><input type="number" min="0" max="59" id="td-s" style="width:58px" value="${Math.floor(td.set / 1000) % 60}"> 초</label><button class="sm" data-act="td-set">맞추기</button></div><div class="row" style="justify-content:center;margin-top:10px"><button class="pri" data-act="td-go">${td.run ? '일시정지' : '시작'}</button><button data-act="td-reset">초기화</button></div><p class="dim" style="text-align:center;font-size:12px">창을 닫아도 계속 갑니다. 끝나면 알림음과 배너가 뜹니다.</p></div>`
-    + `<div class="card"><h4>${CC.icon('clock')} 스톱워치</h4><div class="tm-d" id="sw-d">${fSw(swNow())}</div><div class="row" style="justify-content:center;margin-top:10px"><button class="pri" data-act="sw-go">${sw.run ? '정지' : '시작'}</button><button data-act="sw-lap">기록</button><button data-act="sw-reset">초기화</button></div><div class="tm-laps">${sw.laps.map((l, i) => `<div><span class="dim">${i + 1}</span><b>${fSw(l)}</b><span class="dim">+${fSw(l - (sw.laps[i - 1] || 0))}</span></div>`).reverse().join('')}</div></div></div>`;
-  if (tm.m && document.contains(tm.m.el)) tm.m.el.innerHTML = h; else tm.m = big(CC.modal('타이머 · 스톱워치', h), 760);
-}
-setInterval(() => {
-  const { sw, td } = tm, a = $('#sw-d'), b = $('#td-d'), chip = $('#tmchip');
-  if (td.run && tdNow() <= 0) { td.run = false; td.left = 0; api.banner('⏰ 타이머 종료 (' + fTd(td.set) + ')', '#d92d20', 60); let n = 0; const iv = setInterval(() => { api.beep(); if (++n >= 4) clearInterval(iv); }, 500); if (tm.m && document.contains(tm.m.el)) tmDraw(); }
-  if (a) a.textContent = fSw(swNow()); if (b) b.textContent = fTd(tdNow());
-  chip.style.display = td.run || sw.run ? '' : 'none'; chip.textContent = td.run ? '⏰ ' + fTd(tdNow()) : sw.run ? '⏱ ' + fSw(swNow()) : '';
-}, 100);
-const memo = { m: null };
-function memoDraw() {
-  const l = db.memos.slice().sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || (a.at < b.at ? 1 : -1));
-  const h = `<div class="row"><button class="pri" data-act="memo-add">새 메모</button><span class="dim">적으면 바로 저장됩니다. 관리 화면 백업에도 함께 들어갑니다.</span></div><div class="memos">${l.map(x => `<div class="memo ${x.pin ? 'pin' : ''}"><textarea data-memo="${x.id}" placeholder="메모를 적으세요">${esc(x.text)}</textarea><div class="row"><span class="dim" style="font-size:12px">${esc(x.at)}</span><span class="sp" style="flex:1"></span><button class="sm" data-act="memo-pin" data-id="${x.id}">${x.pin ? '고정 해제' : '고정'}</button><button class="sm" data-act="memo-del" data-id="${x.id}">삭제</button></div></div>`).join('') || '<p class="dim">메모가 없습니다. "새 메모"를 누르세요.</p>'}</div>`;
-  if (memo.m && document.contains(memo.m.el)) memo.m.el.innerHTML = h; else memo.m = big(CC.modal('메모장', h), 900);
-}
-function myView(id) {
-  const p = CC.byId(db, id), t = today(), aw = CC.awayMap(db, t)[id], loc = db.locations[id], place = loc && db.places.find(x => x.id === loc.place), items = {}, add = (d, c, col, txt) => (items[d] = items[d] || []).push({ c, col, txt });
-  const end = CC.addDays(t, 60);
-  db.events.forEach(e => { const mine = (e.pids || []).includes(id), all = !(e.pids || []).length && !CC.AWAY.includes(e.type); if (!mine && !all) return; for (let d = e.start < t ? t : e.start; d <= e.end && d <= end; d = CC.addDays(d, 1)) add(d, e.type, CC.EVT[e.type] || '#667085', (e.title || e.type) + (e.time ? ' ' + e.time : '') + (!CC.AWAY.includes(e.type) ? '' : d === e.start && e.end > e.start ? ' 출발' : d === e.end && e.end > e.start ? ' 복귀' : '')); });
-  for (let d = t; d <= end; d = CC.addDays(d, 1)) { const dd = db.duties[d] || {}; db.dutyTypes.forEach(ty => ty.shifts.forEach((sh, si) => { if (((dd[ty.id] || [])[si] || []).includes(id)) add(d, '근무', '#3b7fc4', ty.name + ' ' + sh); })); }
-  if (p.birth) { for (let d = t; d <= end; d = CC.addDays(d, 1)) if (d.slice(5) === p.birth.slice(5)) add(d, '생일', '#c2588f', '생일'); }
-  const dis = CC.disOf(p); if (dis && dis >= t && dis <= end) add(dis, '전역', '#1a9c5b', '전역');
-  let h = `<div class="row"><b style="font-size:20px">${esc(pl(p))}</b><span class="dim">${esc(p.squad || '')}</span><span class="chip" style="background:${aw ? CC.EVT[aw] || '#667085' : '#1a9c5b'}">${aw ? aw + ' 중' : '영내' + (place ? ' · ' + esc(place.name) : '')}</span></div>`;
-  if (p.cat === '용사' && p.enlist) { const sv = CC.service(p.enlist, p.months, p.miss), tot = CC.diffDays(sv.enlist, sv.dis) + 1, pc = Math.max(0, Math.min(100, (CC.diffDays(sv.enlist, t) + 1) / tot * 100)); h += `<div class="card" style="margin:8px 0"><div class="row"><b>전역 ${sv.dis}</b><b style="color:var(--ac);font-size:18px">D-${CC.diffDays(t, sv.dis)}</b><div class="bar" style="flex:1"><i style="width:${pc}%"></i></div><b>${pc.toFixed(1)}%</b></div></div>`; }
-  const s0 = CC.addDays(t, -CC.dow(t)); let g = CC.DOW.map((w, i) => `<div class="my-h${i === 0 ? ' su' : i === 6 ? ' sa' : ''}">${w}</div>`).join('');
-  for (let i = 0; i < 35; i++) { const d = CC.addDays(s0, i), it = items[d] || []; g += `<div class="my-c${d === t ? ' now' : ''}${d < t ? ' past' : ''}"><span class="my-d">${+d.slice(8) === 1 || i === 0 ? CC.md(d) : +d.slice(8)}</span>${it.map(x => `<span class="my-i" style="background:${x.col}" title="${esc(x.txt)}">${esc(x.c === '근무' ? x.txt : x.c)}</span>`).join('')}</div>`; }
-  h += `<div class="my-g">${g}</div>`;
-  const ds = Object.keys(items).sort();
-  h += `<div class="sec" style="margin-top:10px"><h5>앞으로 60일 <b>${ds.reduce((n, d) => n + items[d].length, 0)}</b>건</h5><div style="max-height:30vh;overflow:auto"><table>${ds.map(d => items[d].map(x => `<tr><td style="white-space:nowrap">${CC.md(d)} (${CC.DOW[CC.dow(d)]})${d === t ? ' <span class="badge">오늘</span>' : ''}</td><td><span class="chip" style="background:${x.col}">${esc(x.c)}</span></td><td class="l">${esc(x.txt)}</td><td class="dim">D-${CC.diffDays(t, d)}</td></tr>`).join('')).join('') || '<tr><td class="dim">예정된 일정 · 근무가 없습니다.</td></tr>'}</table></div></div>`;
-  const sv = CC.svActive(db).filter(s => CC.svTargets(db, s).some(q => q.id === id) && !s.responses[id]);
-  if (sv.length) h += `<div class="sec"><h5>아직 응답하지 않은 인원 종합 <b>${sv.length}</b></h5>${sv.map(s => `<div class="sv" data-act="survey" data-id="${s.id}"><b>${esc(s.title)}</b> <span class="dim">마감 ${esc(s.end.replace('T', ' '))}</span></div>`).join('')}</div>`;
-  big(CC.modal('내 일정 한눈에', h), 900);
-}
-const TOOL = {
-  my() { CC.pickPerson({ title: '내 일정 한눈에 — 이름을 누르세요', people: CC.active(db), onPick: myView }); },
-  pick() { rp.win = []; rpDraw(); }, timer: tmDraw, memo: memoDraw
-};
-Object.assign(A, {
-  'rp-go'() { rpGo(); }, 'rp-ex'(e) { const id = e.dataset.id; rp.ex.has(id) ? rp.ex.delete(id) : rp.ex.add(id); rpDraw(); }, 'rp-reset'() { rp.ex.clear(); rpDraw(); },
-  'rp-exw'() { (rp.lastIds || []).forEach(id => rp.ex.add(id)); rpGo(); },
-  'td-set'(e) { const td = tm.td, ms = e.dataset.v ? +e.dataset.v * 60000 : (+$('#td-m').value || 0) * 60000 + (+$('#td-s').value || 0) * 1000; if (ms <= 0) return; td.run = false; td.set = td.left = ms; tmDraw(); },
-  'td-go'() { const td = tm.td; if (td.run) { td.left = tdNow(); td.run = false; } else { if (td.left <= 0) td.left = td.set; td.end = Date.now() + td.left; td.run = true; } tmDraw(); },
-  'td-reset'() { tm.td.run = false; tm.td.left = tm.td.set; tmDraw(); },
-  'sw-go'() { const sw = tm.sw; if (sw.run) { sw.base = swNow(); sw.run = false; } else { sw.t0 = Date.now(); sw.run = true; } tmDraw(); },
-  'sw-lap'() { if (swNow() > 0) { tm.sw.laps.push(swNow()); tmDraw(); } }, 'sw-reset'() { Object.assign(tm.sw, { run: false, base: 0, laps: [] }); tmDraw(); },
-  'memo-add'() { CC.update(d => d.memos.push({ id: CC.uid(), text: '', at: CC.stamp(), pin: false })); memoDraw(); const ta = memo.m.el.querySelector('textarea'); if (ta) ta.focus(); },
-  'memo-pin'(e) { CC.update(d => { const x = d.memos.find(y => y.id === e.dataset.id); if (x) x.pin = !x.pin; }); memoDraw(); },
-  async 'memo-del'(e) { const x = db.memos.find(y => y.id === e.dataset.id); if (x && x.text.trim() && !await CC.confirm('이 메모를 삭제할까요?')) return; CC.update(d => d.memos = d.memos.filter(y => y.id !== e.dataset.id)); memoDraw(); },
-  tmchip() { tmDraw(); }
-});
-document.addEventListener('change', e => {
-  const t = e.target, d = t.dataset;
-  if (d.rp) { rp[d.rp] = t.type === 'checkbox' ? t.checked : d.rp === 'n' ? Math.max(1, +t.value || 1) : t.value; rpDraw(); }
-  else if (d.memo) CC.update(x => { const m = x.memos.find(y => y.id === d.memo); if (m) { m.text = t.value; m.at = CC.stamp(); } });
-});
-function respond(sid) {
-  const s = db.surveys.find(x => x.id === sid); if (!s || CC.svStatus(s) !== '진행중') return CC.toast('마감된 종합입니다');
-  CC.pickPerson({
-    title: s.title + ' — 본인 이름을 누르세요', people: CC.svTargets(db, s), done: new Set(Object.keys(s.responses)),
-    onPick(pid) {
-      const p = CC.byId(db, pid), cur = s.responses[pid];
-      const m = CC.modal(`${pl(p)} — ${s.title}`, (cur ? `<p class="dim">현재 응답: <b>${esc(cur.v)}</b>${cur.memo ? ' (' + esc(cur.memo) + ')' : ''} — 다시 누르면 변경됩니다.</p>` : '') + (s.memo ? '<div class="fld"><label>메모 (수량 · 세부 메뉴 등)</label><input id="sm" value="' + esc(cur && cur.memo || '') + '"></div>' : '') + `<div class="opts">${s.options.map(o => `<button data-o="${esc(o)}" class="${cur && cur.v === o ? 'pri' : ''}">${esc(o)}</button>`).join('')}</div>`, [['뒤로', () => { setTimeout(() => respond(sid)); }]]);
-      m.el.querySelector('.opts').onclick = e => {
-        const b = e.target.closest('button'); if (!b) return; const memo = s.memo ? m.el.querySelector('#sm').value.trim() : '';
-        CC.update(d => { const x = d.surveys.find(y => y.id === sid); if (x) x.responses[pid] = { v: b.dataset.o, memo, at: CC.stamp() }; });
-        m.close(); CC.toast(`${pl(p)}: ${b.dataset.o} 응답 완료`); setTimeout(() => respond(sid), 300);
+            .reverse()
+            .join('')}</div></div></div>`;
+        if (tm.m && document.contains(tm.m.el)) tm.m.el.innerHTML = h;
+        else tm.m = big(CC.modal('타이머 · 스톱워치', h), 760);
+      }
+      setInterval(() => {
+        const { sw, td } = tm,
+          a = $('#sw-d'),
+          b = $('#td-d'),
+          chip = $('#tmchip');
+        if (td.run && tdNow() <= 0) {
+          td.run = false;
+          td.left = 0;
+          api.banner('⏰ 타이머 종료 (' + fTd(td.set) + ')', '#d92d20', 60);
+          let n = 0;
+          const iv = setInterval(() => {
+            api.beep();
+            if (++n >= 4) clearInterval(iv);
+          }, 500);
+          if (tm.m && document.contains(tm.m.el)) tmDraw();
+        }
+        if (a) a.textContent = fSw(swNow());
+        if (b) b.textContent = fTd(tdNow());
+        chip.style.display = td.run || sw.run ? '' : 'none';
+        chip.textContent = td.run ? '⏰ ' + fTd(tdNow()) : sw.run ? '⏱ ' + fSw(swNow()) : '';
+      }, 100);
+      const memo = { m: null };
+      function memoDraw() {
+        const l = db.memos.slice().sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || (a.at < b.at ? 1 : -1));
+        const h = `<div class="row"><button class="pri" data-act="memo-add">새 메모</button><span class="dim">적으면 바로 저장됩니다. 관리 화면 백업에도 함께 들어갑니다.</span></div><div class="memos">${l.map(x => `<div class="memo ${x.pin ? 'pin' : ''}"><textarea data-memo="${x.id}" placeholder="메모를 적으세요">${esc(x.text)}</textarea><div class="row"><span class="dim" style="font-size:12px">${esc(x.at)}</span><span class="sp" style="flex:1"></span><button class="sm" data-act="memo-pin" data-id="${x.id}">${x.pin ? '고정 해제' : '고정'}</button><button class="sm" data-act="memo-del" data-id="${x.id}">삭제</button></div></div>`).join('') || '<p class="dim">메모가 없습니다. "새 메모"를 누르세요.</p>'}</div>`;
+        if (memo.m && document.contains(memo.m.el)) memo.m.el.innerHTML = h;
+        else memo.m = big(CC.modal('메모장', h), 900);
+      }
+      function myView(id) {
+        const p = CC.byId(db, id),
+          t = today(),
+          aw = CC.awayMap(db, t)[id],
+          loc = db.locations[id],
+          place = loc && db.places.find(x => x.id === loc.place),
+          items = {},
+          add = (d, c, col, txt) => (items[d] = items[d] || []).push({ c, col, txt });
+        const end = CC.addDays(t, 60);
+        db.events.forEach(e => {
+          const mine = (e.pids || []).includes(id),
+            all = !(e.pids || []).length && !CC.AWAY.includes(e.type);
+          if (!mine && !all) return;
+          for (let d = e.start < t ? t : e.start; d <= e.end && d <= end; d = CC.addDays(d, 1))
+            add(
+              d,
+              e.type,
+              CC.evColor(e.type),
+              (e.title || e.type) +
+                (e.time ? ' ' + e.time : '') +
+                (!CC.AWAY.includes(e.type)
+                  ? ''
+                  : d === e.start && e.end > e.start
+                    ? ' 출발'
+                    : d === e.end && e.end > e.start
+                      ? ' 복귀'
+                      : '')
+            );
+        });
+        for (let d = t; d <= end; d = CC.addDays(d, 1)) {
+          const dd = db.duties[d] || {};
+          db.dutyTypes.forEach(ty =>
+            ty.shifts.forEach((sh, si) => {
+              if (((dd[ty.id] || [])[si] || []).includes(id)) add(d, '근무', '#3b7fc4', ty.name + ' ' + sh);
+            })
+          );
+        }
+        if (p.birth) {
+          for (let d = t; d <= end; d = CC.addDays(d, 1))
+            if (d.slice(5) === p.birth.slice(5)) add(d, '생일', '#c2588f', '생일');
+        }
+        const dis = CC.disOf(p);
+        if (dis && dis >= t && dis <= end) add(dis, '전역', '#1a9c5b', '전역');
+        let h = `<div class="row"><b style="font-size:20px">${esc(pl(p))}</b><span class="dim">${esc(p.squad || '')}</span><span class="chip" style="background:${aw ? CC.EVT[aw] || '#667085' : '#1a9c5b'}">${aw ? aw + ' 중' : '영내' + (place ? ' · ' + esc(place.name) : '')}</span></div>`;
+        if (p.cat === '용사' && p.enlist) {
+          const sv = CC.service(p.enlist, p.months, p.miss),
+            tot = CC.diffDays(sv.enlist, sv.dis) + 1,
+            pc = Math.max(0, Math.min(100, ((CC.diffDays(sv.enlist, t) + 1) / tot) * 100));
+          h += `<div class="card" style="margin:8px 0"><div class="row"><b>전역 ${sv.dis}</b><b style="color:var(--ac);font-size:18px">D-${CC.diffDays(t, sv.dis)}</b><div class="bar" style="flex:1"><i style="width:${pc}%"></i></div><b>${pc.toFixed(1)}%</b></div></div>`;
+        }
+        const s0 = CC.addDays(t, -CC.dow(t));
+        let g = CC.DOW.map((w, i) => `<div class="my-h${i === 0 ? ' su' : i === 6 ? ' sa' : ''}">${w}</div>`).join('');
+        for (let i = 0; i < 35; i++) {
+          const d = CC.addDays(s0, i),
+            it = items[d] || [];
+          g += `<div class="my-c${d === t ? ' now' : ''}${d < t ? ' past' : ''}"><span class="my-d">${+d.slice(8) === 1 || i === 0 ? CC.md(d) : +d.slice(8)}</span>${it.map(x => `<span class="my-i" style="background:${x.col}" title="${esc(x.txt)}">${esc(x.c === '근무' ? x.txt : x.c)}</span>`).join('')}</div>`;
+        }
+        h += `<div class="my-g">${g}</div>`;
+        const ds = Object.keys(items).sort();
+        h += `<div class="sec" style="margin-top:10px"><h5>앞으로 60일 <b>${ds.reduce((n, d) => n + items[d].length, 0)}</b>건</h5><div style="max-height:30vh;overflow:auto"><table>${ds.map(d => items[d].map(x => `<tr><td style="white-space:nowrap">${CC.md(d)} (${CC.DOW[CC.dow(d)]})${d === t ? ' <span class="badge">오늘</span>' : ''}</td><td><span class="chip" style="background:${x.col}">${esc(x.c)}</span></td><td class="l">${esc(x.txt)}</td><td class="dim">D-${CC.diffDays(t, d)}</td></tr>`).join('')).join('') || '<tr><td class="dim">예정된 일정 · 근무가 없습니다.</td></tr>'}</table></div></div>`;
+        const sv = CC.svActive(db).filter(s => CC.svTargets(db, s).some(q => q.id === id) && !s.responses[id]);
+        if (sv.length)
+          h += `<div class="sec"><h5>아직 응답하지 않은 인원 종합 <b>${sv.length}</b></h5>${sv.map(s => `<div class="sv" data-act="survey" data-id="${s.id}"><b>${esc(s.title)}</b> <span class="dim">마감 ${esc(s.end.replace('T', ' '))}</span></div>`).join('')}</div>`;
+        big(CC.modal('내 일정 한눈에', h), 900);
+      }
+      const TOOL = {
+        my() {
+          CC.pickPerson({ title: '내 일정 한눈에 — 이름을 누르세요', people: CC.active(db), onPick: myView });
+        },
+        pick() {
+          rp.win = [];
+          rpDraw();
+        },
+        timer: tmDraw,
+        memo: memoDraw
       };
-    }
-  });
-}
-function move(pid, place) { CC.update(d => d.locations[pid] = { place, at: CC.stamp() }); }
+      Object.assign(A, {
+        'rp-go'() {
+          rpGo();
+        },
+        'rp-ex'(e) {
+          const id = e.dataset.id;
+          rp.ex.has(id) ? rp.ex.delete(id) : rp.ex.add(id);
+          rpDraw();
+        },
+        'rp-reset'() {
+          rp.ex.clear();
+          rpDraw();
+        },
+        'rp-exw'() {
+          (rp.lastIds || []).forEach(id => rp.ex.add(id));
+          rpGo();
+        },
+        'td-set'(e) {
+          const td = tm.td,
+            ms = e.dataset.v
+              ? +e.dataset.v * 60000
+              : (+$('#td-m').value || 0) * 60000 + (+$('#td-s').value || 0) * 1000;
+          if (ms <= 0) return;
+          td.run = false;
+          td.set = td.left = ms;
+          tmDraw();
+        },
+        'td-go'() {
+          const td = tm.td;
+          if (td.run) {
+            td.left = tdNow();
+            td.run = false;
+          } else {
+            if (td.left <= 0) td.left = td.set;
+            td.end = Date.now() + td.left;
+            td.run = true;
+          }
+          tmDraw();
+        },
+        'td-reset'() {
+          tm.td.run = false;
+          tm.td.left = tm.td.set;
+          tmDraw();
+        },
+        'sw-go'() {
+          const sw = tm.sw;
+          if (sw.run) {
+            sw.base = swNow();
+            sw.run = false;
+          } else {
+            sw.t0 = Date.now();
+            sw.run = true;
+          }
+          tmDraw();
+        },
+        'sw-lap'() {
+          if (swNow() > 0) {
+            tm.sw.laps.push(swNow());
+            tmDraw();
+          }
+        },
+        'sw-reset'() {
+          Object.assign(tm.sw, { run: false, base: 0, laps: [] });
+          tmDraw();
+        },
+        'memo-add'() {
+          CC.update(d => d.memos.push({ id: CC.uid(), text: '', at: CC.stamp(), pin: false }));
+          memoDraw();
+          const ta = memo.m.el.querySelector('textarea');
+          if (ta) ta.focus();
+        },
+        'memo-pin'(e) {
+          CC.update(d => {
+            const x = d.memos.find(y => y.id === e.dataset.id);
+            if (x) x.pin = !x.pin;
+          });
+          memoDraw();
+        },
+        async 'memo-del'(e) {
+          const x = db.memos.find(y => y.id === e.dataset.id);
+          if (x && x.text.trim() && !(await CC.confirm('이 메모를 삭제할까요?'))) return;
+          CC.update(d => (d.memos = d.memos.filter(y => y.id !== e.dataset.id)));
+          memoDraw();
+        },
+        tmchip() {
+          tmDraw();
+        }
+      });
+      document.addEventListener('change', e => {
+        const t = e.target,
+          d = t.dataset;
+        if (d.rp) {
+          rp[d.rp] = t.type === 'checkbox' ? t.checked : d.rp === 'n' ? Math.max(1, +t.value || 1) : t.value;
+          rpDraw();
+        } else if (d.memo)
+          CC.update(x => {
+            const m = x.memos.find(y => y.id === d.memo);
+            if (m) {
+              m.text = t.value;
+              m.at = CC.stamp();
+            }
+          });
+      });
+      function respond(sid) {
+        const s = db.surveys.find(x => x.id === sid);
+        if (!s || CC.svStatus(s) !== '진행중') return CC.toast('마감된 종합입니다');
+        CC.pickPerson({
+          title: s.title + ' — 본인 이름을 누르세요',
+          people: CC.svTargets(db, s),
+          done: new Set(Object.keys(s.responses)),
+          onPick(pid) {
+            const p = CC.byId(db, pid),
+              cur = s.responses[pid];
+            const m = CC.modal(
+              `${pl(p)} — ${s.title}`,
+              (cur
+                ? `<p class="dim">현재 응답: <b>${esc(cur.v)}</b>${cur.memo ? ' (' + esc(cur.memo) + ')' : ''} — 다시 누르면 변경됩니다.</p>`
+                : '') +
+                (s.memo
+                  ? '<div class="fld"><label>메모 (수량 · 세부 메뉴 등)</label><input id="sm" value="' +
+                    esc((cur && cur.memo) || '') +
+                    '"></div>'
+                  : '') +
+                `<div class="opts">${s.options.map(o => `<button data-o="${esc(o)}" class="${cur && cur.v === o ? 'pri' : ''}">${esc(o)}</button>`).join('')}</div>`,
+              [
+                [
+                  '뒤로',
+                  () => {
+                    setTimeout(() => respond(sid));
+                  }
+                ]
+              ]
+            );
+            m.el.querySelector('.opts').onclick = e => {
+              const b = e.target.closest('button');
+              if (!b) return;
+              const memo = s.memo ? m.el.querySelector('#sm').value.trim() : '';
+              CC.update(d => {
+                const x = d.surveys.find(y => y.id === sid);
+                if (x) x.responses[pid] = { v: b.dataset.o, memo, at: CC.stamp() };
+              });
+              m.close();
+              CC.toast(`${pl(p)}: ${b.dataset.o} 응답 완료`);
+              setTimeout(() => respond(sid), 300);
+            };
+          }
+        });
+      }
+      function move(pid, place) {
+        CC.update(d => (d.locations[pid] = { place, at: CC.stamp() }));
+      }
 
-document.addEventListener('click', e => {
-  const fb = e.target.closest('[data-fs]'); if (fb) return setFull(fb.dataset.fs);
-  const cb = e.target.closest('[data-cs],[data-cact]'); if (cb && CC.view.calcClick(calc, cb)) { render(); return calcSync(); }
-  const nt = e.target.closest('.nt'); if (nt) { selTag = selTag === nt.dataset.pid ? null : nt.dataset.pid; return render(); }
-  const pc = e.target.closest('.place[data-place]'); if (pc && selTag) { const p = selTag; selTag = null; return move(p, pc.dataset.place); }
-  const a = e.target.closest('[data-act]'); if (a && A[a.dataset.act]) return A[a.dataset.act](a);
-  const td = e.target.closest('#w-calendar td[data-date]'); if (td) CC.modal(`${td.dataset.date} (${CC.DOW[CC.dow(td.dataset.date)]})`, CC.view.dayDetail(db, td.dataset.date));
-});
-document.addEventListener('dragstart', e => { const n = e.target.closest && e.target.closest('.nt'); if (n) e.dataTransfer.setData('text/plain', n.dataset.pid); });
-document.addEventListener('dragover', e => { const p = e.target.closest && e.target.closest('.place[data-place]'); if (p) { e.preventDefault(); p.classList.add('over'); } });
-document.addEventListener('dragleave', e => { const p = e.target.closest && e.target.closest('.place'); if (p) p.classList.remove('over'); });
-document.addEventListener('drop', e => { const p = e.target.closest && e.target.closest('.place[data-place]'), id = e.dataTransfer.getData('text/plain'); if (p && id) { e.preventDefault(); selTag = null; move(id, p.dataset.place); } });
-document.addEventListener('change', e => {
-  if (!e.target.dataset.calc) return;
-  if (CC.view.calcInput(calc, db, e.target)) { document.activeElement.blur(); render(); calcSync(); } else document.querySelectorAll('.calc-out').forEach(o => o.innerHTML = CC.view.calcOut(calc));
-});
+      document.addEventListener('click', e => {
+        const fb = e.target.closest('[data-fs]');
+        if (fb) return setFull(fb.dataset.fs);
+        const cb = e.target.closest('[data-cs],[data-cact]');
+        if (cb && CC.view.calcClick(calc, cb)) {
+          render();
+          return calcSync();
+        }
+        const nt = e.target.closest('.nt');
+        if (nt) {
+          selTag = selTag === nt.dataset.pid ? null : nt.dataset.pid;
+          return render();
+        }
+        const pc = e.target.closest('.place[data-place]');
+        if (pc && selTag) {
+          const p = selTag;
+          selTag = null;
+          return move(p, pc.dataset.place);
+        }
+        const sg = e.target.closest('[data-slgo]');
+        if (sg) return slGo(sg.dataset.slgo.split('|')[0], +sg.dataset.slgo.split('|')[1]);
+        const a = e.target.closest('[data-act]');
+        if (a && A[a.dataset.act]) return A[a.dataset.act](a);
+        const td = e.target.closest(':is(#w-calendar, [data-w="calendar"]) td[data-date]');
+        if (td)
+          CC.modal(`${td.dataset.date} (${CC.DOW[CC.dow(td.dataset.date)]})`, CC.view.dayDetail(db, td.dataset.date));
+      });
+      document.addEventListener('dragstart', e => {
+        const n = e.target.closest && e.target.closest('.nt');
+        if (n) e.dataTransfer.setData('text/plain', n.dataset.pid);
+      });
+      document.addEventListener('dragover', e => {
+        const p = e.target.closest && e.target.closest('.place[data-place]');
+        if (p) {
+          e.preventDefault();
+          p.classList.add('over');
+        }
+      });
+      document.addEventListener('dragleave', e => {
+        const p = e.target.closest && e.target.closest('.place');
+        if (p) p.classList.remove('over');
+      });
+      document.addEventListener('drop', e => {
+        const p = e.target.closest && e.target.closest('.place[data-place]'),
+          id = e.dataTransfer.getData('text/plain');
+        if (p && id) {
+          e.preventDefault();
+          selTag = null;
+          move(id, p.dataset.place);
+        }
+      });
+      document.addEventListener('change', e => {
+        if (!e.target.dataset.calc) return;
+        if (CC.view.calcInput(calc, db, e.target)) {
+          document.activeElement.blur();
+          render();
+          calcSync();
+        } else document.querySelectorAll('.calc-out').forEach(o => (o.innerHTML = CC.view.calcOut(calc)));
+      });
 
-/* ---------- 에디터 스크립트 실행 ---------- */
-const api = {
-  banner(text, color, sec) { const b = document.createElement('div'); b.className = 'banner'; b.style.background = color || '#3b7fc4'; b.textContent = text; b.onclick = () => b.remove(); $('#banners').append(b); setTimeout(() => b.remove(), sec * 1000); },
-  beep() { try { const c = new AudioContext(), o = c.createOscillator(), g = c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value = 880; g.gain.value = .15; o.start(); o.stop(c.currentTime + .35); } catch (e) { } },
-  toast: CC.toast
-};
-function applyFx() {
-  const all = Object.values(fx); $('#fxcss').textContent = [].concat(...all.map(f => f.css)).join('\n');
-  all.forEach(f => f.texts.forEach(t => { try { document.querySelectorAll(t.sel).forEach(el => el.textContent = t.text); } catch (e) { } }));
-}
-Object.assign(GUI.HOST, { db: () => db, banner: api.banner, beep: api.beep, toast: CC.toast, tool: v => A.tool({ dataset: { v } }), refresh: () => render(), api });
-CC.sub(d => { db = d; render(); GUI.dataChanged(); gtrig(['data']); });
-CC.onCmd(c => { if (c.run) Object.values(GM).forEach(o => GUI.runNow(o.M, c.run)); });
-let lastMin = CC.nowHM();
-setInterval(() => { const n = CC.nowHM(); $('#clock').textContent = n; if (n !== lastMin) { lastMin = n; render(); gtrig(['minute', 'time'], n); } }, 1000);
-render();
-</script>
-</body>
+      /* ---------- 에디터 스크립트 실행 ---------- */
+      const api = {
+        banner(text, color, sec) {
+          const b = document.createElement('div');
+          b.className = 'banner';
+          b.style.background = color || '#3b7fc4';
+          b.textContent = text;
+          b.onclick = () => b.remove();
+          $('#banners').append(b);
+          setTimeout(() => b.remove(), sec * 1000);
+        },
+        beep() {
+          try {
+            const c = new AudioContext(),
+              o = c.createOscillator(),
+              g = c.createGain();
+            o.connect(g);
+            g.connect(c.destination);
+            o.frequency.value = 880;
+            g.gain.value = 0.15;
+            o.start();
+            o.stop(c.currentTime + 0.35);
+          } catch (e) {}
+        },
+        toast: CC.toast
+      };
+      function applyFx() {
+        const all = Object.values(fx);
+        $('#fxcss').textContent = [].concat(...all.map(f => f.css)).join('\n');
+        all.forEach(f =>
+          f.texts.forEach(t => {
+            try {
+              document.querySelectorAll(t.sel).forEach(el => (el.textContent = t.text));
+            } catch (e) {}
+          })
+        );
+      }
+      Object.assign(GUI.HOST, {
+        db: () => db,
+        banner: api.banner,
+        beep: api.beep,
+        toast: CC.toast,
+        tool: v => A.tool({ dataset: { v } }),
+        refresh: () => render(),
+        api
+      });
+      CC.sub(d => {
+        db = d;
+        render();
+        GUI.dataChanged();
+        gtrig(['data']);
+      });
+      CC.onCmd(c => {
+        if (c.run) Object.values(GM).forEach(o => GUI.runNow(o.M, c.run));
+      });
+      let lastMin = CC.nowHM();
+      setInterval(() => {
+        const n = CC.nowHM();
+        $('#clock').textContent = n;
+        if (n !== lastMin) {
+          lastMin = n;
+          render();
+          gtrig(['minute', 'time'], n);
+        }
+      }, 1000);
+      render();
+    </script>
+  </body>
 </html>
