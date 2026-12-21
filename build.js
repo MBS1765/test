@@ -1,4 +1,4 @@
-// src/ 의 공용 CSS·JS 를 각 HTML 안에 넣어, 파일 하나만으로 동작하는 순수 HTML 3개를 만든다.  실행: node build.js
+// src/ 의 화면 3개와 공용 CSS·JS 를 모두 넣어, 파일 하나(한눈에.html)만으로 동작하는 순수 HTML 을 만든다.  실행: node build.js
 const fs = require('fs'), path = require('path');
 const src = f => fs.readFileSync(path.join(__dirname, 'src', f), 'utf8');
 // src/icons/*.svg (Lucide, ISC 라이선스 — src/icons/LICENSE) 를 내려받아 둔 것을 HTML 안에 함께 넣는다. 외부 통신 없음.
@@ -16,15 +16,15 @@ function wsrc() {
   for (const i in o) o[i] = o[i].replace(/,\s*$/, '');
   return o;
 }
+const built = {};
 for (const f of ['control.html', 'admin.html', 'editor.html']) {
   const out = src(f).replace('/*@common.css*/', () => src('common.css')).replace('/*@common.js*/', () => iconJs + src('common.js')).replace('/*@maker.js*/', () => src('maker.js')).replace('/*@roll.js*/', () => src('roll.js')).replace('/*@gui.js*/', () => luauJs + src('gui.js')).replace('/*@uied.js*/', () => src('uied.js')).replace('/*@wsrc*/', () => 'const WSRC = ' + JSON.stringify(wsrc()).replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--') + ';');
-  fs.writeFileSync(path.join(__dirname, f), out);
-  console.log(f, (out.length / 1024).toFixed(1) + ' KB');
+  built[f.slice(0, -5)] = out;
 }
 
 // 세 화면을 파일 하나로 합친 통합본. 그냥 열면 선택 화면, ?control / ?admin / ?editor 를 붙이면 해당 화면.
 // wasm 은 통합본에 한 번만 넣고, 화면을 쓸 때 제자리에 끼운다.
-const pages = {}; for (const n of ['control', 'admin', 'editor']) pages[n] = fs.readFileSync(path.join(__dirname, n + '.html'), 'utf8').split(WASM).join('@@LUAU_WASM@@');
+const pages = {}; for (const n of ['control', 'admin', 'editor']) pages[n] = built[n].split(WASM).join('@@LUAU_WASM@@');
 const all = `<!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>한눈에</title>
 <style>body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;font-family:'Malgun Gothic','Apple SD Gothic Neo',sans-serif;background:#f3f4ef;color:#1b1f27}
