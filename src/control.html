@@ -1251,6 +1251,60 @@
         }
         bd.style.zoom = lo;
       }
+      /* 오른쪽 누름 메뉴: 패널 위에서는 그 패널을, 빈 곳에서는 화면 전체를 다룬다.
+         배치를 바꾸는 항목은 관리 화면 잠금이 켜져 있으면 감춘다 (관제 화면은 누구나 만질 수 있으므로) */
+      document.addEventListener('contextmenu', e => {
+        if (e.target.closest('input,textarea,select,.modal-bg,.ctx,.w-gui')) return;
+        const el = e.target.closest('#grid > .w'),
+          free = !CC.lock.on(),
+          lay = (id, fn) => () => CC.update(d => fn(d.layout.find(l => l.id === id), d), '관제 화면 배치'),
+          hidden = db.layout.filter(l => !l.on);
+        const common = [
+          hidden.length && free ? '숨긴 패널 다시 보이기' : null,
+          ...(free
+            ? hidden.slice(0, 12).map(l => [
+                CC.wname(db, l.id),
+                'plus',
+                () =>
+                  CC.update(d => {
+                    const x = d.layout.find(k => k.id === l.id);
+                    x.on = true;
+                    x.y = Math.max(0, ...d.layout.filter(k => k.on && k !== x).map(k => k.y + k.h));
+                  }, '패널 보이기')
+              ])
+            : []),
+          hidden.length && free ? '-' : null,
+          ['편의 기능', 'wand-sparkles', () => A.tools && A.tools()],
+          [db.theme === 'dark' ? '밝은 화면으로' : '어두운 화면으로', db.theme === 'dark' ? 'sun' : 'moon', () => CC.update(d => (d.theme = d.theme === 'dark' ? 'light' : 'dark'))],
+          [document.fullscreenElement ? '창 전체 화면 끄기' : '창 전체 화면', 'monitor', () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()), { key: 'F11' }],
+          ['새로 고침', 'rotate-ccw', () => location.reload(), { key: 'F5' }]
+        ];
+        if (!el) return CC.menu(e, common);
+        const id = el.id.slice(2),
+          l = db.layout.find(x => x.id === id),
+          sl = id.slice(0, 6) === 'slide:' ? SL[id] : null,
+          n = sl ? ((db.slides.find(x => 'slide:' + x.id === id) || {}).items || []).length : 0;
+        if (!l) return CC.menu(e, common);
+        CC.menu(e, [
+          CC.wname(db, id),
+          [full === id ? '원래 크기로' : '이 패널만 전체 화면', full === id ? 'minimize-2' : 'maximize-2', () => setFull(id), { key: full === id ? 'Esc' : '' }],
+          sl && n > 1 ? ['다음 패널', 'chevron-right', () => slGo(id, (sl.i + 1) % n)] : null,
+          sl && n > 1 ? ['이전 패널', 'chevron-left', () => slGo(id, (sl.i + n - 1) % n)] : null,
+          ...(free && full !== id
+            ? [
+                '-',
+                ['넓게', 'chevron-right', lay(id, x => (x.w = Math.min(12 - x.x, x.w + 1))), { off: l.x + l.w >= 12 }],
+                ['좁게', 'chevron-left', lay(id, x => (x.w = Math.max(1, x.w - 1))), { off: l.w <= 1 }],
+                ['높게', 'chevron-down', lay(id, x => x.h++)],
+                ['낮게', 'chevron-up', lay(id, x => (x.h = Math.max(1, x.h - 1))), { off: l.h <= 1 }],
+                '-',
+                ['패널 지우기 (숨기기)', 'trash-2', lay(id, x => (x.on = false)), { bad: 1 }]
+              ]
+            : []),
+          '-',
+          ...common
+        ]);
+      });
       /* 자동 슬라이드: 1초마다 세다가 정한 시간이 되면 다음 패널로. 마우스를 올렸거나 입력 중 · 창이 떠 있으면 멈춘다 */
       const SL = {};
       function slGo(id, i) {

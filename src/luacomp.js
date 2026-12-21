@@ -207,6 +207,9 @@ const LC = (() => {
         Hide: F('selector'),
         SetText: F('selector, text'),
         Compare: F('a, op, b', BOOL),
+        IsDark: F('', BOOL),
+        Theme: F(''),
+        Pick: F('light, dark'),
         SetVar: F('name, value')
       }
     }
@@ -850,6 +853,7 @@ const LC = (() => {
     t.setSelectionRange(q, q);
   }
   return {
+    LIBS,
     update,
     key,
     close,

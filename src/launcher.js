@@ -33,7 +33,7 @@
       .replace('/*@common.js*/', function () { return FIX.icons + SRC['common.js']; })
       .replace('/*@maker.js*/', S('maker.js')).replace('/*@roll.js*/', S('roll.js'))
       .replace('/*@gui.js*/', function () { return FIX.luau + '\nconst CC_LUAU_WASM = "' + FIX.wasm + '";\n' + SRC['gui.js']; })
-      .replace('/*@uied.js*/', S('uied.js')).replace('/*@luacomp.js*/', S('luacomp.js'))
+      .replace('/*@uied.js*/', S('uied.js')).replace('/*@luacomp.js*/', S('luacomp.js')).replace('/*@docs.js*/', S('docs.js'))
       .replace('/*@wsrc*/', function () { return 'const WSRC = ' + JSON.stringify(wsrc(SRC['control.html'])) + ';'; });
     return guard ? out.replace('<script>', function () { return guard + '<script>'; }) : out;
   }
@@ -56,8 +56,41 @@
   }
   document.documentElement.style.visibility = 'hidden';
   /* 문서를 다 읽은 뒤에 통째로 바꿔 쓴다 (읽는 도중에 쓰면 뒤에 덧붙는다) */
+  /* 자료 읽기 (용량 제한 없음):
+     ① 이 파일과 같은 폴더의 "한눈에-자료.js" (자료 파일 — 다른 PC 로 옮길 때는 html 과 이 파일을 같이 옮긴다)
+     ② 이 PC 브라우저의 IndexedDB
+     둘 중 더 나중에 저장된 것을 쓴다. 예전 버전이 localStorage 에 남긴 자료는 common.js 가 옮겨 온다. */
+  var DATAFILE = B.dataFile = '한눈에-자료.js';
+  function fromFile(cb) {
+    var el = document.createElement('script'), done = false, fin = function () { if (done) return; done = true; cb(window.CC_FILE_DATA && typeof window.CC_FILE_DATA === 'object' ? window.CC_FILE_DATA : null); };
+    el.src = DATAFILE; el.onload = el.onerror = fin; setTimeout(fin, 1500);
+    (document.head || document.documentElement).appendChild(el);
+  }
+  function fromIdb(cb) {
+    var done = false, fin = function (v) { if (done) return; done = true; cb(v); };
+    try {
+      var rq = indexedDB.open('cc_store_v1', 2);
+      rq.onupgradeneeded = function () { var d = rq.result; ['undo:id', 'backup:date', 'kv:k'].forEach(function (x) { x = x.split(':'); if (!d.objectStoreNames.contains(x[0])) d.createObjectStore(x[0], { keyPath: x[1] }); }); };
+      rq.onerror = function () { fin(null); };
+      rq.onsuccess = function () {
+        try {
+          var g = rq.result.transaction('kv', 'readonly').objectStore('kv').get('db');
+          g.onsuccess = function () { var v = null; try { v = g.result ? JSON.parse(g.result.v) : null; } catch (e) { } rq.result.close(); fin(v); };
+          g.onerror = function () { fin(null); };
+        } catch (e) { fin(null); }
+      };
+      setTimeout(function () { fin(null); }, 3000);
+    } catch (e) { fin(null); }
+  }
   addEventListener('DOMContentLoaded', function () {
-    document.documentElement.style.visibility = ''; B.self = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; var html = build(n);
-    document.open(); document.write(html); document.close();
+    B.self = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    var f, i, left = 2, go = function () {
+      if (--left) return;
+      var useFile = f && (!i || (+f.savedAt || 0) > (+i.savedAt || 0));
+      B.data = useFile ? f : i; B.dataFrom = useFile ? 'file' : i ? 'browser' : ''; B.fileAt = f ? +f.savedAt || 0 : 0;
+      document.documentElement.style.visibility = ''; var html = build(n);
+      document.open(); document.write(html); document.close();
+    };
+    fromFile(function (v) { f = v; go(); }); fromIdb(function (v) { i = v; go(); });
   });
 })();

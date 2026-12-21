@@ -1105,3 +1105,79 @@ body.dark #cc-bg .a2 {
     transform: translateX(5px);
   }
 }
+
+/* 스크롤바: 테마 색을 따라간다 */
+body.dark {
+  color-scheme: dark;
+}
+body.light {
+  color-scheme: light;
+}
+html:has(body.dark) {
+  color-scheme: dark;
+  scrollbar-color: #3a4852 #0e1317;
+}
+html:has(body.light) {
+  scrollbar-color: #c3c9bb #f3f4f1;
+}
+body * {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--dim) 55%, transparent) transparent;
+}
+
+/* 오른쪽 누름 메뉴 */
+.ctx {
+  position: fixed;
+  z-index: 2500;
+  min-width: 200px;
+  max-width: 300px;
+  padding: 5px;
+  background: var(--pn);
+  border: 1px solid var(--ln);
+  border-radius: 10px;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.28);
+  animation: cc-pop 0.14s ease-out;
+  user-select: none;
+}
+.ctx .ci {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.ctx .ci:hover {
+  background: color-mix(in srgb, var(--ac) 18%, transparent);
+}
+.ctx .ci.bad {
+  color: #c94a4a;
+}
+.ctx .ci.off {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.ctx .ci svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.ctx .ci .k {
+  margin-left: auto;
+  padding-left: 18px;
+  color: var(--dim);
+  font-size: 12px;
+}
+.ctx hr {
+  border: 0;
+  border-top: 1px solid var(--ln);
+  margin: 4px 6px;
+}
+.ctx .ch {
+  padding: 5px 10px 3px;
+  font-size: 12px;
+  color: var(--dim);
+  font-weight: 700;
+}

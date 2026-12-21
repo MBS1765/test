@@ -252,7 +252,7 @@ const UE = (() => {
     if (!el) return;
     el.innerHTML = `<button class="sm ${play ? 'bad' : 'pri'}" data-ue="play">${CC.icon(play ? 'circle-stop' : 'play')} ${play ? '정지' : '테스트'}</button><i></i>
 <button class="sm" data-ue="undo" ${hist.length ? '' : 'disabled'} title="Ctrl+Z">${CC.icon('undo-2')} 되돌리기</button><button class="sm" data-ue="redo" ${redo.length ? '' : 'disabled'} title="Ctrl+Y">${CC.icon('redo-2')} 다시</button><i></i>
-<button class="sm" data-ue="dup" title="Ctrl+D">${CC.icon('copy')} 복제</button><button class="sm bad" data-ue="del" title="Delete">${CC.icon('trash-2')} 삭제</button><i></i><button class="sm" data-ue="tools">${CC.icon('align-horizontal-justify-center')} UI 도구</button>`;
+<button class="sm" data-ue="dup" title="Ctrl+D">${CC.icon('copy')} 복제</button><button class="sm bad" data-ue="del" title="Delete">${CC.icon('trash-2')} 삭제</button><i></i><button class="sm ${GUI.isDark() ? 'pri' : ''}" data-ue="dark" title="어두운 화면에서 어떻게 보이는지 미리 봅니다 (화면의 AutoDark · 개체의 KeepColor 속성)">${CC.icon('moon')} 다크 미리보기</button><button class="sm" data-ue="tools">${CC.icon('align-horizontal-justify-center')} UI 도구</button>`;
   }
   function out() {
     const el = $('#ue-out');
@@ -290,7 +290,7 @@ const UE = (() => {
         api.blockView(p);
       return 'block';
     }
-    el.innerHTML = `<div class="ue-wrap" id="ue-wrap"><div class="ue-stage ${g.place === 'widget' ? '' : 'scr'}" id="ue-stage"></div><div class="ue-ov" id="ue-ov"></div></div>`;
+    el.innerHTML = `<div class="ue-wrap" id="ue-wrap"><div class="ue-stage ${g.place === 'widget' ? '' : 'scr'} ${GUI.isDark() ? 'ue-dark' : ''}" id="ue-stage"></div><div class="ue-ov" id="ue-ov"></div></div>`;
     mountNow();
   }
   const path = id => {
@@ -937,7 +937,12 @@ const UE = (() => {
       else if (a === 'del') del();
       else if (a === 'dup')
         paste(sel.filter(id => id !== g.def.id && !sel.some(o => o !== id && inside(node(o), id))).map(node), true);
-      else if (a === 'tools') {
+      else if (a === 'dark') {
+        GUI.setDark(!GUI.isDark());
+        const st = $('#ue-stage');
+        if (st) st.classList.toggle('ue-dark', GUI.isDark());
+        bar();
+      } else if (a === 'tools') {
         const m = CC.modal(
           'UI 도구',
           `<div class="ue-tools">${TOOLS.map(([x, n]) => `<button data-t="${x}">${n}</button>`).join('')}</div><p class="dim" style="font-size:12px">맞춤 · 같은 크기는 Shift 로 여러 개를 고른 뒤 누릅니다. 마지막에 고른 것이 기준입니다.</p>`
@@ -1083,6 +1088,84 @@ const UE = (() => {
     }
     return false;
   }
+  /* 탐색기 오른쪽 누름 메뉴: 넣기 · 이름 바꾸기 · 복제 · 복사/붙여넣기 · 순서 · 삭제 */
+  function context(e) {
+    const tr = e.target.closest && e.target.closest('#ue-tree .tr');
+    if (!g || !tr) return false;
+    if (play) togglePlay();
+    const id = tr.dataset.n;
+    if (!sel.includes(id)) {
+      sel = [id];
+      main();
+      tree();
+      props();
+    }
+    const n = node(id),
+      f = find(id),
+      root = n === g.def,
+      par = f && f.par,
+      i = par ? par.k.indexOf(n) : -1,
+      pos = { clientX: e.clientX, clientY: e.clientY, preventDefault() {} },
+      many = sel.length > 1,
+      mv = d => () =>
+        mut(() => {
+          par.k.splice(i, 1);
+          par.k.splice(i + d, 0, n);
+        }),
+      A = (c, extra) => [GUI.CLS[c].ko + (extra || ''), ICON[c], () => add(c)],
+      tops = sel.filter(x => x !== g.def.id && !sel.some(o => o !== x && inside(node(o), x)));
+    CC.menu(e, [
+      many ? sel.length + '개 선택' : n.p.Name + ' · ' + GUI.CLS[n.c].ko,
+      !many && [
+        '안에 넣기…',
+        'plus',
+        () =>
+          CC.menu(pos, [
+            '개체',
+            A('Frame'),
+            A('TextLabel'),
+            A('TextButton'),
+            A('TextBox'),
+            A('ImageLabel'),
+            A('ScrollingFrame'),
+            '꾸미기',
+            A('UICorner'),
+            A('UIStroke'),
+            A('UIPadding'),
+            A('UIListLayout'),
+            A('UIGradient'),
+            '동작',
+            A('LocalScript', ' (Luau)'),
+            A('BlockScript')
+          ])
+      ],
+      !many && ['스크립트 넣기 (Luau)', 'file-code', () => add('LocalScript')],
+      !many && [
+        '이름 바꾸기',
+        'pencil',
+        async () => {
+          const v = ((await CC.prompt('새 이름', n.p.Name)) || '').trim();
+          if (v && v !== n.p.Name) mut(() => (n.p.Name = v));
+        }
+      ],
+      !many &&
+        isScr(n) && [
+          n.p.Disabled ? '스크립트 켜기' : '스크립트 끄기',
+          n.p.Disabled ? 'play' : 'circle-stop',
+          () => mut(() => (n.p.Disabled = !n.p.Disabled))
+        ],
+      '-',
+      ['복제', 'copy', () => paste(tops.map(node), true), { key: 'Ctrl+D', off: !tops.length }],
+      ['복사', 'clipboard-list', copy, { key: 'Ctrl+C', off: !tops.length }],
+      ['붙여넣기', 'clipboard-paste', () => paste(clip), { key: 'Ctrl+V', off: !clip || !clip.length }],
+      !many && !root && '-',
+      !many && !root && ['위로', 'chevron-up', mv(-1), { off: i <= 0 }],
+      !many && !root && ['아래로', 'chevron-down', mv(1), { off: i >= par.k.length - 1 }],
+      '-',
+      ['삭제', 'trash-2', del, { key: 'Delete', bad: 1, off: !tops.length }]
+    ]);
+    return true;
+  }
   function key(e) {
     if (!g || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || document.querySelector('.modal-bg')) return false;
     const c = e.ctrlKey || e.metaKey,
@@ -1201,6 +1284,7 @@ const UE = (() => {
       redo = [];
     },
     addNode,
+    context,
     redraw() {
       main();
       tree();

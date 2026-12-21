@@ -236,6 +236,183 @@
         font-size: 13px;
         line-height: 1.5;
       }
+      /* 코드 색칠: 투명한 입력칸 뒤에 색을 입힌 같은 글을 겹쳐 둔다 */
+      .hl-wrap {
+        flex: 1;
+        position: relative;
+        min-width: 0;
+        display: flex;
+      }
+      .hl-wrap textarea {
+        position: relative;
+        z-index: 1;
+        background: transparent;
+        color: transparent;
+        caret-color: var(--tx);
+      }
+      .hl-wrap textarea::selection {
+        background: rgba(80, 140, 230, 0.32);
+        color: transparent;
+      }
+      #hl {
+        position: absolute;
+        left: 0;
+        top: 0;
+        box-sizing: border-box;
+        padding: 10px;
+        overflow: hidden;
+        white-space: pre;
+        pointer-events: none;
+        color: var(--tx);
+        font-family: Consolas, 'D2Coding', monospace;
+        font-size: 13px;
+        line-height: 1.5;
+        tab-size: 2;
+        --h-c: #7b8794;
+        --h-s: #b3541e;
+        --h-k: #8a3fc0;
+        --h-n: #0b7a66;
+        --h-f: #1f64c0;
+        --h-v: #c0392b;
+        --h-p: #5f6658;
+      }
+      body.dark #hl {
+        --h-c: #6b7a86;
+        --h-s: #e6a06c;
+        --h-k: #c792ea;
+        --h-n: #7fd1b9;
+        --h-f: #82aaff;
+        --h-v: #ff8a80;
+        --h-p: #8d9ca8;
+      }
+      .code.wrap #hl {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        word-break: normal;
+      }
+      #hl .c {
+        color: var(--h-c);
+        font-style: italic;
+      }
+      #hl .s {
+        color: var(--h-s);
+      }
+      #hl .k {
+        color: var(--h-k);
+        font-weight: 700;
+      }
+      #hl .n {
+        color: var(--h-n);
+      }
+      #hl .f {
+        color: var(--h-f);
+      }
+      #hl .v {
+        color: var(--h-v);
+      }
+      #hl .p {
+        color: var(--h-p);
+      }
+      #hl .i {
+        color: var(--tx);
+      }
+      /* 문서 */
+      .hat {
+        flex-wrap: wrap;
+        row-gap: 6px;
+      }
+      .doc {
+        background: var(--pn);
+        border: 1px solid var(--ln);
+        border-radius: 8px;
+        padding: 18px 22px;
+        height: calc(100vh - 190px);
+        overflow: auto;
+        line-height: 1.65;
+      }
+      .doc-s {
+        margin-bottom: 22px;
+      }
+      .doc-s h3 {
+        margin: 0 0 8px;
+        padding-bottom: 5px;
+        border-bottom: 1px solid var(--ln);
+        font-size: 16px;
+      }
+      .doc-s h3 small {
+        font-weight: 400;
+        color: var(--dim);
+        font-size: 12px;
+      }
+      .doc code {
+        font-family: Consolas, 'D2Coding', monospace;
+        font-size: 12.5px;
+        background: var(--pn2);
+        border: 1px solid var(--ln);
+        border-radius: 4px;
+        padding: 0 4px;
+        color: var(--ac);
+      }
+      .doc-code {
+        font-family: Consolas, 'D2Coding', monospace;
+        font-size: 13px;
+        line-height: 1.5;
+        background: var(--in);
+        border: 1px solid var(--ln);
+        border-radius: 6px;
+        padding: 10px 12px;
+        overflow: auto;
+        cursor: copy;
+        tab-size: 2;
+        margin: 8px 0;
+      }
+      .doc-code .c {
+        color: #7b8794;
+        font-style: italic;
+      }
+      .doc-code .s {
+        color: #b3541e;
+      }
+      .doc-code .k {
+        color: #8a3fc0;
+        font-weight: 700;
+      }
+      .doc-code .n {
+        color: #0b7a66;
+      }
+      .doc-code .f {
+        color: #1f64c0;
+      }
+      .doc-code .v {
+        color: #c0392b;
+      }
+      body.dark .doc-code .s {
+        color: #e6a06c;
+      }
+      body.dark .doc-code .k {
+        color: #c792ea;
+      }
+      body.dark .doc-code .n {
+        color: #7fd1b9;
+      }
+      body.dark .doc-code .f {
+        color: #82aaff;
+      }
+      body.dark .doc-code .v {
+        color: #ff8a80;
+      }
+      .doc-t {
+        width: 100%;
+        margin: 6px 0;
+      }
+      .doc-t td,
+      .doc-t th {
+        padding: 4px 8px;
+        vertical-align: top;
+      }
+      .doc-t td:first-child {
+        white-space: nowrap;
+      }
       .ref code {
         font-family: Consolas, monospace;
         font-size: 12px;
@@ -291,6 +468,12 @@
       .ue-stage.scr {
         background: rgba(255, 255, 255, 0.55);
         border-radius: 0;
+      }
+      .ue-stage.ue-dark {
+        background: #171f25;
+      }
+      .ue-stage.scr.ue-dark {
+        background: rgba(14, 19, 23, 0.85);
       }
       .ue-stage:not(.play) .g {
         cursor: move;
@@ -631,6 +814,7 @@
       /*@wsrc*/
       /*@uied.js*/
       /*@luacomp.js*/
+      /*@docs.js*/
       const { esc } = CC;
       const $ = s => document.querySelector(s);
       let db = CC.load(),
@@ -659,8 +843,12 @@
         'editor.html': '에디터 화면',
         'gui.js': 'UI · 스크립트 실행기',
         'uied.js': 'UI 에디터',
-        'luacomp.js': 'Luau 자동완성'
+        'luacomp.js': 'Luau 자동완성',
+        'docs.js': '문서 (에디터 안 도움말)'
       };
+      /* 문서 보기: cur = 'd:<쪽 id>' */
+      const isD = () => !!cur && cur.slice(0, 2) === 'd:';
+      let docQ = '';
       const isP = () => !!cur && cur.slice(0, 2) === 's:',
         pid = () => cur.slice(2);
       const pload = () => {
@@ -1157,6 +1345,9 @@
                   ''
                 )}<div class="row" style="margin-top:6px"><button class="sm" data-act="pexport">수정본 HTML 내려받기</button><button class="sm bad" data-act="pclear" ${Object.keys(pov).length ? '' : 'disabled'}>모든 수정 되돌리기</button></div></details>`
             : '') +
+          `<details ${isD() ? 'open' : ''}><summary><h4 style="display:inline-block">문서</h4></summary>${DOCS.pages()
+            .map(p => `<div class="sc ${cur === 'd:' + p.id ? 'on' : ''}" data-sel="d:${p.id}"><span class="nm">${esc(p.t)}</span></div>`)
+            .join('')}</details>` +
           `<h4>파일</h4><div class="row"><button class="sm" data-act="export">내보내기</button><button class="sm" data-act="import">가져오기</button><input type="file" id="ifile" accept=".json" hidden></div>` +
           `<h4>바로가기</h4><div class="row"><button class="sm" data-act="open-control">관제 화면</button><button class="sm" data-act="open-admin">관리 화면</button></div>`;
         reg = [];
@@ -1173,6 +1364,15 @@
           $('#right').innerHTML =
             `<h4 style="margin-top:0">위젯 코드 구조</h4><div class="ref"><div><code>head()</code><br>제목 줄 오른쪽에 들어갈 HTML (없어도 됨)</div><div><code>body()</code><br>위젯 내용 HTML 을 돌려주는 함수</div><div><code>db</code> <code>CC</code> <code>esc()</code> <code>today()</code> <code>pl(사람)</code> <code>list(사람들)</code> 을 그대로 쓸 수 있습니다.</div></div>` +
             refHTML(true);
+          return;
+        }
+        if (isD()) {
+          $('#mid').innerHTML =
+            `<div class="hat"><b style="font-size:16px">문서</b><input id="docq" placeholder="문서에서 찾기 (예: 다크, Position, Data:Get)" value="${esc(docQ)}" style="flex:1;max-width:420px;color:#1f2a1a"><span class="sp"></span>${DOCS.pages()
+              .map(p => `<button class="sm" data-sel="d:${p.id}" style="color:#1f2a1a;background:${cur === 'd:' + p.id && !docQ ? '#ffe9a8' : '#fff'}">${esc(p.t)}</button>`)
+              .join('')}</div><div class="doc" id="doc">${DOCS.html(cur.slice(2), docQ)}</div>`;
+          $('#right').innerHTML =
+            `<h4 style="margin-top:0">이 쪽의 내용</h4><div class="ref">${(DOCS.pages().find(p => 'd:' + p.id === cur) || { s: [] }).s.map((s, i) => `<div class="var" data-doci="${i}" style="display:block;margin-bottom:4px">${esc(s.t)}</div>`).join('')}</div><p class="dim" style="font-size:12px">코드 상자를 누르면 복사됩니다. 개체 · 속성 목록과 Luau 명령 목록은 실제 기능에서 자동으로 만들어집니다.</p>`;
           return;
         }
         if (isP()) {
@@ -1248,6 +1448,80 @@
               : '')
         );
       }
+      /* ---------- 코드 색칠 ---------- */
+      const HLJS =
+          /(\/\/[^\n]*|\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->)|(`(?:\\[\s\S]|[^`\\])*`|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*")|\b(0x[\da-fA-F]+|\d[\d_]*\.?\d*(?:e[+-]?\d+)?)\b|\b(const|let|var|function|return|if|else|for|while|do|break|continue|switch|case|default|new|delete|typeof|instanceof|in|of|try|catch|finally|throw|async|await|class|extends|import|export|yield|void)\b|\b(true|false|null|undefined|this|NaN|Infinity)\b|([A-Za-z_$][\w$]*)(?=\s*\()|(=>|[{}()\[\];,])/g,
+        HLLUA =
+          /(--\[\[[\s\S]*?\]\]|--[^\n]*)|(\[\[[\s\S]*?\]\]|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\[\s\S]|[^`\\])*`)|\b(0x[\da-fA-F]+|\d[\d_]*\.?\d*(?:e[+-]?\d+)?)\b|\b(local|function|end|if|then|else|elseif|for|in|do|while|repeat|until|return|break|continue|not|and|or)\b|\b(true|false|nil|self)\b|([A-Za-z_][\w]*)(?=\s*[({"'])|([{}()\[\];,])/g;
+      const HLC = ['', 'c', 's', 'n', 'k', 'v', 'f', 'p'];
+      function hlHTML(src, lua) {
+        const re = lua ? HLLUA : HLJS;
+        let out = '',
+          last = 0,
+          m;
+        re.lastIndex = 0;
+        while ((m = re.exec(src))) {
+          if (m.index > last) out += esc(src.slice(last, m.index));
+          let i = 1;
+          while (i < 8 && m[i] === undefined) i++;
+          let t = esc(m[0]);
+          // 문자열 안의 ${ … } 는 바탕색으로 돌려 눈에 띄게
+          if (i === 2 && m[0][0] === '`') t = t.replace(/\$\{[^{}]*\}/g, x => `<span class="i">${x}</span>`);
+          out += `<span class="${HLC[i]}">${t}</span>`;
+          last = re.lastIndex;
+          if (m[0] === '') re.lastIndex++;
+        }
+        return out + esc(src.slice(last)) + '\n ';
+      }
+      let hlSrc = null,
+        hlRaf = 0;
+      function hlSync() {
+        const c = $('#code'),
+          h = $('#hl');
+        if (!c || !h) return;
+        h.style.width = c.clientWidth + 'px';
+        h.style.height = c.clientHeight + 'px';
+        h.scrollTop = c.scrollTop;
+        h.scrollLeft = c.scrollLeft;
+      }
+      function hl() {
+        const c = $('#code');
+        if (!c) return (hlSrc = null);
+        let h = $('#hl');
+        if (!h || h.parentNode !== c.parentNode) {
+          // 입력칸을 감싸고 뒤에 색칠 판을 둔다
+          const act = document.activeElement === c,
+            a = c.selectionStart,
+            b = c.selectionEnd,
+            st = c.scrollTop,
+            w = document.createElement('div');
+          w.className = 'hl-wrap';
+          c.parentNode.insertBefore(w, c);
+          h = document.createElement('div');
+          h.id = 'hl';
+          w.append(h, c);
+          c.scrollTop = st;
+          if (act) {
+            c.focus();
+            c.setSelectionRange(a, b);
+          }
+          hlSrc = null;
+        }
+        const key = (isLua() ? 'L' : 'J') + c.value;
+        if (key !== hlSrc) {
+          hlSrc = key;
+          h.innerHTML = hlHTML(c.value, isLua());
+        }
+        hlSync();
+      }
+      const hlSoon = () => {
+        cancelAnimationFrame(hlRaf);
+        hlRaf = requestAnimationFrame(hl);
+      };
+      document.addEventListener('scroll', e => e.target.id === 'code' && hlSync(), true);
+      document.addEventListener('input', e => e.target.id === 'code' && hlSoon(), true);
+      addEventListener('resize', hlSoon);
+      setInterval(hl, 400); // 화면이 다시 그려졌을 때를 놓치지 않게
       let wrapOn = localStorage.getItem('cc_wrap') !== '0';
       function lines() {
         const c = $('#code');
@@ -1273,6 +1547,7 @@
           m.innerHTML = '';
         }
         $('#ln').scrollTop = c.scrollTop;
+        hl();
       }
       addEventListener('resize', () => {
         if (isW()) lines();
@@ -1459,6 +1734,7 @@
         const sc = t.closest('[data-sel]');
         if (sc) {
           cur = sc.dataset.sel;
+          if (isD()) docQ = '';
           render();
         }
       });
@@ -1631,6 +1907,94 @@
             ind = v.slice(ls, a).match(/^\s*/)[0] + (/[{(\[]\s*$/.test(v.slice(ls, a)) ? '  ' : '');
           insert(e.target, '\n' + ind);
         }
+      });
+      /* 문서: 찾기 · 소제목으로 이동 · 코드 복사 · 예제 코드 색칠 */
+      const docPaint = () =>
+        document.querySelectorAll('#doc .doc-code:not([data-hl])').forEach(p => {
+          p.dataset.hl = 1;
+          const t = p.textContent;
+          p.innerHTML = hlHTML(t, !/=>|const |CC\./.test(t)).replace(/\n $/, '');
+        });
+      setInterval(docPaint, 300);
+      document.addEventListener('input', e => {
+        if (e.target.id !== 'docq') return;
+        docQ = e.target.value;
+        $('#doc').innerHTML = DOCS.html(cur.slice(2), docQ);
+        docPaint();
+      });
+      document.addEventListener('click', e => {
+        const pre = e.target.closest('.doc-code');
+        if (pre) {
+          const ta = document.createElement('textarea');
+          ta.value = pre.textContent;
+          document.body.append(ta);
+          ta.select();
+          try {
+            document.execCommand('copy');
+            CC.toast('복사했습니다');
+          } catch (x) {}
+          ta.remove();
+          return;
+        }
+        const di = e.target.closest('[data-doci]');
+        if (di) {
+          const s = document.querySelectorAll('#doc .doc-s')[+di.dataset.doci];
+          if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+      /* 탐색기 오른쪽 누름 메뉴 */
+      document.addEventListener('contextmenu', e => {
+        if (isG() && G() && UE.context(e)) return;
+        const sc = e.target.closest('.sc[data-sel^="g:"]');
+        if (!sc) return;
+        const x = guis.find(v => 'g:' + v.id === sc.dataset.sel);
+        if (!x) return;
+        CC.menu(e, [
+          x.name,
+          ['열기', 'app-window', () => sc.click()],
+          [
+            '이름 바꾸기',
+            'pencil',
+            async () => {
+              const v = ((await CC.prompt('새 이름', x.name)) || '').trim();
+              if (!v) return;
+              x.name = v;
+              save(1);
+              render();
+            }
+          ],
+          [
+            '복제',
+            'copy',
+            () => {
+              const c = JSON.parse(JSON.stringify(x));
+              c.id = CC.uid();
+              c.name = x.name + ' 복사본';
+              c.on = false;
+              (function re(n) {
+                n.id = CC.uid();
+                n.k.forEach(re);
+              })(c.def);
+              guis.splice(guis.indexOf(x) + 1, 0, c);
+              cur = 'g:' + c.id;
+              save(1);
+              render();
+            }
+          ],
+          [
+            x.on ? '관제에서 숨기기' : '관제에 표시',
+            'eye',
+            () => {
+              x.on = !x.on;
+              save(1);
+              render();
+            }
+          ],
+          '-',
+          ['+ 새 UI', 'plus', () => A['new-gui']()],
+          '-',
+          ['삭제', 'trash-2', () => sc.querySelector('[data-grm]').click(), { bad: 1 }]
+        ]);
       });
       /* 끌어다 놓기 */
       document.addEventListener('dragstart', e => {

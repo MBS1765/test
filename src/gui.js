@@ -36,6 +36,8 @@ const GUI = (() => {
     ['Rotation', 'num', 0, '모양'],
     ['ZIndex', 'num', 1, '모양'],
     ['ClipsDescendants', 'bool', false, '모양'],
+    ['KeepColor', 'bool', false, '모양'], // 어두운 화면에서도 색을 바꾸지 않는다
+
     ['Position', 'udim2', [0, 0, 0, 0], '배치'],
     ['Size', 'udim2', [0, 200, 0, 100], '배치'],
     ['AnchorPoint', 'vec2', [0, 0], '배치'],
@@ -60,7 +62,8 @@ const GUI = (() => {
   ];
   const btn = [['AutoButtonColor', 'bool', true, '동작']];
   const CLS = {
-    ScreenGui: { props: [...base, ['Enabled', 'bool', true, '기본']], ko: '화면' },
+    // AutoDark: 어두운 화면에서 색을 자동으로 바꿔 준다 (흰 바탕 → 어두운 바탕, 검은 글자 → 밝은 글자)
+    ScreenGui: { props: [...base, ['Enabled', 'bool', true, '기본'], ['AutoDark', 'bool', true, '기본']], ko: '화면' },
     Frame: { go: 1, props: [...base, ...go], ko: '상자' },
     TextLabel: { go: 1, text: 1, props: [...base, ...text, ...go], ko: '글자' },
     TextButton: { go: 1, text: 1, button: 1, props: [...base, ...text, ...btn, ...go], ko: '버튼' },
@@ -180,6 +183,62 @@ const GUI = (() => {
   const clone = o => JSON.parse(JSON.stringify(o));
   const rgb = (c, t) =>
     `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${Math.max(0, Math.min(1, 1 - (t || 0)))})`;
+  /* ---------- 다크 모드 ----------
+     화면(ScreenGui)의 AutoDark 가 켜져 있으면, 어두운 테마일 때 색의 밝기를 뒤집어 그린다(색상은 유지).
+     개체의 KeepColor 를 켜면 그 개체만 원래 색 그대로. 스크립트에서는 Data:IsDark() · Data:Pick(밝을때, 어두울때). */
+  let forceDark = null; // 에디터 미리보기용: true/false 면 테마와 상관없이 강제
+  const isDark = () => (forceDark == null ? document.body.classList.contains('dark') : forceDark);
+  const darkOf = c => {
+    const r = c[0] / 255,
+      g = c[1] / 255,
+      b = c[2] / 255,
+      mx = Math.max(r, g, b),
+      mn = Math.min(r, g, b),
+      d = mx - mn;
+    let h = 0,
+      l = (mx + mn) / 2,
+      sa = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+    if (d) h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    l = 0.11 + (1 - l) * 0.82;
+    if (sa < 0.1) {
+      // 회색 계열은 테마의 푸른 기를 살짝 입힌다
+      h = 3.42;
+      sa = l < 0.4 ? 0.2 : 0.06;
+    } else sa *= 0.9;
+    const k = (1 - Math.abs(2 * l - 1)) * sa,
+      x = k * (1 - Math.abs((h % 2) - 1)),
+      m = l - k / 2,
+      o = [
+        [k, x, 0],
+        [x, k, 0],
+        [0, k, x],
+        [0, x, k],
+        [x, 0, k],
+        [k, 0, x]
+      ][Math.floor(h) % 6];
+    return o.map(v => (v + m) * 255);
+  };
+  // 그릴 때 쓰는 색: i = 그 색이 속한 개체
+  const tc = (i, c) => {
+    if (!isDark() || !i || !i.M || !i.M.root || !gp(i.M.root, 'AutoDark')) return c;
+    const own = CLS[i.cls].mod ? i.parent : i;
+    if (own && CLS[own.cls].go && gp(own, 'KeepColor')) return c;
+    return darkOf(c);
+  };
+  function retheme() {
+    MS.forEach(M => {
+      if (M.root) walk(M.root, i => i.el && apply(i));
+    });
+  }
+  function setDark(v) {
+    forceDark = v;
+    retheme();
+  }
+  try {
+    new MutationObserver(retheme).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  } catch (e) {
+    addEventListener('DOMContentLoaded', () => new MutationObserver(retheme).observe(document.body, { attributes: true, attributeFilter: ['class'] }));
+  }
   const esc = s =>
     String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -376,14 +435,14 @@ const GUI = (() => {
       }
       s.display = !gp(i, 'Visible') ? 'none' : own || C.text ? 'flex' : 'block';
       const G = m.UIGradient,
-        bg = rgb(gp(i, 'BackgroundColor3'), gp(i, 'BackgroundTransparency'));
+        bg = rgb(tc(i, gp(i, 'BackgroundColor3')), gp(i, 'BackgroundTransparency'));
       if (G) {
         const c = gp(G, 'Color'),
           t = gp(i, 'BackgroundTransparency');
-        s.background = `linear-gradient(${90 + gp(G, 'Rotation')}deg,${rgb(c[0], t)},${rgb(c[1], t)})`;
+        s.background = `linear-gradient(${90 + gp(G, 'Rotation')}deg,${rgb(tc(i, c[0]), t)},${rgb(tc(i, c[1]), t)})`;
       } else s.background = bg;
       const b = gp(i, 'BorderSizePixel');
-      s.outline = b > 0 ? `${b}px solid ${rgb(gp(i, 'BorderColor3'))}` : '';
+      s.outline = b > 0 ? `${b}px solid ${rgb(tc(i, gp(i, 'BorderColor3')))}` : '';
       const cr = m.UICorner && gp(m.UICorner, 'CornerRadius');
       s.borderRadius = cr
         ? cr[0] >= 0.5
@@ -393,7 +452,7 @@ const GUI = (() => {
             : cr[1] + 'px'
         : '';
       const st = m.UIStroke;
-      s.boxShadow = st ? `0 0 0 ${gp(st, 'Thickness')}px ${rgb(gp(st, 'Color'), gp(st, 'Transparency'))}` : '';
+      s.boxShadow = st ? `0 0 0 ${gp(st, 'Thickness')}px ${rgb(tc(i, gp(st, 'Color')), gp(st, 'Transparency'))}` : '';
       s.zIndex = gp(i, 'ZIndex');
       s.overflow = i.cls === 'ScrollingFrame' ? 'auto' : gp(i, 'ClipsDescendants') ? 'hidden' : '';
       i.el.classList.toggle('g-btn', !!C.button && !!gp(i, 'AutoButtonColor'));
@@ -414,7 +473,7 @@ const GUI = (() => {
           ts.textAlign = gp(i, 'TextXAlignment').toLowerCase();
           ts.whiteSpace = gp(i, 'TextWrapped') ? 'pre-wrap' : 'pre';
         }
-        ts.color = rgb(gp(i, 'TextColor3'), gp(i, 'TextTransparency'));
+        ts.color = rgb(tc(i, gp(i, 'TextColor3')), gp(i, 'TextTransparency'));
         ts.fontWeight = FONT[f] || 400;
         ts.fontFamily = f === 'Code' ? "Consolas,'D2Coding',monospace" : '';
         if (gp(i, 'TextScaled') && i.cls !== 'TextBox') {
@@ -880,6 +939,10 @@ const GUI = (() => {
         return;
       case 'DaysUntil':
         return CC.diffDays(t, String(a));
+      case 'IsDark':
+        return isDark();
+      case 'Theme':
+        return isDark() ? 'dark' : 'light';
       case 'Compare':
         return CC.cmp(T(a), b, T(c));
       case 'SetVar':
@@ -1326,9 +1389,11 @@ end})
 
 -- 한눈에 자료
 Data = {Changed = jsSignal(0, 'DataChanged')}
-for _, m in {'Get', 'GetAll', 'Format', 'GetPeople', 'GetAway', 'GetDuty', 'GetNotices', 'GetEvents', 'Banner', 'Toast', 'Beep', 'OpenTool', 'Card', 'Css', 'Hide', 'SetText', 'Compare', 'SetVar', 'DaysUntil'} do
+for _, m in {'Get', 'GetAll', 'Format', 'GetPeople', 'GetAway', 'GetDuty', 'GetNotices', 'GetEvents', 'Banner', 'Toast', 'Beep', 'OpenTool', 'Card', 'Css', 'Hide', 'SetText', 'Compare', 'SetVar', 'DaysUntil', 'IsDark', 'Theme'} do
   Data[m] = function(self, ...) return __data(m, cur(), ...) end
 end
+-- 테마에 따라 값 고르기: Data:Pick(밝은 화면일 때, 어두운 화면일 때)
+function Data:Pick(a, b) if Data:IsDark() then return b end return a end
 `;
 
   return {
@@ -1342,6 +1407,9 @@ end
     run,
     trigger,
     runNow,
+    setDark,
+    isDark,
+    retheme,
     script,
     check,
     engine,

@@ -368,11 +368,21 @@ const CC = (function () {
         });
     });
   }
-  function load() {
-    let o = null;
-    try {
-      o = JSON.parse(localStorage.getItem(KEY));
-    } catch (e) {}
+  /* 자료는 메모리에 두고, 저장은 IndexedDB(용량 제한 없음) + 연결해 둔 자료 파일에 한다.
+     처음 값은 시작 코드(launcher)가 자료 파일 · IndexedDB 에서 읽어 넘겨 준다. */
+  const BOOT = window.CC_BOOT || {};
+  function load(o) {
+    if (db && o === undefined) return db;
+    if (o === undefined) {
+      o = BOOT.data || null;
+      if (!o) {
+        // 예전 버전이 localStorage 에 남긴 자료 → 옮겨 온다
+        try {
+          o = JSON.parse(localStorage.getItem(KEY));
+          if (o) setTimeout(() => store().then(() => localStorage.removeItem(KEY)).catch(() => {}), 0);
+        } catch (e) {}
+      } else if (BOOT.dataFrom === 'file') setTimeout(() => store().catch(() => {}), 0); // 자료 파일이 더 새것 → 브라우저에도 넣어 둔다
+    }
     const d = defaults();
     db = o && typeof o === 'object' ? o : d;
     for (const k in d) if (db[k] === undefined) db[k] = d[k];
@@ -390,26 +400,118 @@ const CC = (function () {
     });
   }
   /* 모든 수정은 update(fn) 으로: 최신 데이터를 다시 읽고 고친 뒤 저장 → 두 화면이 서로 덮어쓰지 않음 */
+  let storeQ = Promise.resolve();
+  function store() {
+    const json = JSON.stringify(db),
+      r = db.rev || 0;
+    storeQ = storeQ
+      .catch(() => {})
+      .then(() => idb('kv', 'readwrite', st => void st.put({ k: 'db', v: json, rev: r, t: Date.now() })))
+      .then(() => {
+        // 다 쓴 뒤에 다른 창에 알린다
+        try {
+          localStorage.setItem(REV, String(r));
+          bc && bc.postMessage(r);
+        } catch (e) {}
+      });
+    return storeQ;
+  }
   function update(fn, why) {
     load();
+    db = JSON.parse(JSON.stringify(db));
     const before = snap(db);
     fn(db);
     norm();
     logChange(before, why);
     db.rev = (db.rev || 0) + 1;
+    db.savedAt = Date.now();
     rev = db.rev;
-    try {
-      localStorage.setItem(KEY, JSON.stringify(db));
-      localStorage.setItem(REV, String(rev));
-    } catch (e) {
-      dlgAlert('저장 실패: 브라우저 저장 공간이 부족합니다. 관리 화면에서 백업 후 오래된 자료를 정리하세요.');
-    }
-    try {
-      bc && bc.postMessage(rev);
-    } catch (e) {}
+    store().catch(() => dlgAlert('저장 실패: 이 PC 의 디스크 공간이 부족하거나 브라우저가 저장을 막았습니다. 설정 · 백업에서 파일로 내려받아 두세요.'));
+    file.later();
     emit(true);
     return db;
   }
+  /* 자료 파일: html 과 같은 폴더의 "한눈에-자료.js". 한 번 연결해 두면 고칠 때마다 이 파일에 덮어쓴다.
+     화면을 열 때는 이 파일을 자동으로 읽으므로, html 과 자료 파일을 같이 옮기면 다른 PC 에서도 그대로 이어진다. */
+  const file = {
+    h: null,
+    at: 0,
+    err: '',
+    name: BOOT.dataFile || '한눈에-자료.js',
+    ok: () => 'showSaveFilePicker' in window,
+    text: () => '/* 한눈에 자료 파일 — 한눈에.html 과 같은 폴더에 두세요. 직접 고치지 마세요. */\nwindow.CC_FILE_DATA = ' + JSON.stringify(db) + ';\n',
+    async init() {
+      try {
+        const r = await idb('kv', 'readonly', st => st.get('file'));
+        file.h = (r && r.v) || null;
+      } catch (e) {}
+      return file.status();
+    },
+    // none: 연결 안 됨 · prompt: 연결했지만 이번에 다시 허용해야 함 · granted: 자동 저장 중
+    async status() {
+      if (!file.h) return 'none';
+      try {
+        return (await file.h.queryPermission({ mode: 'readwrite' })) === 'granted' ? 'granted' : 'prompt';
+      } catch (e) {
+        return 'prompt';
+      }
+    },
+    async link() {
+      const h = await window.showSaveFilePicker({
+        suggestedName: file.name,
+        types: [{ description: '한눈에 자료 파일', accept: { 'text/javascript': ['.js'] } }]
+      });
+      file.h = h;
+      await idb('kv', 'readwrite', st => void st.put({ k: 'file', v: h }));
+      return file.write();
+    },
+    async allow() {
+      if (!file.h) return false;
+      if ((await file.h.requestPermission({ mode: 'readwrite' })) !== 'granted') return false;
+      return file.write();
+    },
+    async unlink() {
+      file.h = null;
+      await idb('kv', 'readwrite', st => void st.delete('file'));
+    },
+    async write() {
+      if (!file.h || (await file.status()) !== 'granted') return false;
+      try {
+        const w = await file.h.createWritable();
+        await w.write(file.text());
+        await w.close();
+        file.at = Date.now();
+        file.err = '';
+        return true;
+      } catch (e) {
+        file.err = e.message;
+        return false;
+      }
+    },
+    t: 0,
+    later() {
+      if (!file.h) return;
+      clearTimeout(file.t);
+      file.t = setTimeout(() => file.write(), 1500);
+    },
+    download() {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([file.text()], { type: 'text/javascript' }));
+      a.download = file.name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    }
+  };
+  /* 브라우저 저장 공간 사용량 (자료 크기 / 쓸 수 있는 크기) */
+  const usage = async () => {
+    const size = JSON.stringify(db).length;
+    try {
+      const e = await navigator.storage.estimate();
+      return { size, used: e.usage || 0, quota: e.quota || 0 };
+    } catch (e) {
+      return { size, used: 0, quota: 0 };
+    }
+  };
   /* ---------- 변경 기록 · 되돌리기 · 자동 백업 (모두 이 브라우저 안에만 저장) ---------- */
   const LOG = 'cc_log_v1',
     PAGE = /[?&]control\b/.test(location.search) ? '관제' : /[?&]editor\b/.test(location.search) ? '에디터' : '관리';
@@ -447,7 +549,7 @@ const CC = (function () {
   };
   const snap = d => {
     const o = {};
-    for (const k in d) if (k !== 'rev') o[k] = JSON.stringify(d[k]);
+    for (const k in d) if (k !== 'rev' && k !== 'savedAt') o[k] = JSON.stringify(d[k]);
     return o;
   };
   function diffSum(a, b) {
@@ -540,12 +642,21 @@ const CC = (function () {
     idbP ||
     (idbP = new Promise((res, rej) => {
       try {
-        const rq = indexedDB.open('cc_store_v1', 1);
+        const rq = indexedDB.open('cc_store_v1', 2);
         rq.onupgradeneeded = () => {
-          rq.result.createObjectStore('undo', { keyPath: 'id' });
-          rq.result.createObjectStore('backup', { keyPath: 'date' });
+          // kv: 자료 본체('db') · 연결한 자료 파일('file')
+          [
+            ['undo', 'id'],
+            ['backup', 'date'],
+            ['kv', 'k']
+          ].forEach(([n, k]) => {
+            if (!rq.result.objectStoreNames.contains(n)) rq.result.createObjectStore(n, { keyPath: k });
+          });
         };
-        rq.onsuccess = () => res(rq.result);
+        rq.onsuccess = () => {
+          rq.result.onversionchange = () => rq.result.close();
+          res(rq.result);
+        };
         rq.onerror = () => rej(rq.error);
       } catch (e) {
         rej(e);
@@ -613,6 +724,7 @@ const CC = (function () {
   const backupGet = date => idb('backup', 'readonly', st => st.get(date)).then(b => (b ? b.data : null));
   addEventListener('DOMContentLoaded', () => {
     setTimeout(autoBackup, 3000);
+    file.init();
     setInterval(autoBackup, 3600000);
   });
 
@@ -719,15 +831,24 @@ const CC = (function () {
       lock.guard();
     }
   };
+  let checking = false;
   function check() {
     const r = +localStorage.getItem(REV) || 0;
-    if (r !== rev) {
-      load();
-      emit(false);
-    }
+    if (r === rev || checking) return;
+    checking = true;
+    idb('kv', 'readonly', st => st.get('db'))
+      .then(x => {
+        checking = false;
+        if (!x || x.rev === rev) return;
+        load(JSON.parse(x.v));
+        emit(false);
+      })
+      .catch(() => {
+        checking = false;
+      });
   }
   window.addEventListener('storage', e => {
-    if (e.key === REV || e.key === KEY) check();
+    if (e.key === REV) check();
     if (e.key === CMD && e.newValue) {
       try {
         const c = JSON.parse(e.newValue);
@@ -767,11 +888,9 @@ const CC = (function () {
       eve = pd(addDays(outS, -1)),
       after = pd(addDays(outS, 1));
     const sumC = c => PUN.reduce((t, x) => t + (+c[x[0]] || 0) * x[2], 0);
-    const dl = k => {
-      const j = sumC(miss[k]);
-      return Math.max(j, Math.min(j + (+miss[k].bg || 0), CAP[k]));
-    };
-    const part = k => (+miss[k].bg || 0) && sumC(miss[k]) + (+miss[k].bg || 0) > Math.max(sumC(miss[k]), CAP[k]);
+    // 징계로 밀린 개월 + 병기본 누락 개월을 그대로 더한다 (겹쳐서 일부만 반영하는 예외는 두지 않는다)
+    const dl = k => sumC(miss[k]) + Math.min(+miss[k].bg || 0, CAP[k]);
+    const part = () => false;
     const d1 = dl('c1'),
       d2 = dl('c2'),
       T = d1 + d2;
@@ -1302,6 +1421,57 @@ const CC = (function () {
   const dlgAlert = m => dlg('alert', String(m)),
     dlgConfirm = m => dlg('confirm', String(m)),
     dlgPrompt = (m, d, type) => dlg('prompt', String(m), d, type);
+  /* 오른쪽 누름 메뉴. items: '-'(구분선) · '글자'(작은 제목) · [이름, 아이콘, 함수, {bad, off, key}] */
+  function menu(ev, items) {
+    ev.preventDefault();
+    document.querySelectorAll('.ctx').forEach(x => x.remove());
+    const el = document.createElement('div');
+    el.className = 'ctx';
+    el.innerHTML = items
+      .filter(Boolean)
+      .map((it, i) =>
+        it === '-'
+          ? '<hr>'
+          : typeof it === 'string'
+            ? `<div class="ch">${esc(it)}</div>`
+            : `<div class="ci ${it[3] && it[3].bad ? 'bad' : ''} ${it[3] && it[3].off ? 'off' : ''}" data-i="${i}">${icon(it[1] || 'dot')}<span>${esc(it[0])}</span>${it[3] && it[3].key ? `<span class="k">${esc(it[3].key)}</span>` : ''}</div>`
+      )
+      .join('');
+    document.body.append(el);
+    const list = items.filter(Boolean),
+      r = el.getBoundingClientRect();
+    el.style.left = Math.max(4, Math.min(ev.clientX, innerWidth - r.width - 6)) + 'px';
+    el.style.top = Math.max(4, Math.min(ev.clientY, innerHeight - r.height - 6)) + 'px';
+    const close = () => {
+      el.remove();
+      removeEventListener('pointerdown', out, true);
+      removeEventListener('keydown', key, true);
+      removeEventListener('blur', close);
+      removeEventListener('wheel', close, true);
+    };
+    const out = e => {
+        if (!el.contains(e.target)) close();
+      },
+      key = e => {
+        if (e.key === 'Escape') {
+          e.stopPropagation();
+          close();
+        }
+      };
+    setTimeout(() => {
+      addEventListener('pointerdown', out, true);
+      addEventListener('keydown', key, true);
+      addEventListener('blur', close);
+      addEventListener('wheel', close, true);
+    });
+    el.addEventListener('click', e => {
+      const c = e.target.closest('.ci');
+      if (!c) return;
+      close();
+      list[+c.dataset.i][2]();
+    });
+    el.addEventListener('contextmenu', e => e.preventDefault());
+  }
   function toast(t) {
     const e = document.createElement('div');
     e.className = 'toast';
@@ -1765,6 +1935,10 @@ const CC = (function () {
     RANKS,
     EVT,
     evColor,
+    menu,
+    file,
+    usage,
+    store,
     kinds,
     KFIX,
     AWAY,

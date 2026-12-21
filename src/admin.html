@@ -387,13 +387,18 @@
       const monOf = d => CC.addDays(d, -((CC.dow(d) + 6) % 7));
       let mealWk = monOf(today()),
         bkList = [],
-        undoSet = new Set();
-      /* 자동 백업 목록 · 되돌릴 수 있는 기록은 IndexedDB 에서 읽어 온 뒤 다시 그린다 */
+        undoSet = new Set(),
+        fileSt = 'none', // 자료 파일 연결 상태
+        useSt = { size: 0, used: 0, quota: 0 };
+      /* 자동 백업 목록 · 되돌릴 수 있는 기록 · 자료 파일 상태는 IndexedDB 에서 읽어 온 뒤 다시 그린다 */
       const refreshStore = () =>
-        Promise.all([CC.backups(), CC.undoIds()]).then(([b, u]) => {
+        Promise.all([CC.backups(), CC.undoIds(), CC.file.h ? CC.file.status() : CC.file.init(), CC.usage()]).then(([b, u, f, us]) => {
+          const was = fileSt;
           bkList = b;
           undoSet = new Set(u);
-          if (tab === 'setup' || tab === 'log') render();
+          fileSt = f;
+          useSt = us;
+          if (tab === 'setup' || tab === 'log' || was !== f) render();
         });
 
       /* ---------- 폼 ---------- */
@@ -787,7 +792,12 @@
             `<h2>설정 · 백업</h2><div class="card"><div class="row"><b>부대명</b><input id="unit" value="${esc(db.unitName)}"><button class="pri" data-act="unit-save">저장</button></div></div>` +
             `<div class="card"><div class="row"><b>화면 테마</b><button class="${db.theme === 'dark' ? '' : 'pri'}" data-act="theme" data-v="light">라이트 (기본)</button><button class="${db.theme === 'dark' ? 'pri' : ''}" data-act="theme" data-v="dark">다크</button><span class="dim">관리 · 관제 · 에디터에 함께 적용됩니다.</span></div></div>` +
             `<div class="card"><b>인수인계 확인 항목</b> <span class="dim">(한 줄에 하나)</span><textarea id="chk">${esc(db.checklist.join('\n'))}</textarea><button class="pri" data-act="chk-save">저장</button></div>` +
-            `<div class="card"><b>백업 · 복원</b><p class="hint">크롬 인터넷 사용 기록(쿠키 및 사이트 데이터)을 지우면 자료도 함께 지워집니다. 주기적으로 백업 파일을 받아 두세요.</p><div class="row"><button class="pri" data-act="backup">백업 파일 내려받기</button><button data-act="restore">백업 파일로 복원</button><input type="file" id="rfile" accept=".json" hidden><span class="sp"></span><button data-act="seed">샘플 데이터 넣기</button><button class="bad" data-act="wipe">전체 초기화</button></div></div>` +
+            `<div class="card"><b>자료 파일</b> <span class="badge">${{ none: '연결 안 됨', prompt: '허용 필요', granted: '자동 저장 중' }[fileSt]}</span><p class="hint">자료는 이 PC 브라우저 안(용량 제한 없음)에 저장되고, 자료 파일을 연결해 두면 고칠 때마다 <b>${esc(CC.file.name)}</b> 에도 덮어씁니다. 이 파일을 <b>한눈에.html 과 같은 폴더</b>에 두면 화면을 열 때 자동으로 읽으므로, 두 파일만 같이 옮기면 다른 PC 에서도 그대로 이어집니다. 브라우저 기록을 지워도 자료가 남습니다.</p>` +
+            (CC.file.ok()
+              ? `<div class="row">${fileSt === 'none' ? '<button class="pri" data-act="file-link">자료 파일 연결 (한눈에.html 과 같은 폴더에 저장)</button>' : fileSt === 'prompt' ? '<button class="pri" data-act="file-allow">자동 저장 다시 켜기</button><button data-act="file-link">다른 파일로 연결</button><button data-act="file-unlink">연결 끊기</button>' : '<button data-act="file-now">지금 저장</button><button data-act="file-link">다른 파일로 연결</button><button data-act="file-unlink">연결 끊기</button>'}<button data-act="file-dl">자료 파일 내려받기</button></div>`
+              : `<div class="row"><span class="badc">이 브라우저는 파일에 바로 쓰는 기능이 없습니다.</span><button data-act="file-dl">자료 파일 내려받기</button></div>`) +
+            `<p class="dim" style="margin:8px 0 0;font-size:13px">${CC.file.at ? '마지막 파일 저장 ' + new Date(CC.file.at).toTimeString().slice(0, 8) + ' · ' : ''}${CC.file.err ? '<span class="badc">파일 저장 오류: ' + esc(CC.file.err) + '</span> · ' : ''}자료 크기 ${(useSt.size / 1024).toFixed(0)} KB${useSt.quota ? ` · 브라우저 저장 공간 ${(useSt.used / 1048576).toFixed(1)} MB 사용 / ${(useSt.quota / 1073741824).toFixed(1)} GB 가능` : ''}${window.CC_BOOT && CC_BOOT.dataFrom === 'file' ? ' · 이번에는 자료 파일에서 읽어 왔습니다' : ''}</p></div>` +
+            `<div class="card"><b>백업 · 복원</b><p class="hint">크롬 인터넷 사용 기록(쿠키 및 사이트 데이터)을 지우면 자료도 함께 지워집니다. 주기적으로 백업 파일을 받아 두세요.</p><div class="row"><button class="pri" data-act="backup">백업 파일 내려받기</button><button data-act="restore">백업 파일로 복원</button><input type="file" id="rfile" accept=".json,.js" hidden><span class="sp"></span><button data-act="seed">샘플 데이터 넣기</button><button class="bad" data-act="wipe">전체 초기화</button></div></div>` +
             `<div class="card"><b>관제 창 자동 닫기</b><p class="hint">관제 화면에서 누가 창(달력 상세 · 편의 기능 · 전체 화면 패널 등)을 열어 두고 가도, 조작 없이 이 시간이 지나면 저절로 닫힙니다. 닫히기 10초 전부터 화면에 알립니다. 타이머 · 스톱워치가 돌아가는 동안에는 닫지 않습니다.</p><div class="row"><label><input type="number" id="acsec" min="0" max="3600" step="10" value="${db.autoClose == null ? 120 : db.autoClose}" style="width:90px"> 초 뒤에 닫기</label><span class="dim">0 = 자동으로 닫지 않음</span></div></div>` +
             `<div class="card"><b>자동 백업</b><p class="hint">하루에 한 번, 그날 처음 화면을 열 때 자료 전체를 이 브라우저 안에 따로 보관합니다 (최근 14일). 실수로 지웠을 때 날짜를 골라 복원할 수 있습니다. 크롬 사이트 데이터를 지우면 이것도 함께 지워지므로 가끔은 백업 파일도 받아 두세요.</p>` +
             (bkList === null
@@ -1360,6 +1370,32 @@
           CC.update(d => (d.checklist = v));
           CC.toast('저장했습니다');
         },
+        async 'file-link'() {
+          try {
+            const ok = await CC.file.link();
+            CC.toast(ok ? '자료 파일을 연결했습니다. 이제 고칠 때마다 자동으로 저장됩니다.' : '파일에 쓰지 못했습니다');
+          } catch (e) {
+            if (e.name !== 'AbortError') CC.alert('자료 파일을 연결하지 못했습니다.\n' + e.message);
+          }
+          refreshStore();
+        },
+        async 'file-allow'() {
+          const ok = await CC.file.allow().catch(() => false);
+          CC.toast(ok ? '자동 저장을 다시 켰습니다' : '허용되지 않았습니다');
+          refreshStore();
+        },
+        async 'file-unlink'() {
+          if (!(await CC.confirm('자료 파일 연결을 끊을까요?\n파일은 그대로 남고, 자동 저장만 멈춥니다.'))) return;
+          await CC.file.unlink();
+          refreshStore();
+        },
+        async 'file-now'() {
+          CC.toast((await CC.file.write()) ? '자료 파일에 저장했습니다' : '저장하지 못했습니다');
+          refreshStore();
+        },
+        'file-dl'() {
+          CC.file.download();
+        },
         backup() {
           download(`한눈에_백업_${today()}.json`, JSON.stringify(db, null, 1), 'application/json');
         },
@@ -1526,6 +1562,27 @@
       };
 
       /* ---------- 관제 화면 배치 편집 ---------- */
+      /* 배치판 상자 오른쪽 누름 메뉴 */
+      document.addEventListener('contextmenu', e => {
+        const bx = e.target.closest('#lay .bx');
+        if (!bx) return;
+        const id = bx.dataset.id,
+          l = db.layout.find(x => x.id === id),
+          up = fn => () => CC.update(d => fn(d.layout.find(x => x.id === id), d), '관제 화면 배치');
+        CC.menu(e, [
+          CC.wname(db, id),
+          ['넓게', 'chevron-right', up(x => (x.w = Math.min(12 - x.x, x.w + 1))), { off: l.x + l.w >= 12 }],
+          ['좁게', 'chevron-left', up(x => (x.w = Math.max(1, x.w - 1))), { off: l.w <= 1 }],
+          ['높게', 'chevron-down', up(x => x.h++)],
+          ['낮게', 'chevron-up', up(x => (x.h = Math.max(1, x.h - 1))), { off: l.h <= 1 }],
+          ['가로 꽉 채우기', 'maximize-2', up(x => ((x.x = 0), (x.w = 12)))],
+          '-',
+          ['패널 지우기 (숨기기)', 'trash-2', up(x => (x.on = false)), { bad: 1 }],
+          id.slice(0, 6) === 'slide:'
+            ? ['슬라이드 패널 삭제', 'trash-2', () => A['sl-del']({ dataset: { id: id.slice(6) } }), { bad: 1 }]
+            : null
+        ]);
+      });
       function drawLayout() {
         const el = $('#lay');
         if (!el) return;
@@ -1608,7 +1665,11 @@
         m.scrollTop = st;
         document.title = '한눈에 · ' + db.unitName + ' 관리';
         if (tab === 'layout') drawLayout();
+        m.scrollTop = st; // 배치판 높이가 잡힌 뒤에 한 번 더 (안 그러면 맨 위로 튄다)
         CC.view.calClip(m);
+        // 자료 파일을 연결해 두었는데 이번에 아직 허용하지 않았으면 알린다
+        if (fileSt === 'prompt' && tab !== 'setup')
+          m.insertAdjacentHTML('afterbegin', `<div class="card" style="border-color:#d9a13a;background:rgba(217,161,58,.12)"><div class="row"><b>자료 파일 자동 저장이 멈춰 있습니다.</b><span class="dim">브라우저를 새로 열면 한 번 허용해야 합니다. 그동안 고친 내용은 이 PC 브라우저에만 저장됩니다.</span><span class="sp"></span><button class="pri" data-act="file-allow">자동 저장 다시 켜기</button></div></div>`);
       }
       document.addEventListener('click', e => {
         const cb = e.target.closest('[data-cs],[data-cact]');
@@ -1681,7 +1742,8 @@
           const r = new FileReader();
           r.onload = async () => {
             try {
-              const o = JSON.parse(r.result);
+              // 백업(.json) 또는 자료 파일(.js) 둘 다 읽는다
+              const o = JSON.parse(String(r.result).replace(/^[\s\S]*?window\.CC_FILE_DATA\s*=\s*/, '').replace(/;\s*$/, ''));
               if (!o || !Array.isArray(o.people)) throw 0;
               if (await CC.confirm('현재 자료를 백업 파일 내용으로 바꿉니다. 계속할까요?')) {
                 CC.update(d => {

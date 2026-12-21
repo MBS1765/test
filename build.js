@@ -20,7 +20,7 @@ function wsrc() {
 // 프로그램 원본 코드를 파일 안에 그대로 담는다. 화면은 열 때마다 브라우저에서 조립한다 (src/launcher.js).
 // → 단독망 현장에서도 에디터의 "프로그램 코드"에서 고칠 수 있고, 고친 코드를 넣은 새 HTML 을 내려받을 수 있다.
 wsrc(); // 위젯 코드를 잘라 낼 수 있는 모양인지 빌드할 때 한 번 확인
-const SRCF = ['common.css', 'common.js', 'control.html', 'admin.html', 'maker.js', 'roll.js', 'editor.html', 'gui.js', 'uied.js', 'luacomp.js'];
+const SRCF = ['common.css', 'common.js', 'control.html', 'admin.html', 'maker.js', 'roll.js', 'editor.html', 'gui.js', 'uied.js', 'luacomp.js', 'docs.js'];
 const SRC = {}; SRCF.forEach(f => { SRC[f] = src(f); });
 const sj = o => JSON.stringify(o).replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
 const all = `<!DOCTYPE html>
