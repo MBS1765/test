@@ -93,8 +93,8 @@ const rlSum = (c, y) => {
   const R = c.R.slice(1),
     n = (l, f) => l.filter(f).length || '',
     row = (name, l, b) =>
-      `<tr${b ? ' style="font-weight:700"' : ''}><th>${esc(name)}</th><td>${l.length}</td><td>${n(l, p => c.st[p.id] === '참석') || 0}</td><td>${n(l, p => c.st[p.id] !== '참석') || 0}</td>${y ? `<td style="font-weight:700">${n(l, p => y[p.id]) || 0}</td>` : ''}${R.map(s => `<td>${n(l, p => c.st[p.id] === s)}</td>`).join('')}</tr>`;
-  return `<table class="rsum"><tr><th rowspan="2">구분</th><th rowspan="2">총원</th><th rowspan="2">현재원</th><th rowspan="2">열외</th>${y ? '<th rowspan="2">연등</th>' : ''}<th colspan="${R.length}">열외 내용</th></tr><tr>${R.map(s => `<th>${s}</th>`).join('')}</tr>${c.rooms.map(([r, l]) => row(r, l)).join('')}${row('계', c.ppl, 1)}</table>`;
+      `<tr${b ? ' style="font-weight:700"' : ''}><th>${esc(name)}</th><td>${l.length}</td><td>${n(l, p => c.st[p.id] === '참석') || 0}</td><td>${n(l, p => c.st[p.id] !== '참석') || 0}</td>${R.map(s => `<td>${n(l, p => c.st[p.id] === s)}</td>`).join('')}${y ? `<td style="font-weight:700">${n(l, p => y[p.id])}</td>` : ''}</tr>`;
+  return `<table class="rsum"><tr><th rowspan="2">구분</th><th rowspan="2">총원</th><th rowspan="2">현재원</th><th rowspan="2">열외</th><th colspan="${R.length + (y ? 1 : 0)}">열외 내용</th></tr><tr>${R.map(s => `<th>${s}</th>`).join('')}${y ? '<th>연등</th>' : ''}</tr>${c.rooms.map(([r, l]) => row(r, l)).join('')}${row('계', c.ppl, 1)}</table>`;
 };
 /* 연등 중인 사람: 명단에 있고 열외가 아닌 사람만 센다 */
 const rlYd = c => {
@@ -131,25 +131,26 @@ function rollView() {
       ya = rlYdAll(),
       yn = Object.keys(y).length;
     h +=
-      `<div class="card"><div class="row"><b>연등 현황</b><span class="dim">용사 · 연등 <b>${yn}</b>명 · 열외 ${rlOut(c)}</span><span class="sp"></span><button class="pri" data-act="rl-yadd">+ 연등 인원 추가</button><button data-act="rl-ycopy">전날 명단 가져오기</button><button data-act="rl-types">열외 내용 관리</button><button data-act="rl-duty">금일 근무자를 "근무"로</button><button data-act="rl-reset">일정 기준으로 초기화</button></div><div style="margin-top:6px">${rlSum(c, y)}</div>` +
+      `<div class="card"><div class="row"><b>연등 현황</b><span class="dim">용사 · 연등 <b>${yn}</b>명 · 열외 ${rlOut(c)}</span><span class="sp"></span><button class="pri" data-act="rl-yadd">+ 연등 인원 추가</button><button data-act="rl-ycopy">전날 명단 가져오기</button><button data-act="kinds" data-v="yd">연등 장소 관리</button><label>기본 시간 <input data-rlyt="1" value="${esc(db.ydTime || '')}" style="width:120px" placeholder="22:00~24:00"></label><button data-act="rl-types">열외 내용 관리</button><button data-act="rl-duty">금일 근무자를 "근무"로</button><button data-act="rl-reset">일정 기준으로 초기화</button></div><div style="margin-top:6px">${rlSum(c, y)}</div>` +
       `<div class="row" style="margin-top:8px"><label style="flex:1">특이사항 <input data-rlo="note" style="width:70%" value="${esc(o.note || '')}"></label></div></div>` +
-      `<div class="rooms">${c.rooms
+      `<div class="rooms yd">${c.rooms
         .map(([r, ps]) => {
           const out = ps.filter(p => c.st[p.id] !== '참석').length;
-          return `<div class="card"><div class="row"><b style="font-size:15px">${esc(r)}</b><span class="dim">총원 ${ps.length} · 현재원 <b>${ps.length - out}</b> · 열외 ${out} · 연등 <b>${ps.filter(p => y[p.id]).length}</b></span></div><table style="margin-top:6px;table-layout:fixed"><tr><th style="width:34px">번호</th><th style="width:46px">계급</th><th style="width:66px">성명</th><th class="l">열외 내용</th><th style="width:40px">연등</th><th style="width:15%">장소</th><th style="width:19%">시간</th><th class="l" style="width:17%">비고</th></tr>${ps
+          return `<div class="card"><div class="row"><b style="font-size:15px">${esc(r)}</b><span class="dim">총원 ${ps.length} · 현재원 <b>${ps.length - out}</b> · 열외 ${out} · 연등 <b>${ps.filter(p => y[p.id]).length}</b></span></div><table class="rl-t" style="margin-top:6px;table-layout:fixed"><tr><th style="width:36px">번호</th><th style="width:44px">계급</th><th style="width:64px">성명</th><th class="l" style="width:96px">열외 내용</th><th style="width:40px">연등</th><th style="width:24%">장소</th><th style="width:22%">시간</th><th class="l">비고</th></tr>${ps
             .map((p, i) => {
               const x = ya[p.id],
                 away = c.st[p.id] !== '참석';
               const W = `<input style="flex:1;min-width:0;width:100%" data-rlw="${p.id}" value="${esc((o.why || {})[p.id] || '')}" placeholder="${esc(c.why[p.id])}">`;
               return (
-                `<tr style="${away ? 'background:color-mix(in srgb,var(--bad) 7%,transparent)' : x ? 'background:color-mix(in srgb,var(--ac) 9%,transparent)' : ''}"><td>${i + 1}</td><td>${esc(CC.rankOf(p, d) || '')}</td><td class="b" style="white-space:nowrap">${esc(p.name)}</td><td class="l"><div class="row" style="gap:4px;flex-wrap:nowrap"><select data-rls="${p.id}" style="width:72px;flex:none">${c.R.map(s => `<option value="${s}" ${c.st[p.id] === s ? 'selected' : ''}>${s === '참석' ? '없음' : s}</option>`).join('')}</select>${away && x ? W : ''}</div></td>` +
+                `<tr style="${away ? 'background:color-mix(in srgb,var(--bad) 7%,transparent)' : x ? 'background:color-mix(in srgb,var(--ac) 9%,transparent)' : ''}"><td>${i + 1}</td><td>${esc(CC.rankOf(p, d) || '')}</td><td class="b" style="white-space:nowrap">${esc(p.name)}</td><td class="l"><div class="row" style="gap:4px;flex-wrap:nowrap"><select data-rls="${p.id}">${c.R.map(s => `<option value="${s}" ${c.st[p.id] === s ? 'selected' : ''}>${s === '참석' ? '없음' : s}</option>`).join('')}</select></div>${away && x ? W : ''}</td>` +
                 `<td><input type="checkbox" data-rlyc="${p.id}" ${x ? 'checked' : ''} ${away && !x ? 'disabled' : ''} title="${away ? '열외 인원은 연등에 넣을 수 없습니다' : '연등'}"></td>` +
                 (x
-                  ? ['place', 'time', 'note']
-                      .map(
-                        f =>
-                          `<td><input style="width:100%" data-rly="${x.id}" data-f="${f}" value="${esc(x[f] || '')}"></td>`
-                      )
+                  ? `<td><select data-rly="${x.id}" data-f="place">${(CC.kinds(db, 'yd').includes(x.place) || !x.place ? [] : [x.place])
+                      .concat(CC.kinds(db, 'yd'))
+                      .map(v => `<option value="${esc(v)}" ${v === x.place ? 'selected' : ''}>${esc(v)}</option>`)
+                      .join('')}<option value="__new">+ 새 장소…</option></select></td>` +
+                    ['time', 'note']
+                      .map(f => `<td><input data-rly="${x.id}" data-f="${f}" value="${esc(x[f] || '')}"></td>`)
                       .join('')
                   : (away ? `<td colspan="2">${W}</td>` : '<td></td><td></td>') +
                     `<td><input style="width:100%" data-rln="${p.id}" value="${esc((o.memo || {})[p.id] || '')}"></td>`) +
@@ -190,7 +191,9 @@ function rollPrint() {
     day = rlDay(),
     title = `${db.unitName} ${rlName(k)} — ${d} (${CC.DOW[CC.dow(d)]})`;
   const css =
-    '<style>.rg{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}.rg table{margin:0 0 12px}.rh{background:#e8e8e8;text-align:left;font-size:13px}td{height:20px}</style>';
+    '<style>.rg{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}.rg table{margin:0 0 12px;table-layout:fixed}.rg th{white-space:nowrap}.rg td{line-height:1.25;padding:3px 5px}.rg td.n{white-space:nowrap;overflow:hidden}.rsum{table-layout:fixed}.rsum th{white-space:nowrap}.rh{background:#333!important;color:#fff;text-align:left;font-size:13px;letter-spacing:.5px}td{height:20px}.aw td{background:#f1f1f1;font-weight:700}.rsum tr:last-child td,.rsum tr:last-child th{background:#e2e2e2;border-top:1.6px solid #000}.st{display:flex;gap:6px;margin:0 0 6px}.st span{flex:1;border:1px solid #555;padding:3px 6px;text-align:center}.st i{display:block;font-style:normal;font-size:10px;color:#444}.st b{font-size:16px}.nt{margin:0 0 6px;padding:4px 8px;border:1px solid #555;border-left:5px solid #333;text-align:left}</style>';
+  const st = (l, note) =>
+    `<div class="st">${l.map(x => `<span><i>${x[0]}</i><b>${x[1]}</b></span>`).join('')}</div>${note ? `<div class="nt"><b>특이사항</b> ${esc(note)}</div>` : ''}`;
   let b;
   if (k === 'yd') {
     const c = rlCall('yd'),
@@ -199,15 +202,15 @@ function rollPrint() {
       yn = Object.keys(y).length;
     b =
       css +
-      `<p>용사 총원 ${c.tot} / 현재원 ${c.cur} / 열외 ${c.tot - c.cur} (${rlOut(c)}) / 연등 ${yn}${o.note ? ' · 특이사항: ' + esc(o.note) : ''}</p>` +
+      st([['총원', c.tot], ['현재원', c.cur], ['열외', c.tot - c.cur], ['연등', yn]], o.note) +
       rlSum(c, y) +
       `<div class="rg">${c.rooms
         .map(([r, ps]) => {
           const out = ps.filter(p => c.st[p.id] !== '참석').length;
-          return `<table><tr><th class="rh" colspan="6">${esc(r)} — 총원 ${ps.length} / 현재원 ${ps.length - out} / 열외 ${out} / 연등 ${ps.filter(p => y[p.id]).length}</th></tr><tr><th style="width:26px">번호</th><th style="width:40px">계급</th><th style="width:58px">성명</th><th>열외 내용</th><th style="width:30%">연등 (장소 · 시간)</th><th style="width:18%">비고</th></tr>${ps
+          return `<table><colgroup><col style="width:32px"><col style="width:38px"><col style="width:56px"><col><col style="width:27%"><col style="width:11%"></colgroup><tr><th class="rh" colspan="6">${esc(r)} — 총원 ${ps.length} / 현재원 ${ps.length - out} / 열외 ${out} / 연등 ${ps.filter(p => y[p.id]).length}</th></tr><tr><th>번호</th><th>계급</th><th>성명</th><th>열외 내용</th><th>연등 장소 · 시간</th><th>비고</th></tr>${ps
             .map((p, i) => {
               const x = y[p.id];
-              return `<tr><td>${i + 1}</td><td>${esc(CC.rankOf(p, d) || '')}</td><td>${esc(p.name)}</td><td class="l">${esc(c.why[p.id])}</td><td class="l">${x ? '○ ' + esc([x.place, x.time].filter(Boolean).join(' ')) : ''}</td><td class="l">${esc(x ? x.note || '' : (o.memo || {})[p.id] || '')}</td></tr>`;
+              return `<tr${c.st[p.id] !== '참석' ? ' class="aw"' : ''}><td>${i + 1}</td><td class="n">${esc(CC.rankOf(p, d) || '')}</td><td class="n">${esc(p.name)}</td><td class="l">${esc(c.why[p.id])}</td><td class="l">${x ? '○ ' + esc([x.place, x.time].filter(Boolean).join(' ')) : ''}</td><td class="l">${esc(x ? x.note || '' : (o.memo || {})[p.id] || '')}</td></tr>`;
             })
             .join('')}</table>`;
         })
@@ -218,12 +221,12 @@ function rollPrint() {
       call = k !== 'day';
     b =
       css +
-      `<p>${call ? `실시 시각 ${esc(o.at || (k === 'am' ? '06:30' : '21:30'))} · ` : ''}용사 총원 ${c.tot} / 현재원 ${c.cur} / 열외 ${c.tot - c.cur}${o.note ? ' · 특이사항: ' + esc(o.note) : ''}</p>` +
+      st((call ? [['실시 시각', esc(o.at || (k === 'am' ? '06:30' : '21:30'))]] : []).concat([['총원', c.tot], ['현재원', c.cur], ['열외', c.tot - c.cur]]), o.note) +
       rlSum(c) +
       `<div class="rg">${c.rooms
         .map(([r, ps]) => {
           const out = ps.filter(p => c.st[p.id] !== '참석').length;
-          return `<table><tr><th class="rh" colspan="5">${esc(r)} — 총원 ${ps.length} / 현재원 ${ps.length - out} / 열외 ${out}</th></tr><tr><th style="width:30px">번호</th><th style="width:44px">계급</th><th style="width:62px">성명</th><th>열외 내용</th><th style="width:28%">비고</th></tr>${ps.map((p, i) => `<tr><td>${i + 1}</td><td>${esc(CC.rankOf(p, d) || '')}</td><td>${esc(p.name)}</td><td class="l">${esc(c.why[p.id])}</td><td class="l">${esc((o.memo || {})[p.id] || '')}</td></tr>`).join('')}</table>`;
+          return `<table><colgroup><col style="width:32px"><col style="width:38px"><col style="width:56px"><col><col style="width:28%"></colgroup><tr><th class="rh" colspan="5">${esc(r)} — 총원 ${ps.length} / 현재원 ${ps.length - out} / 열외 ${out}</th></tr><tr><th>번호</th><th>계급</th><th>성명</th><th>열외 내용</th><th>비고</th></tr>${ps.map((p, i) => `<tr${c.st[p.id] !== '참석' ? ' class="aw"' : ''}><td>${i + 1}</td><td class="n">${esc(CC.rankOf(p, d) || '')}</td><td class="n">${esc(p.name)}</td><td class="l">${esc(c.why[p.id])}</td><td class="l">${esc((o.memo || {})[p.id] || '')}</td></tr>`).join('')}</table>`;
         })
         .join('')}</div>`;
   }
@@ -264,10 +267,28 @@ function rollChange(t) {
         x.yd.push({
           id: CC.uid(),
           pid: d.rlyc,
-          place: prev.place || '독서실',
-          time: prev.time || '22:00~24:00',
+          place: prev.place || CC.kinds(db, 'yd')[0] || '',
+          time: prev.time || db.ydTime || '',
           note: ''
         });
+    });
+    return true;
+  }
+  if (d.rlyt) {
+    CC.update(x => (x.ydTime = t.value.trim()));
+    return true;
+  }
+  if (d.rly && d.f === 'place' && t.value === '__new') {
+    // 표 안에서 바로 새 장소 만들기
+    const id = d.rly;
+    CC.prompt('새 연등 장소 이름').then(n => {
+      n = (n || '').trim();
+      if (!n) return render();
+      rlUpd((x, D) => {
+        if (!D.kinds.yd.includes(n)) D.kinds.yd.push(n);
+        const y = (x.yd || []).find(q => q.id === id);
+        if (y) y.place = n;
+      });
     });
     return true;
   }
@@ -438,8 +459,8 @@ const rollActs = {
           people: rlPeople().filter(p => !has.has(p.id) && c.st[p.id] === '참석'),
           req: 1
         },
-        { k: 'place', label: '장소', def: '독서실' },
-        { k: 'time', label: '시간', def: '22:00~24:00' },
+        { k: 'place', label: '장소', type: 'select', opts: CC.kinds(db, 'yd'), kind: 'yd' },
+        { k: 'time', label: '시간', def: db.ydTime || '' },
         { k: 'note', label: '비고', ph: '예) 자격증 공부' }
       ],
       {},

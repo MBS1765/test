@@ -40,7 +40,8 @@ const CC = (function () {
     );
   const md = s => (s ? `${+s.slice(5, 7)}/${+s.slice(8, 10)}` : '');
 
-  const CATS = ['장교', '부사관', '용사'];
+  const CATS0 = ['장교', '부사관', '용사'],
+    CATS = CATS0.slice(); // 관리 화면에서 구분을 늘리면 norm() 이 여기에 채워 넣는다
   const RANKS = {
     장교: ['소위', '중위', '대위', '소령', '중령', '대령'],
     부사관: ['하사', '중사', '상사', '원사', '준위'],
@@ -60,7 +61,24 @@ const CC = (function () {
   const EVPAL = ['#2f7d6d', '#8a5cc2', '#c2703a', '#3b7cc9', '#b8527a', '#6b8e23', '#a0522d', '#4f6d7a'];
   // 종류 목록 (관리 화면에서 추가 · 수정): 일정 종류는 [이름, 색], REMARK 분류는 이름
   const KFIX = ['휴가', '외출', '외박', '훈련']; // 인원 현황 · 당직 메이커와 엮여 있어 이름을 바꾸거나 지울 수 없다
-  const defKinds = () => ({ event: Object.entries(EVT).map(([n, c]) => [n, c]), remark: ['물품', '시설 개선', '기타'] });
+  const defKinds = () => ({ event: Object.entries(EVT).map(([n, c]) => [n, c]), remark: ['물품', '시설 개선', '기타'],
+    yd: ['독서실'],
+    cat: CATS0.slice(),
+    rank: [], // 기본 계급 말고 더 쓰는 것 (군무원 · 준위 …)
+    level: ['일반', '중요', '긴급'],
+    status: ['접수', '처리 중', '완료', '보류']
+  });
+  // 종류별로 이름을 바꾸거나 지울 수 없는 것 (프로그램 동작과 엮여 있음)
+  const KFIXS = { event: KFIX, cat: CATS0, level: ['긴급'], status: ['접수'] };
+  const KTITLE = {
+    event: '일정 종류',
+    remark: 'REMARK 분류',
+    yd: '연등 장소',
+    cat: '인원 구분',
+    rank: '추가 계급',
+    level: '공지 등급',
+    status: 'REMARK 처리 상태'
+  };
   const kinds = (d, k) => ((d.kinds || {})[k] || defKinds()[k]).map(x => (Array.isArray(x) ? x[0] : x));
   const evColor = t => (((db && db.kinds && db.kinds.event) || []).find(x => x[0] === t) || [])[1] || EVT[t] || (t ? EVPAL[[...String(t)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % EVPAL.length] : EVT.기타);
   const AWAY = ['휴가', '외출', '외박', '파견', '입원'];
@@ -266,6 +284,7 @@ const CC = (function () {
       slides: [], // 자동 슬라이드 패널 {id,name,sec,items:[위젯 id]}
       lock: null,
       autoDl: false,
+      ydTime: '22:00~24:00', // 연등 기본 시간
       autoClose: 120, // 관제 화면에서 열어 둔 창을 조작 없이 이만큼(초) 지나면 닫는다. 0 = 끄기
       maker: { gap: 3, str: 30, b1: true, b2: true, other: true, hol: {}, per: {}, rest: {} }
     };
@@ -342,6 +361,18 @@ const CC = (function () {
     if (!db.kinds || typeof db.kinds !== 'object') db.kinds = {};
     if (!Array.isArray(db.kinds.event)) db.kinds.event = defKinds().event;
     if (!Array.isArray(db.kinds.remark)) db.kinds.remark = defKinds().remark;
+    if (!Array.isArray(db.kinds.yd) || !db.kinds.yd.length) db.kinds.yd = defKinds().yd; // 연등 장소
+    ['cat', 'rank', 'level', 'status'].forEach(k => {
+      if (!Array.isArray(db.kinds[k])) db.kinds[k] = defKinds()[k];
+      (KFIXS[k] || [])
+        .slice()
+        .reverse()
+        .forEach(n => {
+          if (!db.kinds[k].includes(n)) db.kinds[k].unshift(n);
+        });
+    });
+    CATS.length = 0;
+    CATS.push(...db.kinds.cat);
     KFIX.forEach(n => {
       if (!db.kinds.event.find(x => x[0] === n)) db.kinds.event.unshift([n, EVT[n]]);
     });
@@ -1005,7 +1036,11 @@ const CC = (function () {
   function strength(d, day) {
     const act = active(d, day),
       m = awayMap(d, day),
-      z = () => ({ 장교: 0, 부사관: 0, 용사: 0, 계: 0, names: [] });
+      z = () => {
+        const o = { 계: 0, names: [] };
+        CATS.forEach(c => (o[c] = 0));
+        return o;
+      };
     const tot = z(),
       cur = z(),
       aw = {};
@@ -1179,7 +1214,7 @@ const CC = (function () {
         row = (n, o, cls) =>
           `<tr class="${cls || ''}"><th>${n}</th>${CATS.map(c => `<td>${o[c]}</td>`).join('')}<td class="b">${o.계}</td><td class="l" style="font-size:12px">${esc((o.names || []).join(', '))}</td></tr>`;
       return (
-        `<table><tr><th>구분</th><th>장교</th><th>부사관</th><th>용사</th><th>계</th><th class="l">비고</th></tr>${row('총원', s.tot)}` +
+        `<table><tr><th>구분</th>${CATS.map(c => `<th>${esc(c)}</th>`).join('')}<th>계</th><th class="l">비고</th></tr>${row('총원', s.tot)}` +
         AWAY.filter(t => s.aw[t].계 || ['휴가', '외출', '외박'].includes(t))
           .map(t => row(t, s.aw[t]))
           .join('') +
@@ -1941,6 +1976,8 @@ const CC = (function () {
     store,
     kinds,
     KFIX,
+    KFIXS,
+    KTITLE,
     AWAY,
     BRANCH,
     WIDGETS,

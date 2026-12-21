@@ -308,6 +308,21 @@
         background: var(--bad);
         color: #fff;
       }
+      /* 연명부 표: 좁은 칸에서도 글자가 잘리지 않게 입력칸을 얇게 */
+      .rl-t td {
+        padding: 4px 5px;
+      }
+      .rl-t input:not([type='checkbox']),
+      .rl-t select {
+        padding: 4px 6px;
+        font-size: 13px;
+        min-width: 0;
+        width: 100%;
+        box-sizing: border-box;
+      }
+      .rooms.yd {
+        grid-template-columns: repeat(auto-fit, minmax(640px, 1fr));
+      }
       .rooms {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(520px, 1fr));
@@ -414,7 +429,7 @@
           });
         }
         // kind: 목록을 직접 늘릴 수 있는 종류. 지금 값이 목록에서 빠졌어도 그대로 보이게 하고, 맨 아래에 "새 종류 추가"를 둔다
-        if (f.kind) f = Object.assign({}, f, { opts: (v && !f.opts.includes(v) ? [v] : []).concat(f.opts, [['__new', '+ 새 종류 추가…']]) });
+        if (f.kind) f = Object.assign({}, f, { opts: (v && !f.opts.some(o => (Array.isArray(o) ? o[0] : o) === v) ? [v] : []).concat(f.opts, [['__new', '+ 새 종류 추가…']]) });
         if (f.type === 'select')
           h = `<select ${a}${f.kind ? ` data-kind="${f.kind}"` : ''}>${f.opts
             .map(o => {
@@ -511,7 +526,7 @@
                         ? +el.value || 0
                         : el.value.trim();
                 if (f.list && !o[f.k]) o[f.k] = '기타'; // 종류를 비워 두면 "기타"
-                if (f.kind && o[f.k] === '__new') o[f.k] = f.opts[0];
+                if (f.kind && o[f.k] === '__new') o[f.k] = Array.isArray(f.opts[0]) ? f.opts[0][0] : f.opts[0];
                 if (f.req && (Array.isArray(o[f.k]) ? !o[f.k].length : !o[f.k])) {
                   CC.toast(`"${f.label}" 항목을 입력하세요`);
                   return false;
@@ -575,7 +590,7 @@
         people() {
           const t = today();
           return (
-            `<div class="row"><h2>인원 · 편제</h2><span class="sp"></span><button class="pri" data-act="person-add">+ 인원 추가</button><button data-act="person-bulk">여러 명 붙여넣기</button></div>` +
+            `<div class="row"><h2>인원 · 편제</h2><span class="sp"></span><button data-act="kinds" data-v="cat">구분 관리</button><button data-act="kinds" data-v="rank">계급 추가</button><button class="pri" data-act="person-add">+ 인원 추가</button><button data-act="person-bulk">여러 명 붙여넣기</button></div>` +
             `<div class="card"><div class="row"><b>편제 인원</b>${CC.CATS.map(c => `<label>${c} <input type="number" min="0" style="width:74px" data-toe="${c}" value="${+db.toe[c] || 0}"></label>`).join('')}<span class="dim">보직률 = 현재 보직 인원 ÷ 편제</span></div><div style="margin-top:10px">${CC.view.fill(db)}</div></div>` +
             `<div class="card"><table><tr><th>구분</th><th>계급</th><th>이름</th><th>소속</th><th>생년월일</th><th>입대일</th><th>전역(예정)일</th><th class="l">비고</th><th></th></tr>` +
             db.people
@@ -651,7 +666,7 @@
         },
         notice() {
           return (
-            `<div class="row"><h2>공지사항</h2><span class="sp"></span><button class="pri" data-act="notice-add">+ 공지 등록</button></div><p class="hint">"긴급" 공지는 관제 화면 맨 위 줄에도 항상 표시됩니다. 게시 기간을 비우면 계속 표시됩니다.</p><div class="card"><table><tr><th>등급</th><th class="l">제목</th><th>게시 기간</th><th>작성</th><th></th></tr>` +
+            `<div class="row"><h2>공지사항</h2><span class="sp"></span><button data-act="kinds" data-v="level">등급 관리</button><button class="pri" data-act="notice-add">+ 공지 등록</button></div><p class="hint">"긴급" 공지는 관제 화면 맨 위 줄에도 항상 표시됩니다. 게시 기간을 비우면 계속 표시됩니다.</p><div class="card"><table><tr><th>등급</th><th class="l">제목</th><th>게시 기간</th><th>작성</th><th></th></tr>` +
             (db.notices
               .slice()
               .reverse()
@@ -665,7 +680,7 @@
         },
         remark() {
           return (
-            `<div class="row"><h2>REMARK 게시판</h2><span class="sp"></span><button data-act="kinds" data-v="remark">분류 관리</button><button class="pri" data-act="remark-add">+ 등록</button></div><p class="hint">관제 화면 달력 아래에 표시됩니다. 용사들이 관제 화면에서 직접 작성할 수 있고, 여기서 처리 상태와 답변을 달 수 있습니다.</p><div class="card"><table><tr><th>분류</th><th class="l">내용</th><th>작성자</th><th>상태</th><th class="l">답변</th><th></th></tr>` +
+            `<div class="row"><h2>REMARK 게시판</h2><span class="sp"></span><button data-act="kinds" data-v="remark">분류 관리</button><button data-act="kinds" data-v="status">처리 상태 관리</button><button class="pri" data-act="remark-add">+ 등록</button></div><p class="hint">관제 화면 달력 아래에 표시됩니다. 용사들이 관제 화면에서 직접 작성할 수 있고, 여기서 처리 상태와 답변을 달 수 있습니다.</p><div class="card"><table><tr><th>분류</th><th class="l">내용</th><th>작성자</th><th>상태</th><th class="l">답변</th><th></th></tr>` +
             (db.remarks
               .slice()
               .reverse()
@@ -817,8 +832,8 @@
       const F = {
         person: () => [
           { k: 'name', label: '이름', req: 1 },
-          { k: 'cat', label: '구분', type: 'select', opts: CC.CATS, def: '용사' },
-          { k: 'rank', label: '계급', type: 'select', opts: ranksAll },
+          { k: 'cat', label: '구분', type: 'select', opts: CC.CATS.slice(), def: '용사', kind: 'cat' },
+          { k: 'rank', label: '계급', type: 'select', opts: ranksAll.concat(CC.kinds(db, 'rank')), kind: 'rank' },
           { k: 'squad', label: '소속 (소대 · 분대)' },
           { k: 'room', label: '생활관 (용사 — 연명부에 사용)', ph: '예) 1생활관' },
           { k: 'birth', label: '생년월일', type: 'date' },
@@ -854,7 +869,7 @@
         notice: () => [
           { k: 'title', label: '제목', req: 1 },
           { k: 'body', label: '내용', type: 'textarea', tall: 1 },
-          { k: 'level', label: '등급', type: 'select', opts: ['일반', '중요', '긴급'] },
+          { k: 'level', label: '등급', type: 'select', opts: CC.kinds(db, 'level'), kind: 'level' },
           { k: 'pin', label: '', type: 'check', text: '맨 위에 고정' },
           { k: 'start', label: '게시 시작일', type: 'date' },
           { k: 'end', label: '게시 종료일', type: 'date' },
@@ -864,7 +879,7 @@
           { k: 'cat', label: '분류', type: 'select', opts: CC.kinds(db, 'remark'), kind: 'remark' },
           { k: 'text', label: '내용', type: 'textarea', req: 1 },
           { k: 'author', label: '작성자', type: 'person', req: 1 },
-          { k: 'status', label: '처리 상태', type: 'select', opts: ['접수', '처리 중', '완료', '보류'] },
+          { k: 'status', label: '처리 상태', type: 'select', opts: CC.kinds(db, 'status'), kind: 'status' },
           { k: 'reply', label: '답변' }
         ],
         ho: () => [
@@ -1272,13 +1287,13 @@
             ev = K === 'event',
             cur = (db.kinds[K] || []).map(x => (ev ? x : [x]));
           const row = (n, c, old) => {
-            const fix = ev && old != null && CC.KFIX.includes(n);
-            return `<div class="row krow" data-old="${old == null ? '' : esc(old)}" style="margin-bottom:6px">${ev ? `<input type="color" class="kc" value="${esc(c || '#6c7a86')}" style="width:44px;padding:2px">` : ''}<input class="kn" value="${esc(n)}" placeholder="이름" style="flex:1" ${fix ? 'readonly title="인원 현황 · 당직 메이커와 엮여 있어 이름은 바꿀 수 없습니다"' : ''}>${fix ? '<span class="dim" style="font-size:12px;width:52px">고정</span>' : '<button class="sm bad" data-act="kind-rm">삭제</button>'}</div>`;
+            const fix = old != null && (CC.KFIXS[K] || []).includes(n);
+            return `<div class="row krow" data-old="${old == null ? '' : esc(old)}" style="margin-bottom:6px">${ev ? `<input type="color" class="kc" value="${esc(c || '#6c7a86')}" style="width:44px;padding:2px">` : ''}<input class="kn" value="${esc(n)}" placeholder="이름" style="flex:1" ${fix ? 'readonly title="프로그램 동작과 엮여 있어 이름은 바꿀 수 없습니다"' : ''}>${fix ? '<span class="dim" style="font-size:12px;width:52px">고정</span>' : '<button class="sm bad" data-act="kind-rm">삭제</button>'}</div>`;
           };
           A._krow = () => row('', '#2f7d6d', null);
           CC.modal(
-            ev ? '일정 종류 관리' : 'REMARK 분류 관리',
-            `<p class="hint" style="margin-top:0">이름을 바꾸면 이미 등록된 ${ev ? '일정' : 'REMARK'}도 함께 바뀝니다. 지워도 이미 등록된 것은 그대로 남습니다.</p><div id="krows">${cur.map(x => row(x[0], x[1], x[0])).join('')}</div><button class="sm" data-act="kind-row">+ 추가</button>`,
+            CC.KTITLE[K] + ' 관리',
+            `<p class="hint" style="margin-top:0">이름을 바꾸면 이미 등록된 자료도 함께 바뀝니다. 지워도 이미 등록된 것은 그대로 남습니다.</p><div id="krows">${cur.map(x => row(x[0], x[1], x[0])).join('')}</div><button class="sm" data-act="kind-row">+ 추가</button>`,
             [
               ['취소'],
               [
@@ -1296,14 +1311,33 @@
                     out.push(ev ? [n, r.querySelector('.kc').value] : [n]);
                     if (r.dataset.old && r.dataset.old !== n) ren[r.dataset.old] = n;
                   }
-                  if (!out.length) {
+                  if (!out.length && K !== 'rank') {
                     CC.toast('하나 이상 있어야 합니다');
                     return false;
                   }
                   CC.update(d => {
                     d.kinds[K] = ev ? out : out.map(x => x[0]);
                     if (ev) d.events.forEach(x => ren[x.type] && (x.type = ren[x.type]));
-                    else d.remarks.forEach(x => ren[x.cat] && (x.cat = ren[x.cat]));
+                    else if (K === 'remark') d.remarks.forEach(x => ren[x.cat] && (x.cat = ren[x.cat]));
+                    else if (K === 'yd')
+                      Object.values(d.rolls || {}).forEach(r =>
+                        (r.yd || []).forEach(x => ren[x.place] && (x.place = ren[x.place]))
+                      );
+                    else if (K === 'rank') d.people.forEach(x => ren[x.rank] && (x.rank = ren[x.rank]));
+                    else if (K === 'level') d.notices.forEach(x => ren[x.level] && (x.level = ren[x.level]));
+                    else if (K === 'status') d.remarks.forEach(x => ren[x.status] && (x.status = ren[x.status]));
+                    else if (K === 'cat') {
+                      const R = a => (a || []).map(v => ren[v] || v);
+                      d.people.forEach(x => ren[x.cat] && (x.cat = ren[x.cat]));
+                      d.dutyTypes.forEach(x => (x.pool = R(x.pool)));
+                      d.surveys.forEach(x => (x.targets = R(x.targets)));
+                      Object.keys(ren).forEach(o => {
+                        if (d.toe[o] != null) {
+                          d.toe[ren[o]] = d.toe[o];
+                          delete d.toe[o];
+                        }
+                      });
+                    }
                   }, '종류 목록 수정');
                 }
               ]
@@ -1454,7 +1488,7 @@
         const w = window.open('', '_blank');
         if (!w) return CC.toast('팝업이 차단되었습니다. 주소창 오른쪽에서 팝업을 허용하세요');
         w.document.write(
-          `<!DOCTYPE html><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A4 portrait;margin:10mm}html,body{margin:0;padding:0}body{font-family:'Malgun Gothic',sans-serif;font-size:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}#pg{width:${A4.w}px;box-sizing:border-box}h2{margin:0 0 8px;font-size:18px}p{margin:4px 0 8px}table{border-collapse:collapse;width:100%;margin:6px 0 12px}th,td{border:1px solid #333;padding:4px 6px;text-align:center}.l{text-align:left}.card{break-inside:avoid}.badc{color:#b00}.dense th,.dense td{padding:1px 5px;height:auto!important}.dense table{margin:3px 0 7px!important}.dense h2{margin-bottom:4px}@media screen{#pg{margin:20px auto}}</style><div id="pg"><h2>${esc(title)}</h2>${body}</div>`
+          `<!DOCTYPE html><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A4 portrait;margin:10mm}html,body{margin:0;padding:0}body{font-family:'Malgun Gothic',sans-serif;font-size:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}#pg{width:${A4.w}px;box-sizing:border-box}h2{margin:0 0 10px;padding-bottom:7px;font-size:20px;text-align:center;letter-spacing:1px;border-bottom:3px double #000}p{margin:4px 0 8px}table{border-collapse:collapse;width:100%;margin:6px 0 12px;border:1.6px solid #000}th,td{border:1px solid #555;padding:4px 6px;text-align:center}th{background:#ececec;font-weight:700}.pf{margin-top:6px;text-align:right;font-size:10px;color:#555}.l{text-align:left}.card{break-inside:avoid}.badc{color:#b00}.dense th,.dense td{padding:1px 5px;height:auto!important}.dense table{margin:3px 0 7px!important}.dense h2{margin-bottom:4px}@media screen{#pg{margin:20px auto}}</style><div id="pg"><h2>${esc(title)}</h2>${body}<div class="pf">${esc(db.unitName || '')} · 출력 ${esc(CC.stamp())}</div></div>`
         );
         w.document.close();
         w.focus();
