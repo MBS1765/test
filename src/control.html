@@ -16,6 +16,10 @@ body.dark .nt.sel{color:#1a1305}
 .w{background:color-mix(in srgb,var(--pn) 90%,transparent);backdrop-filter:blur(6px);border:1px solid var(--ln);border-radius:8px;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
 .w-title{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--ln);font-weight:800;font-size:14px;flex:none}
 .w-title .sp{flex:1}
+/* 좁은 화면: 제목 줄의 글자가 낱자로 접히지 않게 하고, 자리가 모자라면 덩어리째 다음 줄로 */
+.w-title{flex-wrap:wrap;row-gap:4px}.w-title>*{flex-shrink:0;white-space:nowrap}.w-title>.w-name{flex:0 1 auto;min-width:0;max-width:calc(100% - 84px);overflow:hidden;text-overflow:ellipsis}.w-title>.callg{white-space:normal;flex:0 1 auto}.w-title>.sp{flex:1 0 0}
+.w{container-type:inline-size}
+@container (max-width:330px){.w-title{font-size:13px;padding:5px 8px;gap:5px}.w-title .w-ic{display:none}.w-title>.w-name{max-width:calc(100% - 32px)}.w-title .sm,.w-title button:not(.w-fs){padding:2px 6px;font-size:12px}}
 .w-fs{margin-left:auto;flex:none;width:26px;height:26px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dim);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;opacity:.45;transition:opacity .15s,background-color .15s}
 .w-fs .ic{width:15px;height:15px}.w:hover .w-fs,.w.full .w-fs{opacity:1}.w-fs:hover{background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--ac)}
 .w-title .sp~.w-fs{margin-left:0}
@@ -31,8 +35,10 @@ body.dark .nt.sel{color:#1a1305}
 .place{transition:border-color .15s,background-color .15s,transform .15s}.place.over{background:color-mix(in srgb,var(--ac) 10%,transparent);transform:scale(1.02)}
 .w-ic{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:7px;background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--ac);font-size:13px}
 .opts .ic{width:22px;height:22px;color:var(--ac);margin-right:8px;vertical-align:-5px}
-.w-body{flex:1;min-height:0;overflow:auto;padding:8px 10px}
+.w-body{flex:1;min-height:0;overflow:auto;padding:8px 10px;word-break:keep-all;overflow-wrap:anywhere}
 #w-calendar .w-body{padding:2px;overflow:auto}
+#w-calendar .cal .it{white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+#w-calendar .dense .cal{border-spacing:2px}#w-calendar .dense .cal .cell{min-height:0;padding:2px 3px;gap:1px}#w-calendar .dense .cal th{height:18px;padding:0}#w-calendar .dense .cal .dn{font-size:13px}#w-calendar .dense .cal td.hasn .cell{padding-bottom:18px}
 .sec{margin-bottom:8px}.sec>h5{margin:0 0 2px;font-size:13px;display:flex;gap:6px;align-items:center}
 .sec>h5 b{color:var(--ac)}
 .item{padding:6px 0;border-bottom:1px solid var(--ln)}.item:last-child{border-bottom:0}
@@ -231,10 +237,21 @@ function render() {
     const b = el.lastChild, st = b.scrollTop; b.innerHTML = bb; b.scrollTop = st;
   });
   [...g.children].forEach(c => { if (!keep.has(c.id)) c.remove(); });
-  CC.view.calClip(g);
+  CC.view.calClip(g); fitAll();
   applyFx();
 }
 
+/* 패널 내용이 넘치면 그 패널만 줄여서 다 보이게 한다. 달력은 끝까지(전부 보일 때까지), 나머지는 0.75 배까지만 줄이고 그래도 넘치면 스크롤 */
+function fit(bd, min) {
+  bd.style.zoom = ''; bd.classList.remove('dense'); const over = () => bd.scrollHeight > bd.clientHeight + 1; if (!bd.clientHeight || !over()) return;
+  bd.classList.add('dense'); if (!over()) return;
+  // 줄이면 글이 덜 접혀 필요한 높이도 같이 줄어든다 → 넘치지 않는 가장 큰 배율을 이분법으로 찾는다
+  let lo = min, hi = 1; bd.style.zoom = lo; if (over()) return;
+  for (let i = 0; i < 7; i++) { const m = (lo + hi) / 2; bd.style.zoom = m; if (over()) hi = m; else lo = m; }
+  bd.style.zoom = lo;
+}
+function fitAll() { document.querySelectorAll('#grid > .w > .w-body').forEach(bd => { if (bd.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return; const st = bd.scrollTop; fit(bd, bd.parentNode.id === 'w-calendar' ? .3 : .75); bd.scrollTop = st; }); }
+let rzT = 0; addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(fitAll, 120); });
 /* ---------- 조작 ---------- */
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && full && !document.querySelector('.modal-bg')) setFull(full); });
 document.addEventListener('dblclick', e => { const t = e.target.closest('.w-title'); if (t && !e.target.closest('button,input,select,a,[data-act]')) setFull(t.parentNode.id.slice(2)); });
