@@ -74,9 +74,9 @@ const rollActs = {
   'rl-tadd'() { const i = $('#rltn'), n = i.value.trim(); if (!n) return; if (n === '참석' || n === '없음' || rlTypes().includes(n)) return CC.toast('이미 있는 이름입니다'); CC.update(d => { d.rollTypes = rlTypes().concat(n); }); rlTypesDraw(); $('#rltn').focus(); },
   'rl-tdel'(e) { const n = e.dataset.v; CC.update(d => { d.rollTypes = rlTypes().filter(x => x !== n); }); rlTypesDraw(); },
   'rl-tmv'(e) { const l = rlTypes().slice(), i = l.indexOf(e.dataset.v), j = i + +e.dataset.d; if (i < 0 || j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; CC.update(d => { d.rollTypes = l; }); rlTypesDraw(); },
-  'rl-tdef'() { if (!confirm('열외 내용 목록을 기본값으로 되돌릴까요?')) return; CC.update(d => { delete d.rollTypes; }); rlTypesDraw(); },
+  async 'rl-tdef'() { if (!await CC.confirm('열외 내용 목록을 기본값으로 되돌릴까요?')) return; CC.update(d => { delete d.rollTypes; }); rlTypesDraw(); },
   'rl-duty'() { const ids = new Set(rlPeople().map(p => p.id)), on = [...new Set([].concat(...Object.values(db.duties[rl.date] || {}).map(a => [].concat(...a))))].filter(id => ids.has(id)), aw = CC.awayMap(db, rl.date); if (!on.length) return CC.toast('이 날 편성된 근무자가 없습니다'); rlUpd(x => { const o = x[rl.kind] = x[rl.kind] || {}; o.st = o.st || {}; on.forEach(id => { if (!aw[id]) o.st[id] = '근무'; }); }); CC.toast(`근무자 ${on.length}명을 "근무"로 표시했습니다`); },
-  'rl-reset'() { if (!confirm('직접 바꾼 열외 내용을 지우고 일정 기준으로 되돌릴까요? (비고는 그대로 둡니다)')) return; rlUpd(x => { if (x[rl.kind]) { x[rl.kind].st = {}; x[rl.kind].why = {}; } }); },
+  async 'rl-reset'() { if (!await CC.confirm('직접 바꾼 열외 내용을 지우고 일정 기준으로 되돌릴까요? (비고는 그대로 둡니다)')) return; rlUpd(x => { if (x[rl.kind]) { x[rl.kind].st = {}; x[rl.kind].why = {}; } }); },
   'rl-yadd'() { const has = new Set((rlDay().yd || []).map(x => x.pid)), aw = CC.awayMap(db, rl.date);
     form('연등 인원 추가', [{ k: 'pids', label: '인원 (출타자 · 이미 등록된 인원 제외)', type: 'people', people: rlPeople().filter(p => !has.has(p.id) && !aw[p.id]), req: 1 }, { k: 'place', label: '장소', def: '독서실' }, { k: 'time', label: '시간', def: '22:00~24:00' }, { k: 'note', label: '비고', ph: '예) 자격증 공부' }], {},
       o => { rlUpd(x => { x.yd = x.yd || []; o.pids.forEach(pid => x.yd.push({ id: CC.uid(), pid, place: o.place, time: o.time, note: o.note })); }); }, '추가'); },

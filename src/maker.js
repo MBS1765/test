@@ -343,12 +343,12 @@ async function xlsxRows(buf) {
   throw new Error('목록');
 }
 async function mkImport(file) {
-  let rows; try { rows = await xlsxRows(await file.arrayBuffer()); } catch (e) { return alert('엑셀에서 근무표("날짜 · 구분 · 이름" 표)를 찾지 못했습니다. 이 메이커에서 내보낸 .xlsx 파일을 골라 주세요.'); }
+  let rows; try { rows = await xlsxRows(await file.arrayBuffer()); } catch (e) { return CC.alert('엑셀에서 근무표("날짜 · 구분 · 이름" 표)를 찾지 못했습니다. 이 메이커에서 내보낸 .xlsx 파일을 골라 주세요.'); }
   const t = mkType(), cnt = {}; rows.forEach(x => cnt[x.mm] = (cnt[x.mm] || 0) + 1); const mm = +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0], [Y, M] = mk.ym.split('-').map(Number), ym = (mm < M ? Y : mm === M ? Y : Y - 1) + '-' + p2(mm);
   const N = new Date(+ym.slice(0, 4), mm, 0).getDate(), hol = parseDays(db.maker.hol[ym], N), byName = {}; db.people.forEach(p => { byName[pl(p)] = p.id; if (!(p.name in byName)) byName[p.name] = p.id; });
   const hr = rows.filter(x => x.mm === mm && x.d <= N).map(x => { const id = byName[x.n] || byName[x.n.split(/\s+/).pop()] || null; return { p: id, n: id ? pl(CC.byId(db, id)) : x.n, t: x.t || dtype(new Date(+ym.slice(0, 4), mm - 1, x.d).getDay(), hol.has(x.d)), d: x.d, s: x.s }; });
   const un = [...new Set(hr.filter(x => !x.p).map(x => x.n))];
-  if (mkHist(t.id)[ym] && !confirm(`${ymName(ym)} ${t.name} 최종본이 이미 있습니다. 엑셀 내용으로 덮어쓸까요?`)) return;
+  if (mkHist(t.id)[ym] && !await CC.confirm(`${ymName(ym)} ${t.name} 최종본이 이미 있습니다. 엑셀 내용으로 덮어쓸까요?`)) return;
   CC.update(x => { const h = x.maker.hist = x.maker.hist || {}; (h[t.id] = h[t.id] || {})[ym] = { savedAt: new Date().toISOString(), src: '엑셀 가져오기', hol: [...hol], trd: [], rest: {}, shifts: t.shifts.slice(), per: t.per, rows: hr }; });
   let msg = `${ymName(ym)} 근무표 ${hr.length}자리를 최종본으로 등록했습니다.` + (un.length ? ` 인원 자료에 없는 이름: ${un.join(', ')}.` : '');
   if (ym < mk.ym && mkContrib(Math.max(1, (Y - +ym.slice(0, 4)) * 12 + M - mm))) { const r = mkBuild(); if (!r.err) { mk.res = r; mk.tab = 'res'; msg += ' 기여도와 전월 말 휴무를 반영해 근무표를 짰습니다.'; } }
@@ -466,7 +466,7 @@ function mkChange(t) {
   if (t.id === 'mkwho') { mkS.who = t.value; mkSheet(); return true; }
   if (t.id === 'mkfp') { mkF.p = t.value; mkFin(); return true; }
   if (t.id === 'mkimp') { if (t.files[0]) mkImport(t.files[0]); t.value = ''; return true; }
-  if (t.id === 'mkpimp') { const f = t.files[0]; if (f) { const fr = new FileReader(); fr.onload = () => { try { const o = JSON.parse(fr.result), l = (Array.isArray(o) ? o : [o]).filter(p => p && p.snap && p.snap.per && p.snap.set); if (!l.length) throw 0; CC.update(x => { x.maker.presets = x.maker.presets || []; l.forEach(p => x.maker.presets.push({ id: CC.uid(), name: String(p.name || '가져온 프리셋'), memo: String(p.memo || ''), star: false, savedAt: p.savedAt || new Date().toISOString(), snap: p.snap })); }); CC.toast(`프리셋 ${l.length}개를 가져왔습니다`); mkPreMan(); } catch (e) { alert('프리셋 파일을 읽을 수 없습니다.'); } }; fr.readAsText(f); } t.value = ''; return true; }
+  if (t.id === 'mkpimp') { const f = t.files[0]; if (f) { const fr = new FileReader(); fr.onload = () => { try { const o = JSON.parse(fr.result), l = (Array.isArray(o) ? o : [o]).filter(p => p && p.snap && p.snap.per && p.snap.set); if (!l.length) throw 0; CC.update(x => { x.maker.presets = x.maker.presets || []; l.forEach(p => x.maker.presets.push({ id: CC.uid(), name: String(p.name || '가져온 프리셋'), memo: String(p.memo || ''), star: false, savedAt: p.savedAt || new Date().toISOString(), snap: p.snap })); }); CC.toast(`프리셋 ${l.length}개를 가져왔습니다`); mkPreMan(); } catch (e) { CC.alert('프리셋 파일을 읽을 수 없습니다.'); } }; fr.readAsText(f); } t.value = ''; return true; }
   if (t.id === 'mkq' || t.id === 'mkhn' || t.id === 'mkps' || t.id === 'mkpn') return true;
   return false;
 }
@@ -487,23 +487,23 @@ const mkActs = {
   'mk-revert'() { const r = mk.res, { d, s } = mkS; mkEdit('되돌리기', d, s, () => r.best.asg[d] = r.best.asg0[d].slice(), {}); },
   'mk-pin'() { const r = mk.res, { d, s } = mkS, i = r.best.asg[d][s]; if (i < 0) return; const p = r.P[i], on = !p.pin.has(d); on ? p.pin.add(d) : p.pin.delete(d); mkPinSet(p.id, d, on); mkEvalR(r); render(); mkSheet(); CC.toast(on ? `${p.name} ${r.M}/${d} 고정 — 다시 짜도 이 날은 유지됩니다` : '고정을 해제했습니다'); },
   'mk-pcopy'() { const r = mk.res, i = r.P.findIndex(p => p.id === mk.sel); if (i < 0) return; const k = r.best.cnt[i], ds = k.days.slice().sort((a, b) => a - b); mkCopy(`${r.P[i].name} ${r.M}월 ${r.tname} ${k.tot}일\n` + ds.map(d => `${dayFmt(d, r.Y, r.M)} ${r.days[d - 1].type}`).join('\n')); },
-  'mk-reg'() {
-    const r = mk.res, o = mkHist(r.tid)[r.ym]; if (o && !confirm(`${ymName(r.ym)} ${r.tname} 최종본을 지금 결과로 덮어쓸까요?`)) return; if (r.warns.length && !confirm(`경고 ${r.warns.length}건이 있습니다. 그래도 최종본으로 등록할까요?`)) return;
+  async 'mk-reg'() {
+    const r = mk.res, o = mkHist(r.tid)[r.ym]; if (o && !await CC.confirm(`${ymName(r.ym)} ${r.tname} 최종본을 지금 결과로 덮어쓸까요?`)) return; if (r.warns.length && !await CC.confirm(`경고 ${r.warns.length}건이 있습니다. 그래도 최종본으로 등록할까요?`)) return;
     const rows = mkHistRows(r); CC.update(x => { const h = x.maker.hist = x.maker.hist || {}; (h[r.tid] = h[r.tid] || {})[r.ym] = { savedAt: new Date().toISOString(), src: '최종본', hol: r.info.hol, trd: r.info.trd, rest: mkRest(r), alt: r.alt + 1, edits: r.edits.length, warns: r.warns.length, shifts: r.shifts, per: r.per, rows }; });
     mkApplyRows(r.tid, r.ym, rows, r.shifts, r.per); CC.toast('최종본으로 등록하고 근무표에 반영했습니다');
   },
-  'mk-unreg'() { const r = mk.res; if (!confirm(`${ymName(r.ym)} 최종본 등록을 취소할까요? (이미 반영된 근무표는 그대로 둡니다)`)) return; CC.update(x => { delete x.maker.hist[r.tid][r.ym]; }); },
+  async 'mk-unreg'() { const r = mk.res; if (!await CC.confirm(`${ymName(r.ym)} 최종본 등록을 취소할까요? (이미 반영된 근무표는 그대로 둡니다)`)) return; CC.update(x => { delete x.maker.hist[r.tid][r.ym]; }); },
   'mk-fin'(e) { if (e && e.dataset.v) { mkF.ym = e.dataset.v; mkF.p = ''; } else if (mk.res) mkF.ym = mk.res.ym; mkFin(); },
   'mk-fin-sel'(e) { mkF.ym = e.dataset.v; mkF.p = ''; mkFin(); },
   'mk-fin-load'() { mkLoadFinal(mkF.ym); },
-  'mk-fin-apply'() { const t = mkType(), o = mkHist(t.id)[mkF.ym]; if (!o || !confirm(`${ymName(mkF.ym)} ${t.name} 근무를 이 최종본으로 덮어씁니다. 적용할까요?`)) return; mkApplyRows(t.id, mkF.ym, o.rows, o.shifts || t.shifts, o.per || t.per); CC.toast('근무표에 적용했습니다'); },
+  async 'mk-fin-apply'() { const t = mkType(), o = mkHist(t.id)[mkF.ym]; if (!o || !await CC.confirm(`${ymName(mkF.ym)} ${t.name} 근무를 이 최종본으로 덮어씁니다. 적용할까요?`)) return; mkApplyRows(t.id, mkF.ym, o.rows, o.shifts || t.shifts, o.per || t.per); CC.toast('근무표에 적용했습니다'); },
   async 'mk-fin-png'() { const t = mkType(), r = mkFinR(t.id, mkF.ym, mkHist(t.id)[mkF.ym]), bl = await mkPng(r, r.P.findIndex(p => p.name === mkF.p)); if (bl) download(`당직근무표_최종본_${t.name}_${mkF.ym}${mkF.p ? '_' + mkF.p : ''}.png`, bl, 'image/png'); },
   'mk-fin-copy'() { const t = mkType(), r = mkFinR(t.id, mkF.ym, mkHist(t.id)[mkF.ym]); mkCopy(`${r.Y}년 ${r.M}월 ${t.name} 최종본\n` + r.days.map(x => `${r.M}/${x.d}(${CC.DOW[x.w]}) ${x.type} ${mkNames(r, x.d).join(', ') || '미배정'}`).join('\n')); },
-  'mk-fin-del'() { const t = mkType(); if (!confirm(`${ymName(mkF.ym)} ${t.name} 최종본을 삭제할까요?`)) return; CC.update(x => { delete x.maker.hist[t.id][mkF.ym]; }); mkFin(); },
+  async 'mk-fin-del'() { const t = mkType(); if (!await CC.confirm(`${ymName(mkF.ym)} ${t.name} 최종본을 삭제할까요?`)) return; CC.update(x => { delete x.maker.hist[t.id][mkF.ym]; }); mkFin(); },
   'mk-hist-apply'() { if (!mkContrib(+$('#mkhn').value)) return; const r = mkBuild(); if (r.err) return CC.toast(r.err); mk.res = r; mk.tab = 'res'; render(); },
   'mk-imp'() { $('#mkimp').click(); },
-  'mk-apply'() {
-    const r = mk.res; if (!confirm(`${r.Y}년 ${r.M}월 ${r.tname} 근무를 이 편성으로 덮어씁니다. 적용할까요?`)) return;
+  async 'mk-apply'() {
+    const r = mk.res; if (!await CC.confirm(`${r.Y}년 ${r.M}월 ${r.tname} 근무를 이 편성으로 덮어씁니다. 적용할까요?`)) return;
     mkApplyRows(r.tid, r.ym, mkHistRows(r), r.shifts, r.per); CC.toast('근무표에 적용했습니다. 관제 화면 "금일 근무자"에 반영됩니다');
   },
   'mk-print'() { const r = mk.res; printHTML(`${db.unitName} ${r.Y}년 ${r.M}월 ${r.tname} 근무표`, mkListTable(r).replace(/ <span class="ed">✎<\/span>/g, '')); },
@@ -521,13 +521,13 @@ const mkActs = {
   'mk-pre-man'() { mkPreMan(); },
   'mk-pre-ld'(e) { const p = mkPreGet(e.dataset.id); if (!p) return; mkPreLoad(p, mkP.opt); if (mkP.m) mkP.m.close(); },
   'mk-pre-star'(e) { mkPreUpd(e.dataset.id, p => p.star = !p.star); },
-  'mk-pre-ren'(e) { const p = mkPreGet(e.dataset.id), v = prompt('프리셋 이름', p.name); if (v && v.trim()) mkPreUpd(p.id, q => q.name = v.trim()); },
-  'mk-pre-memo'(e) { const p = mkPreGet(e.dataset.id), v = prompt('메모', p.memo || ''); if (v != null) mkPreUpd(p.id, q => q.memo = v.trim()); },
-  'mk-pre-over'(e) { const p = mkPreGet(e.dataset.id); if (!confirm(`"${p.name}"을(를) 지금 상태로 덮어쓸까요?`)) return; const snap = mkSnap(true); mkPreUpd(p.id, q => { q.snap = snap; q.savedAt = new Date().toISOString(); }); },
+  async 'mk-pre-ren'(e) { const p = mkPreGet(e.dataset.id), v = await CC.prompt('프리셋 이름', p.name); if (v && v.trim()) mkPreUpd(p.id, q => q.name = v.trim()); },
+  async 'mk-pre-memo'(e) { const p = mkPreGet(e.dataset.id), v = await CC.prompt('메모', p.memo || ''); if (v != null) mkPreUpd(p.id, q => q.memo = v.trim()); },
+  async 'mk-pre-over'(e) { const p = mkPreGet(e.dataset.id); if (!await CC.confirm(`"${p.name}"을(를) 지금 상태로 덮어쓸까요?`)) return; const snap = mkSnap(true); mkPreUpd(p.id, q => { q.snap = snap; q.savedAt = new Date().toISOString(); }); },
   'mk-pre-dup'(e) { const p = mkPreGet(e.dataset.id); mkPreUpd(p.id, (q, m) => m.presets.push(Object.assign(JSON.parse(JSON.stringify(q)), { id: CC.uid(), name: q.name + ' 복사본', star: false, savedAt: new Date().toISOString() }))); },
-  'mk-pre-del'(e) { const p = mkPreGet(e.dataset.id); if (!confirm(`"${p.name}" 프리셋을 삭제할까요?`)) return; mkPreUpd(p.id, (q, m) => m.presets.splice(m.presets.indexOf(q), 1)); },
+  async 'mk-pre-del'(e) { const p = mkPreGet(e.dataset.id); if (!await CC.confirm(`"${p.name}" 프리셋을 삭제할까요?`)) return; mkPreUpd(p.id, (q, m) => m.presets.splice(m.presets.indexOf(q), 1)); },
   'mk-pre-exp'(e) { const p = mkPreGet(e.dataset.id); download(`당직메이커_프리셋_${p.name}.json`, JSON.stringify(p), 'application/json'); },
   'mk-pre-expnow'() { download(`당직메이커_프리셋_${mk.ym}.json`, JSON.stringify({ name: `${ymName(mk.ym)} ${mkType().name}`, memo: '', savedAt: new Date().toISOString(), snap: mkSnap(true) }), 'application/json'); },
   'mk-pre-impb'() { $('#mkpimp').click(); },
-  'mk-pre-undo'(e) { const b = (db.maker.autoBk || [])[+e.dataset.i]; if (!b || !confirm('이 자동 백업 상태로 되돌릴까요?')) return; mkPreLoad(b, ALLOPT, true); if (mkP.m) mkP.m.close(); }
+  async 'mk-pre-undo'(e) { const b = (db.maker.autoBk || [])[+e.dataset.i]; if (!b || !await CC.confirm('이 자동 백업 상태로 되돌릴까요?')) return; mkPreLoad(b, ALLOPT, true); if (mkP.m) mkP.m.close(); }
 };

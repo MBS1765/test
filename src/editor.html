@@ -241,7 +241,7 @@ function insert(el, text) { const a = el.selectionStart, b = el.selectionEnd; el
 let lastField = null;
 const A = {
   wcheck() { const e = wcheck($('#code').value); msg(e ? '문법 오류: ' + e : '문법 이상 없음', e); },
-  wreset() { if (confirm('고친 내용을 지우고 기본 코드로 되돌릴까요?')) { delete wcode[wid()]; save(1); render(); } },
+  async wreset() { if (await CC.confirm('고친 내용을 지우고 기본 코드로 되돌릴까요?')) { delete wcode[wid()]; save(1); render(); } },
   'new-gui'() { addGui('빈 화면'); },
   test() { if (isG()) return UE.togglePlay(); if (isW()) return A.wcheck(); },
   'view-code'() { CC.modal('생성된 코드 (Luau)', `<pre style="white-space:pre-wrap;font-family:Consolas,monospace;font-size:13px;margin:0">${esc(toCode(S().blocks) || '-- 블록이 없습니다')}</pre>`); },
@@ -251,11 +251,11 @@ const A = {
   'open-control'() { window.open(CC.page('control'), 'cc_control'); }, 'open-admin'() { window.open(CC.page('admin'), 'cc_admin'); }
 };
 function msg(t, bad) { const m = $('#msg'); if (m) { m.textContent = t; m.className = bad ? 'badc' : 'ok'; } else CC.toast(t); }
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   const t = e.target;
   if (isG() && G() && UE.click(e)) return;
   if (t.dataset.gon) { guis.find(x => x.id === t.dataset.gon).on = t.checked; save(1); return render(); }
-  if (t.dataset.grm) { const x = guis.find(y => y.id === t.dataset.grm); if (confirm(`"${x.name}" UI 를 삭제할까요?`)) { guis = guis.filter(y => y !== x); if (cur === 'g:' + x.id) cur = guis[0] ? 'g:' + guis[0].id : null; save(1); render(); } return; }
+  if (t.dataset.grm) { const x = guis.find(y => y.id === t.dataset.grm); if (await CC.confirm(`"${x.name}" UI 를 삭제할까요?`)) { guis = guis.filter(y => y !== x); if (cur === 'g:' + x.id) cur = guis[0] ? 'g:' + guis[0].id : null; save(1); render(); } return; }
   if (t.dataset.gex) return addGui(t.dataset.gex);
   if (t.dataset.won) { wcode[t.dataset.won].on = t.checked; save(1); return render(); }
   const a = t.closest('[data-act]'); if (a) return A[a.dataset.act]();
@@ -279,7 +279,7 @@ document.addEventListener('change', e => {
   if (t.id === 'ifile' && t.files[0]) { const r = new FileReader(); r.onload = () => { try { const a = JSON.parse(r.result); if (!Array.isArray(a) || !a.length) throw 0;
     if (a[0].def) { a.forEach(x => { x.id = CC.uid(); x.on = false; UE.fix(x.def); guis.push(x); }); save(1); }
     else { save(1); CC.update(d => { d.scripts = a.map(x => Object.assign({ trigger: { type: 'load', at: '' }, blocks: [], code: '' }, x, { id: CC.uid(), enabled: false })); }); guis = JSON.parse(JSON.stringify(CC.load().guis)); } // 예전 스크립트 파일 → "스크립트" UI 안으로
-    render(); CC.toast(a.length + '개를 가져왔습니다 (꺼진 상태)'); } catch (x) { alert('파일을 읽을 수 없습니다.'); } }; r.readAsText(t.files[0]); t.value = ''; }
+    render(); CC.toast(a.length + '개를 가져왔습니다 (꺼진 상태)'); } catch (x) { CC.alert('파일을 읽을 수 없습니다.'); } }; r.readAsText(t.files[0]); t.value = ''; }
 });
 document.addEventListener('scroll', e => { if (e.target.id === 'code') $('#ln').scrollTop = e.target.scrollTop; }, true);
 const isLua = () => isG() && !!G();

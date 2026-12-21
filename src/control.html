@@ -367,7 +367,7 @@ Object.assign(A, {
   'sw-lap'() { if (swNow() > 0) { tm.sw.laps.push(swNow()); tmDraw(); } }, 'sw-reset'() { Object.assign(tm.sw, { run: false, base: 0, laps: [] }); tmDraw(); },
   'memo-add'() { CC.update(d => d.memos.push({ id: CC.uid(), text: '', at: CC.stamp(), pin: false })); memoDraw(); const ta = memo.m.el.querySelector('textarea'); if (ta) ta.focus(); },
   'memo-pin'(e) { CC.update(d => { const x = d.memos.find(y => y.id === e.dataset.id); if (x) x.pin = !x.pin; }); memoDraw(); },
-  'memo-del'(e) { const x = db.memos.find(y => y.id === e.dataset.id); if (x && x.text.trim() && !confirm('이 메모를 삭제할까요?')) return; CC.update(d => d.memos = d.memos.filter(y => y.id !== e.dataset.id)); memoDraw(); },
+  async 'memo-del'(e) { const x = db.memos.find(y => y.id === e.dataset.id); if (x && x.text.trim() && !await CC.confirm('이 메모를 삭제할까요?')) return; CC.update(d => d.memos = d.memos.filter(y => y.id !== e.dataset.id)); memoDraw(); },
   tmchip() { tmDraw(); }
 });
 document.addEventListener('change', e => {

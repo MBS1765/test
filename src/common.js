@@ -111,7 +111,7 @@ const CC = (function () {
   function update(fn) {
     load(); fn(db); norm(); db.rev = (db.rev || 0) + 1; rev = db.rev;
     try { localStorage.setItem(KEY, JSON.stringify(db)); localStorage.setItem(REV, String(rev)); }
-    catch (e) { alert('저장 실패: 브라우저 저장 공간이 부족합니다. 관리 화면에서 백업 후 오래된 자료를 정리하세요.'); }
+    catch (e) { dlgAlert('저장 실패: 브라우저 저장 공간이 부족합니다. 관리 화면에서 백업 후 오래된 자료를 정리하세요.'); }
     try { bc && bc.postMessage(rev); } catch (e) { }
     emit(true); return db;
   }
@@ -321,6 +321,23 @@ const CC = (function () {
     document.body.append(bg); const f = mb.querySelector('input,textarea,select'); if (f) f.focus();
     return { el: mb, close };
   }
+  /* 브라우저 기본 알림창(alert · confirm · prompt) 대신 쓰는 창. 모두 Promise 를 돌려준다.
+     Enter = 확인, Esc = 취소. 삭제 · 초기화 · 덮어쓰기를 묻는 창은 확인 단추가 빨갛게 나온다 */
+  function dlg(kind, msg, def) {
+    return new Promise(res => {
+      const prev = document.activeElement, danger = kind !== 'alert' && /삭제|초기화|덮어|지우|되돌|바꿉니다/.test(msg), ic = kind === 'alert' ? 'info' : danger ? 'triangle-alert' : kind === 'prompt' ? 'pencil' : 'circle-help';
+      const bg = document.createElement('div'); bg.className = 'modal-bg dlg-bg';
+      bg.innerHTML = `<div class="modal dlg ${danger ? 'danger' : ''}" role="alertdialog" aria-modal="true"><div class="dlg-b"><span class="dlg-ic">${icon(ic)}</span><div class="dlg-m"><p>${esc(msg)}</p>${kind === 'prompt' ? `<input type="text" class="dlg-in" value="${esc(def || '')}">` : ''}</div></div><div class="mf">${kind === 'alert' ? '' : '<button data-d="0">취소</button>'}<button class="${danger ? 'bad' : 'pri'}" data-d="1">확인</button></div></div>`;
+      const inp = bg.querySelector('.dlg-in'), ok = bg.querySelector('[data-d="1"]');
+      const done = v => { document.removeEventListener('keydown', key, true); bg.classList.add('out'); setTimeout(() => bg.remove(), 150); if (prev && prev.focus && document.contains(prev)) prev.focus(); res(kind === 'alert' ? undefined : kind === 'prompt' ? (v ? inp.value : null) : !!v); };
+      const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(kind === 'alert'); } else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { e.preventDefault(); e.stopPropagation(); done(true); } else if (e.key === 'Tab') { const f = [...bg.querySelectorAll('input,button')], i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); } else if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'BUTTON') e.stopPropagation(); };
+      document.addEventListener('keydown', key, true);
+      bg.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('[data-d]'); if (b) done(b.dataset.d === '1'); });
+      bg.addEventListener('mousedown', e => { if (e.target === bg && kind === 'alert') done(true); });
+      document.body.append(bg); if (inp) { inp.focus(); inp.select(); } else ok.focus();
+    });
+  }
+  const dlgAlert = m => dlg('alert', String(m)), dlgConfirm = m => dlg('confirm', String(m)), dlgPrompt = (m, d) => dlg('prompt', String(m), d);
   function toast(t) { const e = document.createElement('div'); e.className = 'toast'; e.textContent = t; document.body.append(e); setTimeout(() => e.remove(), 2200); }
   function pickPerson(o) { // o: {title, people, done:Set, onPick}
     const box = document.createElement('div');
@@ -442,5 +459,5 @@ const CC = (function () {
   return { page, load, update, check, sub: f => subs.push(f), onCmd: f => cmdSubs.push(f), sendCmd, get db() { return db; }, defaults, defLayout,
     pad, ymd, today, pd, addDays, addMonths, diffDays, DOW, dow, nowHM, stamp, uid, esc, md,
     CATS, RANKS, EVT, AWAY, BRANCH, WIDGETS, wname, tpl, cmp, WICON, icon, decorate, service, rankAt, rankCalc, zeroMiss, calcState, rankOf, disOf, pl, byId, names, active, awayMap, awayOn, returnees, discharging, birthdays,
-    strength, fill, svStatus, svTargets, svResult, svActive, dayItems, ttToday, view, modal, toast, pickPerson, vars, tpl, applyTheme, runScript, seedSample };
+    strength, fill, svStatus, svTargets, svResult, svActive, dayItems, ttToday, view, modal, toast, alert: dlgAlert, confirm: dlgConfirm, prompt: dlgPrompt, pickPerson, vars, tpl, applyTheme, runScript, seedSample };
 })();

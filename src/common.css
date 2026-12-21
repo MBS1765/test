@@ -140,3 +140,13 @@ body.dark #cc-bg .a1{opacity:.22}body.dark #cc-bg .a2{opacity:.12}
 .g-sz{position:absolute;left:0;top:0;visibility:hidden;pointer-events:none}
 .g-in{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;font:inherit;padding:0 8px;resize:none;outline:none;border-radius:inherit}
 .g-btn{cursor:pointer;transition:filter .12s}.g-btn:hover{filter:brightness(.93)}.g-btn:active{filter:brightness(.84)}
+
+/* 알림창 (CC.alert · CC.confirm · CC.prompt) */
+.dlg-bg{z-index:300}.modal.dlg{max-width:min(440px,100%);border-radius:14px}
+.dlg-b{display:flex;gap:14px;padding:22px 22px 16px;align-items:flex-start}
+.dlg-ic{flex:none;width:40px;height:40px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--ac)}.dlg-ic .ic{width:22px;height:22px}
+.dlg.danger .dlg-ic{background:color-mix(in srgb,#d92d20 13%,transparent);color:#d92d20}
+.dlg-m{flex:1;min-width:0;padding-top:2px}.dlg-m p{margin:0;font-size:15px;line-height:1.55;font-weight:600;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
+.dlg-in{width:100%;margin-top:12px;padding:8px 10px;font-size:15px}
+.modal.dlg>.mf{border-top:0;padding:4px 22px 18px}.modal.dlg>.mf button{min-width:84px;padding:8px 16px;font-size:14px}
+.dlg.danger>.mf .bad{background:#d92d20;color:#fff;border-color:#d92d20}
