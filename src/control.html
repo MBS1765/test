@@ -16,6 +16,14 @@ body.dark .nt.sel{color:#1a1305}
 .w{background:color-mix(in srgb,var(--pn) 90%,transparent);backdrop-filter:blur(6px);border:1px solid var(--ln);border-radius:8px;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
 .w-title{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--ln);font-weight:800;font-size:14px;flex:none}
 .w-title .sp{flex:1}
+.w-fs{margin-left:auto;flex:none;width:26px;height:26px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dim);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;opacity:.45;transition:opacity .15s,background-color .15s}
+.w-fs .ic{width:15px;height:15px}.w:hover .w-fs,.w.full .w-fs{opacity:1}.w-fs:hover{background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--ac)}
+.w-title .sp~.w-fs{margin-left:0}
+.w-gui>.w-fs{position:absolute;top:6px;right:6px;z-index:5;background:color-mix(in srgb,var(--pn) 80%,transparent);opacity:0}.w.w-gui{position:relative}
+/* 패널 하나만 창 전체로 */
+.w.full{position:fixed!important;inset:0;z-index:70;border-radius:0;border:0;background:var(--pn);backdrop-filter:none;animation:cc-full .22s ease-out;box-shadow:none}
+@keyframes cc-full{from{opacity:.4;transform:scale(.97)}to{opacity:1;transform:none}}
+.w.full .w-title{padding:10px 16px;font-size:18px}.w.full .w-body{padding:14px 18px}
 .w{animation:cc-up .45s ease-out backwards;transition:box-shadow .2s,border-color .2s}
 .w:nth-child(2){animation-delay:.05s}.w:nth-child(3){animation-delay:.1s}.w:nth-child(4){animation-delay:.15s}.w:nth-child(5){animation-delay:.2s}.w:nth-child(6){animation-delay:.25s}.w:nth-child(n+7){animation-delay:.3s}
 .w:hover{box-shadow:0 4px 18px rgba(0,0,0,.08)}
@@ -170,6 +178,10 @@ const W = {
 
 /* 에디터에서 만든 GUI: 위젯 칸 또는 화면 전체 위에 올리고 그 안의 LocalScript(Luau)를 돌린다 */
 const GM = {};
+/* 패널 하나만 창 전체로 키우기 (이 화면에서만, 저장하지 않음). Esc · 제목 두 번 누르기로도 전환 */
+let full = null;
+const fsBtn = id => `<button class="w-fs" data-fs="${esc(id)}" data-on="${full === id}" title="${full === id ? '원래 크기로 (Esc)' : '이 패널만 전체 화면'}">${CC.icon(full === id ? 'minimize-2' : 'maximize-2')}</button>`;
+function setFull(id) { full = full === id ? null : id; document.body.style.overflow = full ? 'hidden' : ''; render(); }
 function gdrop(id) { GM[id].M.destroy(); GM[id].box.remove(); delete GM[id]; Object.keys(fx).forEach(k => { if (k.indexOf('g:' + id + ':') === 0) delete fx[k]; }); }
 const gtrig = (types, at) => Object.values(GM).forEach(o => { if (!o.fresh) GUI.trigger(o.M, types, at); });
 function guiSync() {
@@ -200,21 +212,22 @@ function render() {
   const urgent = db.notices.filter(n => n.level === '긴급' && (!n.start || n.start <= today()) && (!n.end || n.end >= today()));
   $('#tick').innerHTML = urgent.map(n => `<span class="chip" style="background:#c94a4a">긴급</span> <b>${esc(n.title)}</b>`).join(' &nbsp; ');
   guiSync();
-  const g = $('#grid'), keep = new Set();
+  const g = $('#grid'), keep = new Set(); if (full && !db.layout.some(l => l.id === full && l.on)) full = null;
   db.layout.forEach(l => {
     if (l.on && l.id.slice(0, 4) === 'gui:') { const gm = GM[l.id.slice(4)]; if (!gm) return; keep.add('w-' + l.id);
-      let el = document.getElementById('w-' + l.id); if (!el) { el = document.createElement('section'); el.className = 'w w-gui'; el.id = 'w-' + l.id; g.append(el); }
+      let el = document.getElementById('w-' + l.id); if (!el) { el = document.createElement('section'); el.className = 'w w-gui'; el.id = 'w-' + l.id; el.innerHTML = fsBtn(l.id); g.append(el); }
+      el.classList.toggle('full', full === l.id); if (el.firstChild.dataset.on !== String(full === l.id)) el.firstChild.outerHTML = fsBtn(l.id);
       el.style.gridColumn = `${l.x + 1} / span ${l.w}`; el.style.gridRow = `${l.y + 1} / span ${l.h}`; if (gm.box.parentNode !== el) el.append(gm.box); return; }
     if (!l.on || !W[l.id]) return; keep.add('w-' + l.id);
     let el = document.getElementById('w-' + l.id);
     if (!el) { el = document.createElement('section'); el.className = 'w'; el.id = 'w-' + l.id; el.innerHTML = '<div class="w-title"></div><div class="w-body"></div>'; g.append(el); }
-    el.style.gridColumn = `${l.x + 1} / span ${l.w}`; el.style.gridRow = `${l.y + 1} / span ${l.h}`;
+    el.style.gridColumn = `${l.x + 1} / span ${l.w}`; el.style.gridRow = `${l.y + 1} / span ${l.h}`; el.classList.toggle('full', full === l.id);
     if (el.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
     let w = wOf(l.id), hh, bb, bad = '';
     try { hh = w.head ? w.head() : ''; bb = w.body(); }
     catch (e) { if (w === W[l.id]) throw e; bad = WC[l.id].err = e.message; w = W[l.id]; hh = w.head ? w.head() : ''; bb = w.body(); }
     if (!bad && WC[l.id] && WC[l.id].err && ((db.widgetCode || {})[l.id] || {}).on) bad = WC[l.id].err;
-    el.firstChild.innerHTML = `<span class="w-ic">${CC.icon(CC.WICON[l.id])}</span><span class="w-name">${esc(CC.WIDGETS[l.id])}</span>` + (bad ? `<span class="chip" style="background:#c94a4a" title="${esc(bad)}">수정본 오류 · 기본 동작 중</span>` : '') + hh;
+    el.firstChild.innerHTML = `<span class="w-ic">${CC.icon(CC.WICON[l.id])}</span><span class="w-name">${esc(CC.WIDGETS[l.id])}</span>` + (bad ? `<span class="chip" style="background:#c94a4a" title="${esc(bad)}">수정본 오류 · 기본 동작 중</span>` : '') + hh + fsBtn(l.id);
     const b = el.lastChild, st = b.scrollTop; b.innerHTML = bb; b.scrollTop = st;
   });
   [...g.children].forEach(c => { if (!keep.has(c.id)) c.remove(); });
@@ -223,6 +236,8 @@ function render() {
 }
 
 /* ---------- 조작 ---------- */
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && full && !document.querySelector('.modal-bg')) setFull(full); });
+document.addEventListener('dblclick', e => { const t = e.target.closest('.w-title'); if (t && !e.target.closest('button,input,select,a,[data-act]')) setFull(t.parentNode.id.slice(2)); });
 const A = {
   cal(e) { const v = +e.dataset.v; cal = v ? new Date(cal.getFullYear(), cal.getMonth() + v, 1) : new Date(); render(); },
   dday(e) { dutyDay = +e.dataset.v; render(); },
@@ -361,6 +376,7 @@ function respond(sid) {
 function move(pid, place) { CC.update(d => d.locations[pid] = { place, at: CC.stamp() }); }
 
 document.addEventListener('click', e => {
+  const fb = e.target.closest('[data-fs]'); if (fb) return setFull(fb.dataset.fs);
   const cb = e.target.closest('[data-cs],[data-cact]'); if (cb && CC.view.calcClick(calc, cb)) { render(); return calcSync(); }
   const nt = e.target.closest('.nt'); if (nt) { selTag = selTag === nt.dataset.pid ? null : nt.dataset.pid; return render(); }
   const pc = e.target.closest('.place[data-place]'); if (pc && selTag) { const p = selTag; selTag = null; return move(p, pc.dataset.place); }
