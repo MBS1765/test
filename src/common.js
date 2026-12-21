@@ -75,7 +75,7 @@ const CC = (function () {
       },
       checklist: ['당직 열쇠', '무전기', '당직 근무일지', 'CCTV 정상 작동', '행정반 시건'],
       layout: defLayout(), scripts: [], theme: 'light',
-      memos: [], rolls: {},
+      memos: [], rolls: {}, widgetCode: {},
       maker: { gap: 3, str: 30, b1: true, b2: true, other: true, hol: {}, per: {}, rest: {} }
     };
   }
@@ -393,6 +393,12 @@ const CC = (function () {
     });
   }
 
+  (function backdrop() { // <body data-art="아이콘1,아이콘2">
+    const names = (document.body.dataset.art || '').split(',').filter(n => typeof CC_ICONS !== 'undefined' && CC_ICONS[n]); if (!names.length) return;
+    const G = [['#3d5a2a', '#d9a514'], ['#3b7fc4', '#3d5a2a']], d = document.createElement('div'); d.id = 'cc-bg';
+    d.innerHTML = names.slice(0, 2).map((n, i) => `<svg class="a${i + 1}" viewBox="0 0 24 24" stroke="url(#ccg${i})"><defs><linearGradient id="ccg${i}" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${G[i][0]}"/><stop offset="1" stop-color="${G[i][1]}"/></linearGradient></defs>${CC_ICONS[n]}</svg>`).join('');
+    document.body.prepend(d);
+  })();
   /* 마우스 포인터 효과 (동작 줄이기 설정이면 끈다) */
   (function pointerFx() {
     if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
@@ -403,7 +409,7 @@ const CC = (function () {
       if (last && last !== t) clear(last);
       if (t) { const r = t.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; t.style.setProperty('--mx', x + 'px'); t.style.setProperty('--my', y + 'px');
         if (t.tagName === 'BUTTON') { t.style.setProperty('--ry', ((x / r.width - .5) * 12).toFixed(1) + 'deg'); t.style.setProperty('--rx', ((.5 - y / r.height) * 12).toFixed(1) + 'deg'); } }
-      last = t;
+      last = t; const bg = document.getElementById('cc-bg'); if (bg) { bg.style.setProperty('--px', (e.clientX / innerWidth - .5).toFixed(3)); bg.style.setProperty('--py', (e.clientY / innerHeight - .5).toFixed(3)); }
       document.querySelectorAll('.eye').forEach(eye => { const r = eye.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), d = Math.hypot(dx, dy) || 1, m = Math.min(r.width * .22, d / 10); eye.firstElementChild.style.transform = `translate(${(dx / d * m).toFixed(1)}px,${(dy / d * m).toFixed(1)}px)`; });
     }
     addEventListener('mousemove', e => { ev = e; if (!raf) raf = requestAnimationFrame(tick); }, { passive: true });

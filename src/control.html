@@ -13,7 +13,7 @@ body{overflow-y:auto}
 body.dark .nt.sel{color:#1a1305}
 #hd .tick{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:calc((100vh - 56px - 8px)/12 - 8px);gap:8px;padding:8px}
-.w{background:var(--pn);border:1px solid var(--ln);border-radius:8px;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
+.w{background:color-mix(in srgb,var(--pn) 90%,transparent);backdrop-filter:blur(6px);border:1px solid var(--ln);border-radius:8px;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
 .w-title{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--ln);font-weight:800;font-size:14px;flex:none}
 .w-title .sp{flex:1}
 .w{animation:cc-up .45s ease-out backwards;transition:box-shadow .2s,border-color .2s}
@@ -70,7 +70,7 @@ body.dark .nt.sel{color:#1a1305}
 .bd{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:16px}
 </style>
 </head>
-<body class="light">
+<body class="light" data-art="eye,monitor">
 <div id="hd"><span class="brand"><i class="eye"><i></i></i>한눈에</span><span class="unit" id="unit"></span><span class="dim" id="date"></span><span class="tick" id="tick"></span><button class="pri" data-act="tools">편의 기능</button><button id="tmchip" data-act="tmchip" data-ic="" style="display:none;font-weight:800;font-variant-numeric:tabular-nums"></button><span class="clock" id="clock"></span></div>
 <div id="grid"></div>
 <div id="banners"></div>
@@ -164,6 +164,14 @@ const W = {
   }
 };
 
+/* 에디터에서 고친 위젯 코드. 오류가 나면 내장 코드로 돌아간다. */
+const WC = {};
+function wOf(id) {
+  const o = (db.widgetCode || {})[id]; if (!o || !o.on) return W[id];
+  let c = WC[id];
+  if (!c || c.src !== o.code) { c = WC[id] = { src: o.code }; try { c.w = new Function('return (' + o.code + '\n)')(); if (!c.w || typeof c.w.body !== 'function') throw new Error('body() 가 없습니다'); } catch (e) { c.err = e.message; } }
+  return c.err ? W[id] : c.w;
+}
 function render() {
   CC.applyTheme(db);
   $('#unit').textContent = db.unitName; document.title = '한눈에 · ' + db.unitName + ' 관제';
@@ -177,8 +185,12 @@ function render() {
     if (!el) { el = document.createElement('section'); el.className = 'w'; el.id = 'w-' + l.id; el.innerHTML = '<div class="w-title"></div><div class="w-body"></div>'; g.append(el); }
     el.style.gridColumn = `${l.x + 1} / span ${l.w}`; el.style.gridRow = `${l.y + 1} / span ${l.h}`;
     if (el.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
-    el.firstChild.innerHTML = `<span class="w-ic">${CC.icon(CC.WICON[l.id])}</span><span class="w-name">${esc(CC.WIDGETS[l.id])}</span>` + (W[l.id].head ? W[l.id].head() : '');
-    const b = el.lastChild, st = b.scrollTop; b.innerHTML = W[l.id].body(); b.scrollTop = st;
+    let w = wOf(l.id), hh, bb, bad = '';
+    try { hh = w.head ? w.head() : ''; bb = w.body(); }
+    catch (e) { if (w === W[l.id]) throw e; bad = WC[l.id].err = e.message; w = W[l.id]; hh = w.head ? w.head() : ''; bb = w.body(); }
+    if (!bad && WC[l.id] && WC[l.id].err && ((db.widgetCode || {})[l.id] || {}).on) bad = WC[l.id].err;
+    el.firstChild.innerHTML = `<span class="w-ic">${CC.icon(CC.WICON[l.id])}</span><span class="w-name">${esc(CC.WIDGETS[l.id])}</span>` + (bad ? `<span class="chip" style="background:#c94a4a" title="${esc(bad)}">수정본 오류 · 기본 동작 중</span>` : '') + hh;
+    const b = el.lastChild, st = b.scrollTop; b.innerHTML = bb; b.scrollTop = st;
   });
   [...g.children].forEach(c => { if (!keep.has(c.id)) c.remove(); });
   CC.view.calClip(g);

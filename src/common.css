@@ -113,6 +113,13 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--ac);box-sha
 .cal td.today{animation:cc-pulse 2.4s ease-in-out 3}
 .enter>*{animation:cc-up .3s ease-out backwards}
 .enter>*:nth-child(2){animation-delay:.04s}.enter>*:nth-child(3){animation-delay:.08s}.enter>*:nth-child(4){animation-delay:.12s}.enter>*:nth-child(n+5){animation-delay:.16s}
+/* 배경 장식: 그라데이션으로 칠한 큰 아이콘 + 은은한 색 번짐. 포인터를 따라 아주 조금 움직인다 */
+#cc-bg{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:radial-gradient(70vmax 60vmax at 105% 105%,color-mix(in srgb,var(--ac) 20%,transparent),transparent 70%),radial-gradient(55vmax 50vmax at -5% -10%,color-mix(in srgb,#d9a514 15%,transparent),transparent 70%),radial-gradient(40vmax 40vmax at 60% 30%,color-mix(in srgb,#3b7fc4 7%,transparent),transparent 70%)}
+#cc-bg svg{position:absolute;fill:none;stroke-width:1.15;stroke-linecap:round;stroke-linejoin:round;transition:translate .5s ease-out}
+#cc-bg .a1{right:-7vmin;bottom:-13vmin;width:82vmin;height:82vmin;rotate:-14deg;opacity:.3;translate:calc(var(--px,0)*-26px) calc(var(--py,0)*-26px);-webkit-mask-image:linear-gradient(135deg,transparent 8%,#000 75%);mask-image:linear-gradient(135deg,transparent 8%,#000 75%);animation:cc-drift 14s ease-in-out infinite}
+#cc-bg .a2{left:16vw;top:-9vmin;width:40vmin;height:40vmin;rotate:13deg;opacity:.16;translate:calc(var(--px,0)*18px) calc(var(--py,0)*18px);-webkit-mask-image:linear-gradient(315deg,transparent 5%,#000 80%);mask-image:linear-gradient(315deg,transparent 5%,#000 80%);animation:cc-drift 18s ease-in-out infinite reverse}
+body.dark #cc-bg .a1{opacity:.22}body.dark #cc-bg .a2{opacity:.12}
+@keyframes cc-drift{50%{transform:translateY(-14px) rotate(2deg)}}
 /* 마우스 포인터와 상호작용: 눈동자가 포인터를 따라가고, 카드에 포인터 주변 빛이 비치고, 버튼을 누르면 물결이 퍼진다 */
 .eye{display:inline-block;position:relative;width:1.05em;height:1.05em;border-radius:50%;background:#fff;margin-right:5px;vertical-align:-.16em;animation:cc-blink 5.5s infinite;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
 .eye>i{position:absolute;left:27%;top:27%;width:46%;height:46%;border-radius:50%;background:#1b1f27;transition:transform .09s ease-out}

@@ -41,7 +41,7 @@ body.dragging .dz.over{background:var(--ac)}
 #msg{font-family:Consolas,monospace;font-size:13px;margin-top:6px;min-height:20px}
 </style>
 </head>
-<body class="light">
+<body class="light" data-art="blocks,eye">
 <aside id="left"></aside>
 <main id="mid"></main>
 <aside class="right" id="right"></aside>
@@ -50,8 +50,12 @@ body.dragging .dz.over{background:var(--ac)}
 </script>
 <script>
 'use strict';
+/*@wsrc*/
 const { esc } = CC; const $ = s => document.querySelector(s);
 let db = CC.load(), scripts = JSON.parse(JSON.stringify(db.scripts)), cur = scripts[0] ? scripts[0].id : null, reg = [], zones = [], drag = null, saveT = 0;
+let wcode = JSON.parse(JSON.stringify(db.widgetCode || {}));
+const isW = () => !!cur && cur.slice(0, 2) === 'w:', wid = () => cur.slice(2);
+const wcheck = c => { try { const w = new Function('return (' + c + '\n)')(); if (!w || typeof w.body !== 'function') return 'body() 가 없습니다'; return ''; } catch (e) { return e.message; } };
 
 const TARGETS = [['body', '화면 전체'], ['#hd', '상단 줄'], ['#unit', '부대명 글자'], ['#clock', '시계']]
   .concat(...Object.entries(CC.WIDGETS).map(([k, n]) => [['#w-' + k, n + ' 위젯'], [`#w-${k} .w-name`, n + ' 제목 글자'], [`#w-${k} .w-body`, n + ' 내용']]), [['custom', '직접 입력 (CSS 선택자)']]);
@@ -81,7 +85,7 @@ const EX = {
 };
 
 /* ---------- 저장 ---------- */
-function save(now) { clearTimeout(saveT); const go = () => CC.update(d => d.scripts = JSON.parse(JSON.stringify(scripts))); if (now) go(); else saveT = setTimeout(go, 400); }
+function save(now) { clearTimeout(saveT); const go = () => CC.update(d => { d.scripts = JSON.parse(JSON.stringify(scripts)); d.widgetCode = JSON.parse(JSON.stringify(wcode)); }); if (now) go(); else saveT = setTimeout(go, 400); }
 function add(o, name) { const s = Object.assign({ id: CC.uid(), name, enabled: true, kind: 'block', trigger: { type: 'load', at: '' }, blocks: [], code: '' }, JSON.parse(JSON.stringify(o)), { name }); scripts.push(s); cur = s.id; save(1); render(); }
 
 /* ---------- 블록 → 코드 ---------- */
@@ -125,11 +129,20 @@ function render() {
   const s = S();
   $('#left').innerHTML = `<h1><span class="brand"><i class="eye"><i></i></i>한눈에</span>개발 에디터</h1><div class="row" style="margin-bottom:10px"><button class="pri" data-act="new-block">+ 블록</button><button class="pri" data-act="new-code">+ 코드</button></div>`
     + scripts.map(x => `<div class="sc ${x.id === cur ? 'on' : ''}" data-sel="${x.id}"><input type="checkbox" data-en="${x.id}" ${x.enabled ? 'checked' : ''} title="사용"><span class="nm ${x.enabled ? '' : 'off'}">${esc(x.name)}</span><span class="badge">${x.kind === 'code' ? '코드' : '블록'}</span></div>`).join('')
+    + `<h4>기본 위젯 코드</h4>${Object.keys(WSRC).map(k => `<div class="sc ${cur === 'w:' + k ? 'on' : ''}" data-sel="w:${k}">${wcode[k] ? `<input type="checkbox" data-won="${k}" ${wcode[k].on ? 'checked' : ''} title="수정본 사용">` : ''}<span class="nm">${esc(CC.WIDGETS[k] || k)}</span>${wcode[k] ? '<span class="badge">수정됨</span>' : ''}</div>`).join('')}`
     + `<h4>예제 불러오기</h4>${Object.keys(EX).map(k => `<div class="var" data-ex="${esc(k)}">${esc(k)}</div>`).join('')}`
     + `<h4>파일</h4><div class="row"><button class="sm" data-act="export">내보내기</button><button class="sm" data-act="import">가져오기</button><input type="file" id="ifile" accept=".json" hidden></div>`
     + `<h4>바로가기</h4><div class="row"><button class="sm" data-act="open-control">관제 화면</button><button class="sm" data-act="open-admin">관리 화면</button></div>`
     + `<p class="dim" style="font-size:12px;margin-top:14px">여기서 만든 스크립트는 저장 즉시 관제 화면에서 실행됩니다. 문제가 생기면 왼쪽 체크를 꺼서 바로 되돌릴 수 있습니다.</p>`;
   reg = []; zones = [];
+  if (isW()) {
+    const k = wid(), o = wcode[k];
+    $('#mid').innerHTML = `<div class="hat"><b style="font-size:16px">${esc(CC.WIDGETS[k] || k)} 위젯</b><span class="badge" style="background:#fff;color:#3d5a2a;border-color:#fff">${o ? (o.on ? '수정본 사용 중' : '수정본 꺼짐') : '기본 코드'}</span><span class="sp"></span><button class="sm" data-act="wcheck" style="color:#1f2a1a;background:#fff">문법 검사</button><button class="sm bad" data-act="wreset" ${o ? '' : 'disabled'}>기본 코드로 되돌리기</button></div>`
+      + `<div class="code"><pre id="ln"></pre><textarea id="code" spellcheck="false">${esc(o ? o.code : WSRC[k])}</textarea></div><div id="msg" class="dim">고치면 바로 관제 화면에 반영됩니다. 오류가 나면 관제는 기본 코드로 계속 동작합니다.</div>`;
+    lines();
+    $('#right').innerHTML = `<h4 style="margin-top:0">위젯 코드 구조</h4><div class="ref"><div><code>head()</code><br>제목 줄 오른쪽에 들어갈 HTML (없어도 됨)</div><div><code>body()</code><br>위젯 내용 HTML 을 돌려주는 함수</div><div><code>db</code> <code>CC</code> <code>esc()</code> <code>today()</code> <code>pl(사람)</code> <code>list(사람들)</code> 을 그대로 쓸 수 있습니다.</div></div>` + refHTML(true);
+    return;
+  }
   if (!s) {
     $('#mid').innerHTML = `<h2 style="margin-top:0">스크립트가 없습니다</h2><p class="dim">블록을 끼워 맞추거나 코드를 직접 써서 관제 화면을 고치고 기능을 추가합니다.<br>왼쪽의 "+ 블록", "+ 코드" 또는 예제를 눌러 시작하세요.</p>`; $('#right').innerHTML = refHTML(); return;
   }
@@ -164,7 +177,9 @@ let lastField = null;
 const A = {
   'new-block'() { add({ kind: 'block' }, '새 블록 스크립트 ' + (scripts.length + 1)); },
   'new-code'() { add({ kind: 'code', code: "// 관제 화면에서 실행되는 자바스크립트입니다.\n// 오른쪽 '코드에서 쓰는 명령'을 참고하세요.\napi.banner('현재원 {현재원}명', '#3b7fc4', 5);\n" }, '새 코드 스크립트 ' + (scripts.length + 1)); },
-  test() { save(1); const s = S(); const e = s.kind === 'code' ? check(s) : ''; if (e) return msg('문법 오류: ' + e, 1); CC.sendCmd({ run: s.id }); CC.toast('관제 화면에서 실행했습니다 (관제 화면이 열려 있어야 합니다)'); },
+  wcheck() { const e = wcheck($('#code').value); msg(e ? '문법 오류: ' + e : '문법 이상 없음', e); },
+  wreset() { if (confirm('고친 내용을 지우고 기본 코드로 되돌릴까요?')) { delete wcode[wid()]; save(1); render(); } },
+  test() { if (isW()) return A.wcheck(); save(1); const s = S(); const e = s.kind === 'code' ? check(s) : ''; if (e) return msg('문법 오류: ' + e, 1); CC.sendCmd({ run: s.id }); CC.toast('관제 화면에서 실행했습니다 (관제 화면이 열려 있어야 합니다)'); },
   check() { const e = check(S()); msg(e ? '문법 오류: ' + e : '문법 이상 없음', e); },
   'view-code'() { CC.modal('생성된 코드', `<pre style="white-space:pre-wrap;font-family:Consolas,monospace;font-size:13px;margin:0">${esc(toCode(S().blocks) || '// 블록이 없습니다')}</pre>`); },
   'to-code'() { const s = S(); s.enabled = false; add({ kind: 'code', trigger: s.trigger, code: `// "${s.name}" 블록에서 변환됨\n${toCode(s.blocks)}\n` }, s.name + ' (코드)'); CC.toast('코드 스크립트를 새로 만들고, 원래 블록 스크립트는 꺼 두었습니다'); },
@@ -177,6 +192,7 @@ const A = {
 function msg(t, bad) { const m = $('#msg'); if (m) { m.textContent = t; m.className = bad ? 'badc' : 'ok'; } else CC.toast(t); }
 document.addEventListener('click', e => {
   const t = e.target;
+  if (t.dataset.won) { wcode[t.dataset.won].on = t.checked; save(1); return render(); }
   if (t.dataset.en) { scripts.find(s => s.id === t.dataset.en).enabled = t.checked; save(1); return render(); }
   const a = t.closest('[data-act]'); if (a) return A[a.dataset.act]();
   if (t.dataset.rm) { const r = reg[+t.dataset.rm]; r.list.splice(r.list.indexOf(r.b), 1); save(1); return render(); }
@@ -188,6 +204,7 @@ document.addEventListener('click', e => {
 document.addEventListener('focusin', e => { if (e.target.matches('.bh input[type=text],.bh textarea,#code')) lastField = e.target; });
 document.addEventListener('input', e => {
   const t = e.target, s = S();
+  if (t.id === 'code' && isW()) { const k = wid(), had = !!wcode[k]; if (t.value === WSRC[k]) delete wcode[k]; else wcode[k] = { code: t.value, on: had ? wcode[k].on : true }; lines(); save(); if (had !== !!wcode[k]) { const a = t.selectionStart; render(); const c = $('#code'); c.focus(); c.setSelectionRange(a, a); } return; }
   if (t.dataset.b !== undefined && t.dataset.f) { reg[+t.dataset.b].b.args[t.dataset.f] = t.type === 'number' ? +t.value : t.value; save(); if (t.dataset.f === 'target') render(); }
   else if (t.id === 'code') { s.code = t.value; lines(); save(); }
   else if (t.id === 'sname') { s.name = t.value; save(); }
@@ -221,7 +238,7 @@ document.addEventListener('drop', e => {
   else { const { list, b } = drag.r; if (inside(b, tg.list)) return CC.toast('블록을 자기 자신 안으로는 옮길 수 없습니다'); const si = list.indexOf(b); list.splice(si, 1); if (list === tg.list && si < i) i--; tg.list.splice(i, 0, b); }
   drag = null; document.body.classList.remove('dragging'); save(1); render();
 });
-CC.sub((d, local) => { db = d; if (local) return; const ae = document.activeElement; if (ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) return; scripts = JSON.parse(JSON.stringify(db.scripts)); if (!S()) cur = scripts[0] ? scripts[0].id : null; render(); });
+CC.sub((d, local) => { db = d; if (local) return; const ae = document.activeElement; if (ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) return; scripts = JSON.parse(JSON.stringify(db.scripts)); wcode = JSON.parse(JSON.stringify(db.widgetCode || {})); if (!isW() && !S()) cur = scripts[0] ? scripts[0].id : null; render(); });
 render();
 </script>
 </body>
