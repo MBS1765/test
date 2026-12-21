@@ -393,7 +393,9 @@ const CC = (function () {
     });
   }
 
-  return { load, update, check, sub: f => subs.push(f), onCmd: f => cmdSubs.push(f), sendCmd, get db() { return db; }, defaults, defLayout,
+  // 통합 파일(중대관제.html)에서는 같은 파일을 ?control 처럼 열고, 나눠진 파일에서는 control.html 을 연다
+  const page = n => window.CC_ALL ? location.href.split(/[?#]/)[0] + '?' + n : n + '.html';
+  return { page, load, update, check, sub: f => subs.push(f), onCmd: f => cmdSubs.push(f), sendCmd, get db() { return db; }, defaults, defLayout,
     pad, ymd, today, pd, addDays, addMonths, diffDays, DOW, dow, nowHM, stamp, uid, esc, md,
     CATS, RANKS, EVT, AWAY, BRANCH, WIDGETS, WICON, icon, decorate, service, rankAt, rankCalc, zeroMiss, calcState, rankOf, disOf, pl, byId, names, active, awayMap, awayOn, returnees, discharging, birthdays,
     strength, fill, svStatus, svTargets, svResult, svActive, dayItems, ttToday, view, modal, toast, pickPerson, vars, tpl, applyTheme, runScript, seedSample };

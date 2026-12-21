@@ -172,7 +172,7 @@ const A = {
   rm() { const s = S(); if (confirm(`"${s.name}" 스크립트를 삭제할까요?`)) { scripts = scripts.filter(x => x !== s); cur = scripts[0] ? scripts[0].id : null; save(1); render(); } },
   export() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(scripts, null, 1)], { type: 'application/json' })); a.download = `관제_스크립트_${CC.today()}.json`; a.click(); },
   import() { $('#ifile').click(); },
-  'open-control'() { window.open('control.html', 'cc_control'); }, 'open-admin'() { window.open('admin.html', 'cc_admin'); }
+  'open-control'() { window.open(CC.page('control'), 'cc_control'); }, 'open-admin'() { window.open(CC.page('admin'), 'cc_admin'); }
 };
 function msg(t, bad) { const m = $('#msg'); if (m) { m.textContent = t; m.className = bad ? 'badc' : 'ok'; } else CC.toast(t); }
 document.addEventListener('click', e => {

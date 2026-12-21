@@ -209,8 +209,8 @@ const crud = (key, name, label, fields, pre, post) => {
 };
 const A = {
   go(e) { location.hash = e.dataset.v; },
-  'open-control'() { window.open('control.html', 'cc_control'); },
-  'open-editor'() { window.open('editor.html', 'cc_editor'); },
+  'open-control'() { window.open(CC.page('control'), 'cc_control'); },
+  'open-editor'() { window.open(CC.page('editor'), 'cc_editor'); },
   seed() { if (!db.people.length || confirm('현재 인원 · 일정 등을 샘플 데이터로 바꿉니다. 계속할까요?')) { CC.seedSample(); CC.toast('샘플 데이터를 넣었습니다'); } },
   cal(e) { const v = +e.dataset.v; cal = v ? new Date(cal.getFullYear(), cal.getMonth() + v, 1) : new Date(); render(); },
   'person-bulk'() {

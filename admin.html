@@ -559,7 +559,9 @@ const CC = (function () {
     });
   }
 
-  return { load, update, check, sub: f => subs.push(f), onCmd: f => cmdSubs.push(f), sendCmd, get db() { return db; }, defaults, defLayout,
+  // 통합 파일(중대관제.html)에서는 같은 파일을 ?control 처럼 열고, 나눠진 파일에서는 control.html 을 연다
+  const page = n => window.CC_ALL ? location.href.split(/[?#]/)[0] + '?' + n : n + '.html';
+  return { page, load, update, check, sub: f => subs.push(f), onCmd: f => cmdSubs.push(f), sendCmd, get db() { return db; }, defaults, defLayout,
     pad, ymd, today, pd, addDays, addMonths, diffDays, DOW, dow, nowHM, stamp, uid, esc, md,
     CATS, RANKS, EVT, AWAY, BRANCH, WIDGETS, WICON, icon, decorate, service, rankAt, rankCalc, zeroMiss, calcState, rankOf, disOf, pl, byId, names, active, awayMap, awayOn, returnees, discharging, birthdays,
     strength, fill, svStatus, svTargets, svResult, svActive, dayItems, ttToday, view, modal, toast, pickPerson, vars, tpl, applyTheme, runScript, seedSample };
@@ -1344,8 +1346,8 @@ const crud = (key, name, label, fields, pre, post) => {
 };
 const A = {
   go(e) { location.hash = e.dataset.v; },
-  'open-control'() { window.open('control.html', 'cc_control'); },
-  'open-editor'() { window.open('editor.html', 'cc_editor'); },
+  'open-control'() { window.open(CC.page('control'), 'cc_control'); },
+  'open-editor'() { window.open(CC.page('editor'), 'cc_editor'); },
   seed() { if (!db.people.length || confirm('현재 인원 · 일정 등을 샘플 데이터로 바꿉니다. 계속할까요?')) { CC.seedSample(); CC.toast('샘플 데이터를 넣었습니다'); } },
   cal(e) { const v = +e.dataset.v; cal = v ? new Date(cal.getFullYear(), cal.getMonth() + v, 1) : new Date(); render(); },
   'person-bulk'() {
