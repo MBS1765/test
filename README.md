@@ -61,5 +61,7 @@ rbxe 스튜디오와 같은 방식으로 관제 화면에 올릴 UI 를 직접 �
     `Data:Banner(글, 색, 초)`, `Data:Toast(글)`, `Data:Beep()`, `Data:OpenTool("timer")`
 - **언제 실행 스크립트**: `+ 코드` 는 Luau 스크립트를 만든다 (`Data:Banner` · `Data:Card` · `Data:Css` · `Data:Hide` · `Data:SetText`). 블록의 "코드 스크립트로 변환"도 Luau 로 바뀐다. 예전 자바스크립트 스크립트는 그대로 동작한다.
 
+- **자동완성** (rbxe 방식): 코드를 치면 커서 앞 식의 타입을 추론해 자식 이름 · 속성 · 이벤트 · 메서드를 보여 준다. `script.Parent.` `:` `Enum.` `Data:` `GetService("` `Instance.new("` 등. Enter/Tab 으로 고르고 Ctrl+Space 로 연다. Enter 는 들여쓰기를 맞추고 `end` 를 붙인다.
+
 Luau 엔진은 rbxe 의 `luau.wasm` 과 `engine.ts` 를 묶어 HTML 안에 넣은 것이다 (`src/vendor/`, Luau 는 MIT 라이선스). 외부 통신은 없다.
 기본 위젯 13개는 내부가 자바스크립트라 UI 에디터로는 열 수 없고, "기본 위젯 코드"에서 코드로만 고칠 수 있다.

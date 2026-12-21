@@ -65,7 +65,7 @@ const UE = (() => {
     if (p && p.c === 'LocalScript' && !play) {
       if (M) { M.destroy(); M = null; }
       el.innerHTML = `<div class="row" style="margin:6px 0"><button class="sm" data-ue="back">${CC.icon('chevron-left')} 화면으로</button><b>${esc(path(p.id))}</b><span class="sp"></span><button class="sm" data-ue="check">${CC.icon('circle-check')} 문법 검사</button></div>
-<div class="code ue-code"><pre id="ln"></pre><textarea id="code" spellcheck="false">${esc(p.p.Source || '')}</textarea></div><div id="msg" class="dim">Luau · Tab: 들여쓰기 · Ctrl+Enter: 테스트</div>`;
+<div class="code ue-code"><pre id="ln"></pre><textarea id="code" spellcheck="false">${esc(p.p.Source || '')}</textarea></div><div id="msg" class="dim">Luau · 자동완성: 치면 뜨고 Enter/Tab 으로 고름 (Ctrl+Space) · Ctrl+Enter: 테스트</div>`;
       GUI.engine().then(() => lint()).catch(() => { }); return 'code';
     }
     el.innerHTML = `<div class="ue-wrap" id="ue-wrap"><div class="ue-stage ${g.place === 'widget' ? '' : 'scr'}" id="ue-stage"></div><div class="ue-ov" id="ue-ov"></div></div>`;
@@ -305,5 +305,5 @@ const UE = (() => {
     return true;
   }
   addEventListener('resize', () => { if (g && $('#ue-stage')) mountNow(); });
-  return { open, close, click, down, input, change, key, dragstart, dragover, drop, codeInput, togglePlay, active: () => !!g, fix };
+  return { open, close, click, down, input, change, key, dragstart, dragover, drop, codeInput, togglePlay, active: () => !!g, fix, scriptCtx: () => { const p = g && prim(); return p && p.c === 'LocalScript' ? { root: g.def, script: p } : null; } };
 })();

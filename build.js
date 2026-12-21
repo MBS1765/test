@@ -18,7 +18,7 @@ function wsrc() {
 }
 const built = {};
 for (const f of ['control.html', 'admin.html', 'editor.html']) {
-  const out = src(f).replace('/*@common.css*/', () => src('common.css')).replace('/*@common.js*/', () => iconJs + src('common.js')).replace('/*@maker.js*/', () => src('maker.js')).replace('/*@roll.js*/', () => src('roll.js')).replace('/*@gui.js*/', () => luauJs + src('gui.js')).replace('/*@uied.js*/', () => src('uied.js')).replace('/*@wsrc*/', () => 'const WSRC = ' + JSON.stringify(wsrc()).replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--') + ';');
+  const out = src(f).replace('/*@common.css*/', () => src('common.css')).replace('/*@common.js*/', () => iconJs + src('common.js')).replace('/*@maker.js*/', () => src('maker.js')).replace('/*@roll.js*/', () => src('roll.js')).replace('/*@gui.js*/', () => luauJs + src('gui.js')).replace('/*@uied.js*/', () => src('uied.js')).replace('/*@luacomp.js*/', () => src('luacomp.js')).replace('/*@wsrc*/', () => 'const WSRC = ' + JSON.stringify(wsrc()).replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--') + ';');
   built[f.slice(0, -5)] = out;
 }
 

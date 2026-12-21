@@ -65,6 +65,11 @@ body.dragging .dz.over{background:var(--ac)}
 .imgpv{width:34px;height:34px;border:1px solid var(--ln);border-radius:4px;display:inline-flex;align-items:center;justify-content:center}.imgpv img{max-width:100%;max-height:100%}
 .icgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}.icgrid button{padding:8px 0}.icgrid .ic{width:20px;height:20px}
 .ue-tools{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.lc{position:fixed;z-index:200;width:320px;max-height:240px;overflow:auto;background:var(--pn);border:1px solid var(--ln);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.22);font-family:Consolas,'D2Coding',monospace;font-size:13px;padding:3px}
+.lc-i{display:flex;align-items:center;gap:7px;padding:3px 6px;border-radius:5px;cursor:pointer;white-space:nowrap}.lc-i.on{background:#dbe8fb}body.dark .lc-i.on{background:#2a3d57}
+.lc-i b{width:18px;height:18px;flex:none;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;color:#fff;background:#8a93a0;font-family:inherit}
+.lc-i .k-속성{background:#3b7fc4}.lc-i .k-메서드,.lc-i .k-함수{background:#8468cc}.lc-i .k-이벤트{background:#c98a2a}.lc-i .k-자식{background:#3f9463}.lc-i .k-변수{background:#2f8f8a}.lc-i .k-스니펫{background:#c2588f}.lc-i .k-Enum{background:#b8504a}
+.lc-i small{margin-left:auto;color:var(--dim);font-size:11px;overflow:hidden;text-overflow:ellipsis;padding-left:10px}
 #msg{font-family:Consolas,monospace;font-size:13px;margin-top:6px;min-height:20px}
 </style>
 </head>
@@ -80,6 +85,7 @@ body.dragging .dz.over{background:var(--ac)}
 'use strict';
 /*@wsrc*/
 /*@uied.js*/
+/*@luacomp.js*/
 const { esc } = CC; const $ = s => document.querySelector(s);
 let db = CC.load(), scripts = JSON.parse(JSON.stringify(db.scripts)), cur = scripts[0] ? scripts[0].id : null, reg = [], zones = [], drag = null, saveT = 0;
 let wcode = JSON.parse(JSON.stringify(db.widgetCode || {}));
@@ -284,12 +290,16 @@ document.addEventListener('change', e => {
   if (t.id === 'ifile' && t.files[0]) { const r = new FileReader(); r.onload = () => { try { const a = JSON.parse(r.result); if (!Array.isArray(a)) throw 0; a.forEach(s => { s.id = CC.uid(); s.enabled = false; scripts.push(s); }); save(1); render(); CC.toast(a.length + '개를 가져왔습니다 (꺼진 상태)'); } catch (x) { alert('스크립트 파일을 읽을 수 없습니다.'); } }; r.readAsText(t.files[0]); }
 });
 document.addEventListener('scroll', e => { if (e.target.id === 'code') $('#ln').scrollTop = e.target.scrollTop; }, true);
-document.addEventListener('pointerdown', e => { if (isG() && G()) UE.down(e); });
+const isLua = () => (isG() && !!G()) || (!isW() && !!S() && S().kind === 'lua');
+document.addEventListener('input', e => { if (e.target.id === 'code' && isLua()) { LC.setContext(isG() ? UE.scriptCtx() : null); LC.update(e.target); } });
+document.addEventListener('pointerdown', e => { LC.close(); if (isG() && G()) UE.down(e); });
 document.addEventListener('keydown', e => {
+  if (e.target.id === 'code' && isLua()) { LC.setContext(isG() ? UE.scriptCtx() : null); if (LC.key(e)) return; }
   if (isG() && G() && UE.key(e)) return;
   if (e.target.id !== 'code') return;
-  if (e.key === 'Tab') { e.preventDefault(); insert(e.target, '  '); }
+  if (e.key === 'Tab') { e.preventDefault(); insert(e.target, isLua() ? '\t' : '  '); }
   else if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); A.test(); }
+  else if (e.key === 'Enter' && isLua()) { e.preventDefault(); LC.enter(e.target); e.target.dispatchEvent(new Event('input', { bubbles: true })); LC.close(); }
   else if (e.key === 'Enter') { e.preventDefault(); const v = e.target.value, a = e.target.selectionStart, ls = v.lastIndexOf('\n', a - 1) + 1, ind = v.slice(ls, a).match(/^\s*/)[0] + (/[{(\[]\s*$/.test(v.slice(ls, a)) ? '  ' : ''); insert(e.target, '\n' + ind); }
 });
 /* 끌어다 놓기 */
