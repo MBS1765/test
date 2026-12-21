@@ -278,10 +278,17 @@ const A = {
 };
 Object.assign(A, mkActs, rollActs);
 function mv(id, dir) { CC.update(d => { const i = d.places.findIndex(p => p.id === id), j = i + dir; if (j < 0 || j >= d.places.length) return; [d.places[i], d.places[j]] = [d.places[j], d.places[i]]; }); }
+/* 인쇄: A4 세로 한 장에 들어가게 맞춘다. 내용이 길면 넘치지 않는 가장 큰 배율로 줄인다 (0.5 배까지, 그보다 길면 여러 장) */
+const A4 = { w: 718, h: 1040 }; // 여백 10mm 를 뺀 A4 인쇄 영역 (96dpi 기준 px)
+function printFit(doc) {
+  const pg = doc.getElementById('pg'); if (!pg) return 1; const set = z => { pg.style.zoom = z; pg.style.width = A4.w / z + 'px'; }, over = z => pg.getBoundingClientRect().height > A4.h + .5 || pg.scrollWidth * z > A4.w + 1;
+  set(1); if (!over(1)) return 1; pg.classList.add('dense'); if (!over(1)) return 1; let lo = .5, hi = 1; set(lo); if (over(lo)) return lo;
+  for (let i = 0; i < 8; i++) { const m = (lo + hi) / 2; set(m); if (over(m)) hi = m; else lo = m; } set(lo); return lo;
+}
 function printHTML(title, body) {
   const w = window.open('', '_blank'); if (!w) return CC.toast('팝업이 차단되었습니다. 주소창 오른쪽에서 팝업을 허용하세요');
-  w.document.write(`<!DOCTYPE html><meta charset="utf-8"><title>${esc(title)}</title><style>body{font-family:'Malgun Gothic',sans-serif;font-size:12px;margin:20px}table{border-collapse:collapse;width:100%;margin:6px 0 16px}th,td{border:1px solid #333;padding:4px 6px;text-align:center}.l{text-align:left}.card{break-inside:avoid}.badc{color:#b00}</style><h2>${esc(title)}</h2>${body}`);
-  w.document.close(); w.focus(); setTimeout(() => w.print(), 200);
+  w.document.write(`<!DOCTYPE html><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A4 portrait;margin:10mm}html,body{margin:0;padding:0}body{font-family:'Malgun Gothic',sans-serif;font-size:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}#pg{width:${A4.w}px;box-sizing:border-box}h2{margin:0 0 8px;font-size:18px}p{margin:4px 0 8px}table{border-collapse:collapse;width:100%;margin:6px 0 12px}th,td{border:1px solid #333;padding:4px 6px;text-align:center}.l{text-align:left}.card{break-inside:avoid}.badc{color:#b00}.dense th,.dense td{padding:1px 5px;height:auto!important}.dense table{margin:3px 0 7px!important}.dense h2{margin-bottom:4px}@media screen{#pg{margin:20px auto}}</style><div id="pg"><h2>${esc(title)}</h2>${body}</div>`);
+  w.document.close(); w.focus(); setTimeout(() => { printFit(w.document); w.print(); }, 200);
 }
 crud('people', 'person', '인원', F.person, null, o => (o.months = +o.months || 18, o));
 crud('events', 'event', '일정', F.event, () => ({ start: today(), end: today() }), o => { if (o.end < o.start) o.end = o.start; return o; });
