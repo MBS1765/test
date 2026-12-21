@@ -91,10 +91,12 @@ function rlCall(kind) {
 /* 요약표. y = 연등 중인 사람 id → 명단 항목 (연등 연명부에서만) */
 const rlSum = (c, y) => {
   const R = c.R.slice(1),
+    /* 연등 장소 칸: 관리 목록 + 목록에 없지만 오늘 쓰인 장소 */
+    P = y ? [...new Set(CC.kinds(db, 'yd').concat(Object.values(y).map(x => x.place || '미정')))] : [],
     n = (l, f) => l.filter(f).length || '',
     row = (name, l, b) =>
-      `<tr${b ? ' style="font-weight:700"' : ''}><th>${esc(name)}</th><td>${l.length}</td><td>${n(l, p => c.st[p.id] === '참석') || 0}</td><td>${n(l, p => c.st[p.id] !== '참석') || 0}</td>${R.map(s => `<td>${n(l, p => c.st[p.id] === s)}</td>`).join('')}${y ? `<td style="font-weight:700">${n(l, p => y[p.id])}</td>` : ''}</tr>`;
-  return `<table class="rsum"><tr><th rowspan="2">구분</th><th rowspan="2">총원</th><th rowspan="2">현재원</th><th rowspan="2">열외</th><th colspan="${R.length + (y ? 1 : 0)}">열외 내용</th></tr><tr>${R.map(s => `<th>${s}</th>`).join('')}${y ? '<th>연등</th>' : ''}</tr>${c.rooms.map(([r, l]) => row(r, l)).join('')}${row('계', c.ppl, 1)}</table>`;
+      `<tr${b ? ' style="font-weight:700"' : ''}><th>${esc(name)}</th><td>${l.length}</td><td>${n(l, p => c.st[p.id] === '참석') || 0}</td><td>${n(l, p => c.st[p.id] !== '참석') || 0}</td>${R.map(s => `<td>${n(l, p => c.st[p.id] === s)}</td>`).join('')}${y ? P.map(v => `<td>${n(l, p => y[p.id] && (y[p.id].place || '미정') === v)}</td>`).join('') + `<td style="font-weight:700">${n(l, p => y[p.id])}</td>` : ''}</tr>`;
+  return `<table class="rsum"><tr><th rowspan="2">구분</th><th rowspan="2">총원</th><th rowspan="2">현재원</th><th rowspan="2">열외</th><th colspan="${R.length}">열외 내용</th>${y ? `<th colspan="${P.length + 1}">연등</th>` : ''}</tr><tr>${R.map(s => `<th>${s}</th>`).join('')}${y ? P.map(v => `<th>${esc(v)}</th>`).join('') + '<th>계</th>' : ''}</tr>${c.rooms.map(([r, l]) => row(r, l)).join('')}${row('계', c.ppl, 1)}</table>`;
 };
 /* 연등 중인 사람: 명단에 있고 열외가 아닌 사람만 센다 */
 const rlYd = c => {
