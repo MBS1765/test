@@ -288,6 +288,7 @@ const CC = (function () {
       ticker: { on: false, lines: [], speed: 2, notice: true }, // 관제 화면 맨 아래 흘러가는 한 줄 공지
       tabs: { order: [], hide: [] }, // 관리 화면 메뉴 순서 · 접어 둘 메뉴
       remarkAuth: '', // 'birth' = 관제 화면에서 REMARK 를 쓸 때 생년월일 6자리로 본인 확인
+      quick: {}, // 근무자별 퀵메뉴 { 근무자 이름('' = 공용): [항목 id] }
       oper: '', // 지금 화면을 쓰는 근무자 (변경 기록 · 인수인계서에 들어간다)
       slides: [], // 자동 슬라이드 패널 {id,name,sec,items:[위젯 id]}
       lock: null,
@@ -313,6 +314,7 @@ const CC = (function () {
     db.ticker = Object.assign({ on: false, lines: [], speed: 2, notice: true }, db.ticker || {});
     if (!Array.isArray(db.ticker.lines)) db.ticker.lines = [];
     if (typeof db.oper !== 'string') db.oper = '';
+    if (!db.quick || typeof db.quick !== 'object' || Array.isArray(db.quick)) db.quick = {};
     db.tabs = Object.assign({ order: [], hide: [] }, db.tabs || {});
     if (typeof db.remarkAuth !== 'string') db.remarkAuth = '';
     Object.keys(WIDGETS).forEach(id => {
@@ -630,6 +632,7 @@ const CC = (function () {
     ddays: 'D-day',
     ticker: '흘러가는 공지',
     oper: '근무자',
+    quick: '퀵메뉴',
     tabs: '관리 메뉴 순서',
     remarkAuth: 'REMARK 본인 확인',
     kinds: '종류 목록',

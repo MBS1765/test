@@ -99,6 +99,25 @@
         color: inherit;
         border-radius: 3px;
       }
+      .qk {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        margin: 0 0 12px;
+        padding: 6px 8px;
+        border: 1px dashed var(--ln);
+        border-radius: 10px;
+      }
+      .qk .qt {
+        font-size: 12px;
+        color: var(--dim);
+        margin-right: 2px;
+      }
+      .qked .row {
+        gap: 6px;
+        padding: 3px 0;
+      }
       .tabord {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
@@ -1687,6 +1706,114 @@
         const all = document.querySelector('.modal-bg:last-of-type #pgall');
         if (all) all.onchange = () => document.querySelectorAll('[data-pg]').forEach(x => (x.checked = all.checked));
       };
+      /* ---------- 근무자별 퀵메뉴 ---------- */
+      // tab: 먼저 옮겨 갈 탭 · roll: 연명부 종류 · act: 이어서 실행할 동작
+      const QK = [
+        ...TABS.map(([k, n]) => ({ id: 'tab:' + k, name: n, ic: TICON[k], tab: k, grp: '메뉴 바로 가기' })),
+        { id: 'roll:day', name: '금일 연명부', ic: 'list-checks', tab: 'roll', roll: 'day', grp: '연명부' },
+        { id: 'roll:yd', name: '연등 연명부', ic: 'moon', tab: 'roll', roll: 'yd', grp: '연명부' },
+        { id: 'roll:pm', name: '저녁점호 연명부', ic: 'list-checks', tab: 'roll', roll: 'pm', grp: '연명부' },
+        { id: 'roll:am', name: '아침점호 연명부', ic: 'sun', tab: 'roll', roll: 'am', grp: '연명부' },
+        { id: 'roll:print', name: '연명부 인쇄', ic: 'printer', tab: 'roll', act: 'rl-print', grp: '연명부' },
+        { id: 'add:event', name: '일정 등록', ic: 'plus', tab: 'events', act: 'event-add', grp: '바로 등록' },
+        { id: 'add:notice', name: '공지 등록', ic: 'plus', tab: 'notice', act: 'notice-add', grp: '바로 등록' },
+        { id: 'add:remark', name: 'REMARK 등록', ic: 'plus', tab: 'remark', act: 'remark-add', grp: '바로 등록' },
+        { id: 'add:ho', name: '인수인계서 작성', ic: 'file-check', tab: 'handover', act: 'ho-add', grp: '바로 등록' },
+        { id: 'add:person', name: '인원 추가', ic: 'user-plus', tab: 'people', act: 'person-add', grp: '바로 등록' },
+        { id: 'add:survey', name: '인원 종합 만들기', ic: 'plus', tab: 'survey', act: 'survey-add', grp: '바로 등록' },
+        { id: 'add:dday', name: 'D-day 추가', ic: 'flag', tab: 'events', act: 'dday-add', grp: '바로 등록' },
+        { id: 'do:control', name: '관제 화면 열기', ic: 'monitor', act: 'open-control', grp: '그 밖' },
+        { id: 'do:backup', name: '백업 파일 내려받기', ic: 'download', act: 'backup', grp: '그 밖' },
+        { id: 'do:filenow', name: '자료 파일 지금 저장', ic: 'save', act: 'file-now', grp: '그 밖' },
+        { id: 'do:lock', name: '지금 잠그기', ic: 'lock', act: 'lock-now', grp: '그 밖' }
+      ];
+      const qkOf = who => ((db.quick || {})[who] || []).map(i => QK.find(x => x.id === i)).filter(Boolean),
+        qkWho = () => (db.oper && (db.quick || {})[db.oper] ? db.oper : ''); // 근무자 것이 없으면 공용
+      function quickBar() {
+        const l = qkOf(qkWho());
+        return `<div class="qk"><span class="qt">${db.oper ? esc(db.oper) + (qkWho() ? '' : ' (공용)') : '공용'} 퀵메뉴</span>${l.map(x => `<button class="sm" data-act="qk" data-v="${x.id}">${CC.icon(x.ic)}${esc(x.name)}</button>`).join('') || '<span class="dim" style="font-size:13px">자주 쓰는 메뉴 · 동작을 골라 두면 여기에 단추로 나옵니다.</span>'}<span class="sp"></span><button class="sm" data-act="qk-edit" title="퀵메뉴 구성">${CC.icon('pencil')}구성</button></div>`;
+      }
+      A.qk = e => {
+        const x = QK.find(q => q.id === e.dataset.v);
+        if (!x) return;
+        if (x.act === 'lock-now' && !CC.lock.on()) return CC.toast('잠금 비밀번호가 설정되어 있지 않습니다 (설정 · 백업)');
+        if (x.roll) rl.kind = x.roll;
+        const run = () => x.act && A[x.act] && A[x.act]({ dataset: {} });
+        if (x.tab && x.tab !== tab) {
+          location.hash = x.tab;
+          setTimeout(run, 120); // 탭이 바뀐 뒤에 실행
+        } else {
+          if (x.roll) render();
+          run();
+        }
+      };
+      const qkE = { who: '', l: [], m: null };
+      function qkDraw() {
+        const names = [''].concat(db.people.map(p => pl(p))),
+          others = Object.keys(db.quick || {}).filter(k => k !== qkE.who && (db.quick[k] || []).length),
+          grp = [...new Set(QK.map(x => x.grp))];
+        const h =
+          `<div class="row"><label>누구의 퀵메뉴 <select id="qkwho">${(names.includes(qkE.who) ? names : names.concat(qkE.who)).map(n => `<option value="${esc(n)}" ${n === qkE.who ? 'selected' : ''}>${n ? esc(n) : '공용 (근무자 것이 없을 때)'}${(db.quick[n] || []).length ? ' ●' : ''}</option>`).join('')}</select></label>${others.length ? `<label>다른 사람 것 가져오기 <select id="qkcopy"><option value="">—</option>${others.map(n => `<option value="${esc(n)}">${n ? esc(n) : '공용'}</option>`).join('')}</select></label>` : ''}</div>` +
+          `<div class="qked" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px"><div><b>지금 구성 (${qkE.l.length})</b><div style="max-height:46vh;overflow:auto;margin-top:4px">${
+            qkE.l
+              .map((i, n) => {
+                const x = QK.find(q => q.id === i);
+                return x ? `<div class="row"><span style="flex:1">${CC.icon(x.ic)} ${esc(x.name)}</span><button class="sm" data-act="qk-mv" data-v="${i}" data-d="-1" ${n ? '' : 'disabled'}>▲</button><button class="sm" data-act="qk-mv" data-v="${i}" data-d="1" ${n < qkE.l.length - 1 ? '' : 'disabled'}>▼</button><button class="sm" data-act="qk-tg" data-v="${i}">빼기</button></div>` : '';
+              })
+              .join('') || '<p class="dim">오른쪽에서 골라 넣으세요.</p>'
+          }</div></div><div><b>넣을 수 있는 것</b><div style="max-height:46vh;overflow:auto;margin-top:4px">${grp
+            .map(g => `<div class="dim" style="font-size:12px;margin-top:6px">${g}</div>` + QK.filter(x => x.grp === g && !qkE.l.includes(x.id)).map(x => `<div class="row"><span style="flex:1">${CC.icon(x.ic)} ${esc(x.name)}</span><button class="sm" data-act="qk-tg" data-v="${x.id}">넣기</button></div>`).join(''))
+            .join('')}</div></div></div>`;
+        if (qkE.m && document.contains(qkE.m.el)) qkE.m.el.innerHTML = h;
+        else
+          qkE.m = CC.modal('퀵메뉴 구성', h, [
+            ['취소'],
+            [
+              '저장',
+              () => {
+                const who = qkE.who,
+                  l = qkE.l.slice();
+                CC.update(d => {
+                  if (l.length) d.quick[who] = l;
+                  else delete d.quick[who];
+                }, '퀵메뉴 구성');
+                CC.toast('저장했습니다');
+              },
+              'pri'
+            ]
+          ]);
+        const md = qkE.m.el.closest('.modal');
+        if (md) md.style.maxWidth = '760px';
+      }
+      A['qk-edit'] = () => {
+        qkE.who = db.oper || '';
+        qkE.l = ((db.quick || {})[qkE.who] || []).slice();
+        qkE.m = null;
+        qkDraw();
+      };
+      A['qk-tg'] = e => {
+        const i = e.dataset.v,
+          k = qkE.l.indexOf(i);
+        k < 0 ? qkE.l.push(i) : qkE.l.splice(k, 1);
+        qkDraw();
+      };
+      A['qk-mv'] = e => {
+        const i = qkE.l.indexOf(e.dataset.v),
+          j = i + +e.dataset.d;
+        if (i < 0 || j < 0 || j >= qkE.l.length) return;
+        [qkE.l[i], qkE.l[j]] = [qkE.l[j], qkE.l[i]];
+        qkDraw();
+      };
+      document.addEventListener('change', e => {
+        if (e.target.id === 'qkwho') {
+          qkE.who = e.target.value;
+          qkE.l = ((db.quick || {})[qkE.who] || []).slice();
+          qkDraw();
+        } else if (e.target.id === 'qkcopy' && e.target.value !== '' ? true : e.target.id === 'qkcopy' && e.target.selectedIndex > 0) {
+          qkE.l = ((db.quick || {})[e.target.value] || []).slice();
+          qkDraw();
+        }
+      });
       /* ---------- D-day · 흘러가는 공지 · 되돌리기 · 도움말 ---------- */
       crud('ddays', 'dday', 'D-day', F.dday, () => ({ date: today() }));
       {
@@ -1770,7 +1897,7 @@
       const HELP = [
         ['처음 시작', ['관제 화면(<b>?control</b>)은 생활관·행정반 모니터에 띄워 두는 화면, 관리 화면(<b>?admin</b>)은 자료를 넣고 고치는 화면, 개발 화면(<b>?editor</b>)은 UI·코드를 고치는 화면입니다.', '먼저 "인원 · 편제"에 인원을 등록하세요. 다른 화면의 이름 고르기는 모두 여기 등록된 인원을 씁니다.', '관리 화면에서 고친 내용은 같은 PC에 열려 있는 관제 화면에 바로 반영됩니다.', '서버와 통신하지 않습니다. 모든 자료는 이 PC 안에만 저장됩니다.']],
         ['단축키', ['<kbd>F1</kbd> 도움말 열기', '<kbd>Ctrl</kbd>+<kbd>Z</kbd> 방금 한 변경 되돌리기 (글자를 입력하는 칸 밖에서). 누를 때마다 한 단계씩 더 이전으로 갑니다.', '관제 화면: 패널 제목 <b>두 번 누르기</b> = 그 패널만 전체 화면, <kbd>Esc</kbd> = 되돌아오기, <kbd>F11</kbd> = 브라우저 전체 화면', '관제 화면·관리 화면 배치·개발 탐색기에서 <b>오른쪽 누름</b> = 메뉴 (패널 지우기, 크기 바꾸기 등)', '개발 화면: <kbd>Ctrl</kbd>+<kbd>S</kbd> 저장']],
-        ['근무자 전환 · 되돌리기', ['왼쪽 위 "근무자"에서 지금 화면을 쓰는 사람을 고르면, 변경 기록에 그 이름이 남고 인수인계서 인계자·공지 작성자·REMARK 작성자 칸에 미리 들어갑니다.', '근무 교대 때 다음 근무자로 바꿔 주세요. 관제 화면 위쪽에도 근무자 이름이 표시됩니다.', '"되돌리기" 단추는 가장 최근 변경을 직전 상태로 돌립니다. 최근 40건까지 되돌릴 수 있습니다.', '특정 변경만 골라 되돌리려면 "변경 기록" 탭의 각 줄에 있는 되돌리기를 쓰세요.']],
+        ['근무자 전환 · 되돌리기', ['왼쪽 위 "근무자"에서 지금 화면을 쓰는 사람을 고르면, 변경 기록에 그 이름이 남고 인수인계서 인계자·공지 작성자·REMARK 작성자 칸에 미리 들어갑니다.', '근무 교대 때 다음 근무자로 바꿔 주세요. 관제 화면 위쪽에도 근무자 이름이 표시됩니다.', '화면 위 "퀵메뉴" 줄의 "구성"에서 근무자마다 자주 쓰는 메뉴 · 동작을 단추로 꺼내 둘 수 있습니다. 근무자를 바꾸면 그 사람의 퀵메뉴로 바뀌고, 따로 만들지 않은 사람은 공용 퀵메뉴를 씁니다.', '"되돌리기" 단추는 가장 최근 변경을 직전 상태로 돌립니다. 최근 40건까지 되돌릴 수 있습니다.', '특정 변경만 골라 되돌리려면 "변경 기록" 탭의 각 줄에 있는 되돌리기를 쓰세요.']],
         ['인원 · 편제', ['구분(장교·부사관·용사)과 계급은 "구분 관리", "계급 추가"에서 늘릴 수 있습니다.', '용사는 입대일을 넣으면 계급·진급일·전역일이 자동으로 계산됩니다.', '생활관을 적어 두면 연명부가 생활관별로 나뉩니다.']],
         ['일정 (달력) · D-day', ['휴가·외출·외박·훈련 등 일정을 등록하면 달력, 금일 출타·복귀, 인원 현황, 연명부 열외에 함께 반영됩니다.', '일정 종류는 "종류 관리"에서 추가·수정합니다.', '같은 탭 아래 "D-day"에 훈련·검열·행사를 등록하면 관제 화면 D-day 패널에 남은 날이 크게 표시됩니다. 지난 날짜는 자동으로 빠집니다.']],
         ['금일 근무 · 당직 메이커', ['"금일 근무"는 오늘·내일 근무자를 바로 고치는 곳입니다.', '"당직 메이커"는 한 달 당직표를 자동으로 짭니다. 인원을 빼거나 넣을 수 있고, 한셀(.xlsx/.csv) 가져오기·저장과 인쇄가 됩니다.', '한셀 고유 형식(.cell)은 읽지 못합니다. 한셀에서 xlsx 또는 csv 로 저장한 뒤 가져오세요.']],
@@ -2015,6 +2142,7 @@
         if (tab === 'layout') drawLayout();
         m.scrollTop = st; // 배치판 높이가 잡힌 뒤에 한 번 더 (안 그러면 맨 위로 튄다)
         CC.view.calClip(m);
+        m.insertAdjacentHTML('afterbegin', quickBar());
         m.insertAdjacentHTML('afterbegin', fileWarn());
         // 자료 파일을 연결해 두었는데 이번에 아직 허용하지 않았으면 알린다
         if (fileSt === 'prompt' && tab !== 'setup')
