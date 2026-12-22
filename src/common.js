@@ -562,6 +562,15 @@ const CC = (function () {
       await idb('kv', 'readwrite', st => void st.delete('fileSeen'));
       return file.write();
     },
+    // 이미 있는 자료 파일을 골라 연결한다. 아직 아무것도 쓰지 않고, 파일에 든 자료의 저장 시각만 돌려준다 (0 = 자료 없음)
+    async open() {
+      const [h] = await window.showOpenFilePicker({ types: [{ description: '한눈에 자료 파일', accept: { 'text/javascript': ['.js'] } }] });
+      if ((await h.requestPermission({ mode: 'readwrite' })) !== 'granted') throw new Error('파일을 고칠 수 있게 허용해야 연결할 수 있습니다');
+      file.h = h;
+      await idb('kv', 'readwrite', st => void st.put({ k: 'file', v: h }));
+      await idb('kv', 'readwrite', st => void st.delete('fileSeen'));
+      return file.peek();
+    },
     async allow() {
       if (!file.h) return false;
       if ((await file.h.requestPermission({ mode: 'readwrite' })) !== 'granted') return false;
