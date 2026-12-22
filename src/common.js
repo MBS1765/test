@@ -102,6 +102,7 @@ const CC = (function () {
     timetable: 'clock',
     meal: 'utensils',
     calc: 'calculator',
+    dday: 'flag',
     custom: 'puzzle'
   };
   const ACTICON = [
@@ -168,6 +169,7 @@ const CC = (function () {
     timetable: '일과 시간표',
     meal: '식단표',
     calc: '전역일 계산기',
+    dday: 'D-day',
     custom: '커스텀 (에디터)'
   };
   const wname = (d, id) =>
@@ -193,7 +195,8 @@ const CC = (function () {
       { id: 'calc', x: 0, y: 19, w: 8, h: 8 },
       { id: 'timetable', x: 8, y: 19, w: 4, h: 5 },
       { id: 'custom', x: 8, y: 24, w: 4, h: 3 },
-      { id: 'meal', x: 8, y: 27, w: 4, h: 4 }
+      { id: 'meal', x: 8, y: 27, w: 4, h: 4 },
+      { id: 'dday', x: 8, y: 31, w: 4, h: 4 }
     ].map(o => ((o.on = true), o));
 
   function defaults() {
@@ -281,6 +284,9 @@ const CC = (function () {
       widgetCode: {},
       guis: [],
       meals: {},
+      ddays: [], // D-day {id,name,date,note}
+      ticker: { on: false, lines: [], speed: 2, notice: true }, // 관제 화면 맨 아래 흘러가는 한 줄 공지
+      oper: '', // 지금 화면을 쓰는 근무자 (변경 기록 · 인수인계서에 들어간다)
       slides: [], // 자동 슬라이드 패널 {id,name,sec,items:[위젯 id]}
       lock: null,
       autoDl: false,
@@ -301,6 +307,10 @@ const CC = (function () {
     bc.onmessage = () => check();
   } catch (e) {}
   function norm() {
+    if (!Array.isArray(db.ddays)) db.ddays = [];
+    db.ticker = Object.assign({ on: false, lines: [], speed: 2, notice: true }, db.ticker || {});
+    if (!Array.isArray(db.ticker.lines)) db.ticker.lines = [];
+    if (typeof db.oper !== 'string') db.oper = '';
     Object.keys(WIDGETS).forEach(id => {
       if (!db.layout.find(l => l.id === id))
         db.layout.push(
@@ -572,6 +582,9 @@ const CC = (function () {
     guis: 'UI · 스크립트',
     meals: '식단표',
     slides: '자동 슬라이드 패널',
+    ddays: 'D-day',
+    ticker: '흘러가는 공지',
+    oper: '근무자',
     kinds: '종류 목록',
     lock: '잠금 설정',
     autoDl: '자동 백업 설정',
@@ -645,6 +658,7 @@ const CC = (function () {
       }
       const e = { id: now + '-' + Math.random().toString(36).slice(2, 6), t: now, page: PAGE, sig, ch };
       if (why) e.why = why;
+      if (db.oper) e.who = db.oper;
       log.unshift(e);
       if (log.length > 300) log.length = 300;
       localStorage.setItem(LOG, JSON.stringify(log));
@@ -1032,6 +1046,12 @@ const CC = (function () {
     return d.people.filter(p => s.has(p.id));
   }
   const discharging = (d, day) => d.people.filter(p => disOf(p) === day);
+  /* D-day: 지나간 것은 빼고 가까운 순서. n = 남은 날 (0 = 당일) */
+  const ddayList = (d, day) =>
+    (d.ddays || [])
+      .filter(x => x.date && x.date >= day)
+      .map(x => Object.assign({ n: diffDays(day, x.date) }, x))
+      .sort((a, b) => a.n - b.n);
   const birthdays = (d, day) => active(d, day).filter(p => p.birth && p.birth.slice(5) === day.slice(5));
   function strength(d, day) {
     const act = active(d, day),
@@ -2003,6 +2023,7 @@ const CC = (function () {
     returnees,
     discharging,
     birthdays,
+    ddayList,
     strength,
     fill,
     svStatus,
