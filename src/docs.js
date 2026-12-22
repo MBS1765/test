@@ -40,6 +40,7 @@ const DOCS = (() => {
     TextSize: '글자 크기',
     TextTransparency: '글자 투명도',
     Font: '글꼴 굵기',
+    FontFace: '글꼴 이름. PC 에 깔린 글꼴이나 "글꼴 파일 추가"로 넣은 글꼴의 이름. 비우면 기본 글꼴. 예: label.FontFace = "궁서"',
     TextXAlignment: '가로 맞춤',
     TextYAlignment: '세로 맞춤',
     TextWrapped: '길면 줄바꿈',
@@ -206,7 +207,7 @@ const DOCS = (() => {
         {
           t: '꾸미기 개체',
           h:
-            '<p>상자 · 글자 · 버튼 <b>안에 넣어서</b> 씁니다.</p><ul><li><b>둥근 모서리</b>(UICorner) · <b>테두리</b>(UIStroke) · <b>안쪽 여백</b>(UIPadding) · <b>그라데이션</b>(UIGradient)</li><li><b>줄 세우기</b>(UIListLayout): 안의 개체를 세로/가로로 차례대로 놓습니다. 목록을 만들 때 씁니다.</li></ul>'
+            '<p>상자 · 글자 · 버튼 <b>안에 넣어서</b> 씁니다.</p><ul><li><b>둥근 모서리</b>(UICorner) · <b>테두리</b>(UIStroke) · <b>안쪽 여백</b>(UIPadding) · <b>그라데이션</b>(UIGradient)</li><li><b>줄 세우기</b>(UIListLayout): 안의 개체를 세로/가로로 차례대로 놓습니다. 목록을 만들 때 씁니다. "넘치면 다음 줄로", "채우기"를 켤 수 있습니다.</li><li><b>바둑판 배치</b>(UIGridLayout): 같은 크기의 칸으로 줄을 바꿔 가며 채웁니다.</li><li><b>쪽 넘기기</b>(UIPageLayout): 안의 개체를 한 번에 하나만 보여 줍니다. 스크립트에서 <code>layout:Next()</code> · <code>layout:Previous()</code> · <code>layout:JumpToIndex(0)</code>.</li><li><b>늘어남 설정</b>(UIFlexItem): 줄 세우기 안에서 남는 자리를 차지하게 합니다.</li><li><b>비율 고정</b>(UIAspectRatioConstraint) · <b>크기 제한</b>(UISizeConstraint) · <b>글자 크기 제한</b>(UITextSizeConstraint) · <b>확대 · 축소</b>(UIScale)</li><li><b>끌어 옮기기</b>(UIDragDetector): 넣어 두면 관제 화면에서 그 개체를 잡고 끌어 옮길 수 있습니다.</li><li><b>묶음 상자</b>(CanvasGroup): 안에 든 것까지 통째로 투명도를 줍니다.</li></ul><p>글자에는 <b>글꼴</b>(FontFace), 줄 간격, 외곽선, 넘치면 … 표시, 서식 글자(RichText: <code>&lt;b&gt;</code> <code>&lt;i&gt;</code> <code>&lt;u&gt;</code> <code>&lt;font color="#c00" size="20"&gt;</code>)를 줄 수 있습니다.</p>'
         },
         {
           t: '자료 값 넣기',

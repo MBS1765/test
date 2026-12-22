@@ -205,7 +205,23 @@ const CC = (function () {
     if (hexOk(m.bg)) v['--bg'] = m.bg;
     return v;
   };
+  // 넣어 둔 글꼴 파일을 이 화면에 등록한다 (한 번 등록한 것은 다시 하지 않는다)
+  const fontDone = {};
+  const fontsApply = d => {
+    if (!window.FontFace || !document.fonts) return;
+    (d.fonts || []).forEach(f => {
+      if (!f || !f.name || !f.data || fontDone[f.id]) return;
+      fontDone[f.id] = 1;
+      try {
+        new FontFace(f.name, `url(${f.data})`).load().then(
+          ff => document.fonts.add(ff),
+          () => (fontDone[f.id] = 0)
+        );
+      } catch (e) {}
+    });
+  };
   const applyTheme = d => {
+    fontsApply(d);
     const L = look(d),
       b = document.body,
       v = lookVars(L);
@@ -326,6 +342,7 @@ const CC = (function () {
       guis: [],
       meals: {},
       ddays: [], // D-day {id,name,date,note}
+      fonts: [], // 개발 화면에서 넣은 글꼴 파일 {id,name,data(data URL)}
       ticker: { on: false, lines: [], speed: 2, notice: true }, // 관제 화면 맨 아래 흘러가는 한 줄 공지
       tabs: { order: [], hide: [] }, // 관리 화면 메뉴 순서 · 접어 둘 메뉴
       remarkAuth: '', // 'birth' = 관제 화면에서 REMARK 를 쓸 때 생년월일 6자리로 본인 확인
@@ -352,6 +369,7 @@ const CC = (function () {
   } catch (e) {}
   function norm() {
     if (!Array.isArray(db.ddays)) db.ddays = [];
+    if (!Array.isArray(db.fonts)) db.fonts = [];
     db.ticker = Object.assign({ on: false, lines: [], speed: 2, notice: true }, db.ticker || {});
     if (!Array.isArray(db.ticker.lines)) db.ticker.lines = [];
     if (typeof db.oper !== 'string') db.oper = '';
@@ -689,6 +707,7 @@ const CC = (function () {
     meals: '식단표',
     slides: '자동 슬라이드 패널',
     ddays: 'D-day',
+    fonts: '글꼴 파일',
     ticker: '흘러가는 공지',
     oper: '근무자',
     quick: '퀵메뉴',
@@ -2179,6 +2198,7 @@ const CC = (function () {
     discharging,
     birthdays,
     ddayList,
+    fontsApply,
     strength,
     fill,
     svStatus,

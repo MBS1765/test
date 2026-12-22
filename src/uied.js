@@ -33,7 +33,8 @@ const UE = (() => {
     Text: '글자',
     TextColor3: '글자색',
     TextSize: '글자 크기',
-    Font: '글꼴',
+    Font: '글꼴 굵기',
+    FontFace: '글꼴',
     TextScaled: '크기 자동 맞춤',
     TextWrapped: '줄바꿈',
     TextXAlignment: '가로 정렬',
@@ -62,6 +63,35 @@ const UE = (() => {
     VerticalAlignment: '세로 정렬',
     SortOrder: '정렬 기준',
     Enabled: '켜기',
+    AutomaticSize: '내용에 맞춰 크기',
+    LineHeight: '줄 간격',
+    TextTruncate: '넘치면 … 표시',
+    RichText: '서식 글자 (<b> 등)',
+    TextStrokeColor3: '글자 외곽선 색',
+    TextStrokeTransparency: '글자 외곽선 투명도',
+    TextEditable: '고칠 수 있게',
+    AutomaticCanvasSize: '안쪽 크기 자동',
+    ScrollingDirection: '스크롤 방향',
+    ScrollBarThickness: '스크롤 막대 두께',
+    GroupTransparency: '묶음 투명도',
+    Wraps: '넘치면 다음 줄로',
+    HorizontalFlex: '가로 채우기',
+    VerticalFlex: '세로 채우기',
+    CellSize: '칸 크기',
+    CellPadding: '칸 간격',
+    FillDirectionMaxCells: '한 줄 최대 칸 (0 = 자동)',
+    CurrentIndex: '지금 쪽 (0 부터)',
+    Circular: '끝에서 처음으로',
+    FlexMode: '늘어남 방식',
+    GrowRatio: '늘어나는 비율',
+    ShrinkRatio: '줄어드는 비율',
+    AspectRatio: '가로 ÷ 세로 비율',
+    DominantAxis: '기준 축',
+    MinSize: '최소 크기 (0 = 없음)',
+    MaxSize: '최대 크기 (0 = 없음)',
+    MinTextSize: '최소 글자 크기',
+    MaxTextSize: '최대 글자 크기',
+    Scale: '배율',
     Disabled: '끄기',
     RunOn: '언제 실행',
     At: '시각'
@@ -81,6 +111,15 @@ const UE = (() => {
     UIPadding: 'space',
     UIListLayout: 'rows-3',
     UIGradient: 'blend',
+    CanvasGroup: 'layers',
+    UIGridLayout: 'layout-grid',
+    UIPageLayout: 'book-open',
+    UIFlexItem: 'align-horizontal-justify-center',
+    UIAspectRatioConstraint: 'maximize-2',
+    UISizeConstraint: 'minimize-2',
+    UITextSizeConstraint: 'type',
+    UIScale: 'sliders-horizontal',
+    UIDragDetector: 'target',
     LocalScript: 'file-code',
     BlockScript: 'blocks'
   };
@@ -115,9 +154,21 @@ const UE = (() => {
       p: { Image: 'icon:shield', Size: [0, 64, 0, 64], BackgroundTransparency: 1, ImageColor3: GREEN }
     }),
     ScrollingFrame: () => ({ p: { Size: [0, 240, 0, 160], BackgroundColor3: [246, 247, 243] } }),
+    ImageButton: () => ({
+      p: { Image: 'icon:star', Size: [0, 56, 0, 56], BackgroundTransparency: 1, ImageColor3: GREEN }
+    }),
     UICorner: () => ({}),
     UIStroke: () => ({}),
     UIGradient: () => ({}),
+    CanvasGroup: () => ({ p: { Size: [0, 220, 0, 130], BackgroundTransparency: 1 } }),
+    UIGridLayout: () => ({}),
+    UIPageLayout: () => ({}),
+    UIFlexItem: () => ({}),
+    UIAspectRatioConstraint: () => ({}),
+    UISizeConstraint: () => ({}),
+    UITextSizeConstraint: () => ({}),
+    UIScale: () => ({}),
+    UIDragDetector: () => ({}),
     UIListLayout: () => ({ p: { Padding: [0, 6] } }),
     UIPadding: () => ({
       p: { PaddingTop: [0, 10], PaddingBottom: [0, 10], PaddingLeft: [0, 10], PaddingRight: [0, 10] }
@@ -171,7 +222,7 @@ const UE = (() => {
   const gv = (n, p) => (p in n.p ? n.p[p] : GUI.DEF[n.c][p]);
   const inLayout = id => {
     const f = find(id);
-    return !!(f && f.par && f.par.k.some(c => c.c === 'UIListLayout'));
+    return !!(f && f.par && f.par.k.some(c => c.c === 'UIListLayout' || c.c === 'UIGridLayout'));
   };
 
   /* ---------- 바꾸기 · 되돌리기 ---------- */
@@ -238,7 +289,7 @@ const UE = (() => {
       `<div class="hat ue-hat"><input type="text" id="ue-name" value="${esc(g.name)}" style="width:150px"><select id="ue-place"><option value="widget" ${g.place === 'widget' ? 'selected' : ''}>위젯으로 표시</option><option value="screen" ${g.place !== 'widget' ? 'selected' : ''}>화면 전체 위에 표시</option></select>
 <label style="font-weight:400"><input type="checkbox" id="ue-on" ${g.on ? 'checked' : ''}> 관제에 표시</label><span class="sp"></span><span style="font-weight:400;font-size:12px">미리보기</span><input type="number" id="ue-w" value="${g.w || 480}" style="width:64px">×<input type="number" id="ue-h" value="${g.h || 360}" style="width:64px"></div>
 <div class="ue-bar" id="ue-bar"></div>
-<div class="ue-pal">${A('Frame', '상자')}${A('TextLabel', '글자')}${A('TextButton', '버튼')}${A('TextBox', '입력칸')}${A('ImageLabel', '그림')}${A('ScrollingFrame', '스크롤 상자')}<i></i>${A('UICorner', '둥근 모서리')}${A('UIStroke', '테두리')}${A('UIPadding', '안쪽 여백')}${A('UIListLayout', '줄 세우기')}${A('UIGradient', '그라데이션')}<i></i>${A('LocalScript', '스크립트')}${A('BlockScript', '블록 스크립트')}</div>
+<div class="ue-pal">${A('Frame', '상자')}${A('TextLabel', '글자')}${A('TextButton', '버튼')}${A('TextBox', '입력칸')}${A('ImageLabel', '그림')}${A('ScrollingFrame', '스크롤 상자')}${A('ImageButton', '그림 버튼')}${A('CanvasGroup', '묶음 상자')}<i></i>${A('UICorner', '둥근 모서리')}${A('UIStroke', '테두리')}${A('UIPadding', '안쪽 여백')}${A('UIListLayout', '줄 세우기')}${A('UIGradient', '그라데이션')}<i></i>${A('UIGridLayout', '바둑판 배치')}${A('UIPageLayout', '쪽 넘기기')}${A('UIFlexItem', '늘어남 설정')}${A('UIAspectRatioConstraint', '비율 고정')}${A('UISizeConstraint', '크기 제한')}${A('UITextSizeConstraint', '글자 크기 제한')}${A('UIScale', '확대 · 축소')}${A('UIDragDetector', '끌어 옮기기')}<i></i>${A('LocalScript', '스크립트')}${A('BlockScript', '블록 스크립트')}</div>
 <div id="ue-main"></div><div class="ue-out" id="ue-out"></div>`;
     $('#right').innerHTML = `<h4 style="margin-top:0">속성</h4><div id="ue-props"></div>`;
     bar();
@@ -591,7 +642,7 @@ const UE = (() => {
     const d = NEW[cls](par),
       n = { id: CC.uid(), c: cls, p: Object.assign({ Name: uniq(par, cls) }, d.p || {}), k: d.k || [] };
     fix(n);
-    if (C.go && !par.k.some(c => c.c === 'UIListLayout')) {
+    if (C.go && !par.k.some(c => c.c === 'UIListLayout' || c.c === 'UIGridLayout')) {
       const cnt = par.k.filter(isGo).length;
       n.p.Position = [0, 16 + (cnt % 8) * 14, 0, 16 + (cnt % 8) * 14];
     }
@@ -640,7 +691,7 @@ const UE = (() => {
         par = par || g.def;
         if (GUI.CLS[n.c].mod && par.k.some(c => c.c === n.c)) return;
         n.p.Name = uniq(par, n.p.Name);
-        if (isGo(n) && !par.k.some(c => c.c === 'UIListLayout')) {
+        if (isGo(n) && !par.k.some(c => c.c === 'UIListLayout' || c.c === 'UIGridLayout')) {
           const P = gv(n, 'Position').slice();
           P[1] += 14;
           P[3] += 14;
@@ -780,9 +831,17 @@ const UE = (() => {
     if (t === 'udim')
       return `<div class="u2">${num(v[0], 0, 0.05, '비율 (Scale)')}${num(v[1], 1, 1, '픽셀 (Offset)')}</div>`;
     if (t === 'vec2')
-      return `<div class="u2">${num(v[0], 0, 0.1, 'X: 0 = 왼쪽, 0.5 = 가운데, 1 = 오른쪽')}${num(v[1], 1, 0.1, 'Y: 0 = 위, 0.5 = 가운데, 1 = 아래')}</div>`;
+      return nm === 'AnchorPoint'
+        ? `<div class="u2">${num(v[0], 0, 0.1, 'X: 0 = 왼쪽, 0.5 = 가운데, 1 = 오른쪽')}${num(v[1], 1, 0.1, 'Y: 0 = 위, 0.5 = 가운데, 1 = 아래')}</div>`
+        : `<div class="u2">${num(v[0], 0, 1, '가로 (픽셀)')}${num(v[1], 1, 1, '세로 (픽셀)')}</div>`;
     if (t.startsWith('enum:'))
       return `<select ${a}>${GUI.ENUMS[t.slice(5)].map(o => `<option value="${o}" ${o === v ? 'selected' : ''}>${nm === 'RunOn' ? ENKO[o] : o}</option>`).join('')}</select>`;
+    if (nm === 'FontFace') {
+      const mine = (CC.load().fonts || []).map(f => f.name),
+        all = [...new Set(mine.concat(GUI.FACES))],
+        o = (x, l) => `<option value="${esc(x)}" ${x === v ? 'selected' : ''} ${x ? `style="font-family:'${esc(x)}'"` : ''}>${esc(l || x)}</option>`;
+      return `<select data-uefont>${o('', '기본 글꼴')}${v && !all.includes(v) ? o(v) : ''}${mine.length ? `<optgroup label="넣은 글꼴 파일">${mine.map(x => o(x)).join('')}</optgroup>` : ''}<optgroup label="PC 에 깔린 글꼴 (없으면 기본 글꼴로 보임)">${GUI.FACES.map(x => o(x)).join('')}</optgroup></select><div class="row" style="margin-top:4px;gap:4px;flex-wrap:wrap"><button class="sm" data-ue="font-file">글꼴 파일 추가</button><button class="sm" data-ue="font-type">이름 직접 입력</button>${mine.length ? '<button class="sm" data-ue="font-del">넣은 글꼴 지우기</button>' : ''}</div>`;
+    }
     if (nm === 'At') return `<input type="time" ${a} value="${esc(v)}">`;
     if (t === 'text')
       return `<textarea ${a} rows="2">${esc(v)}</textarea><details class="vd"><summary>자료 값 넣기</summary>${Object.keys(
@@ -968,6 +1027,65 @@ const UE = (() => {
       else if (a === 'icon') pickIcon();
       else if (a === 'img') $('#ue-file').click();
       else if (a === 'noimg') setAll('Image', '');
+      else if (a === 'font-type')
+        CC.prompt('글꼴 이름 (이 PC 에 깔려 있는 글꼴의 이름 그대로)', gv(prim(), 'FontFace')).then(v => {
+          if (v != null) {
+            setAll('FontFace', v.trim());
+            props();
+          }
+        });
+      else if (a === 'font-file') {
+        const inp = document.createElement('input');
+        inp.type = 'file';
+        inp.accept = '.ttf,.otf,.woff,.woff2';
+        inp.onchange = () => {
+          const f = inp.files[0];
+          if (!f) return;
+          if (!/\.(ttf|otf|woff2?)$/i.test(f.name)) return CC.alert('글꼴 파일(.ttf · .otf · .woff · .woff2)만 넣을 수 있습니다.');
+          if (f.size > 20 * 1024 * 1024) return CC.alert('글꼴 파일은 20MB 이하만 넣을 수 있습니다.');
+          const name = f.name.replace(/\.[^.]+$/, '').replace(/["'\\;{}<>]/g, '').trim() || '글꼴',
+            r = new FileReader();
+          r.onload = async () => {
+            try {
+              await new FontFace(name, `url(${r.result})`).load();
+            } catch (e) {
+              return CC.alert('글꼴 파일을 읽지 못했습니다. 파일이 깨졌거나 글꼴 파일이 아닙니다.');
+            }
+            CC.update(d => {
+              d.fonts = (d.fonts || []).filter(x => x.name !== name);
+              d.fonts.push({ id: CC.uid(), name, data: r.result });
+            }, '글꼴 파일 추가');
+            CC.fontsApply(CC.load());
+            setAll('FontFace', name);
+            props();
+            CC.toast(`글꼴 "${name}" 을(를) 넣었습니다. 자료와 함께 저장되어 다른 PC 에서도 보입니다.`);
+          };
+          r.readAsDataURL(f);
+        };
+        inp.click();
+      } else if (a === 'font-del') {
+        const fs = CC.load().fonts || [];
+        CC.modal(
+          '넣은 글꼴 지우기',
+          `<p class="mut" style="margin:0 0 8px">지운 글꼴을 쓰던 글자는 기본 글꼴로 보입니다.</p>${fs.map(f => `<label style="display:block;font-weight:400;padding:3px 0"><input type="checkbox" value="${esc(f.id)}"> <span style="font-family:'${esc(f.name)}'">${esc(f.name)}</span> <span class="mut">${Math.round((f.data.length * 0.75) / 1024)} KB</span></label>`).join('')}`,
+          [
+            ['닫기'],
+            [
+              '고른 글꼴 지우기',
+              b => {
+                const ids = [...b.querySelectorAll('input:checked')].map(x => x.value);
+                if (!ids.length) return false;
+                CC.update(d => {
+                  d.fonts = (d.fonts || []).filter(x => !ids.includes(x.id));
+                }, '글꼴 파일 지우기');
+                props();
+                CC.toast('지웠습니다. 화면을 새로 열면 완전히 빠집니다.');
+              },
+              'pri'
+            ]
+          ]
+        );
+      }
       return true;
     }
     if (t.dataset.uev) {
@@ -1075,6 +1193,10 @@ const UE = (() => {
       return true;
     }
     if (t.id === 'ue-name') return true;
+    if (t.dataset.uefont !== undefined && t.closest('#ue-props')) {
+      setAll('FontFace', t.value);
+      return true;
+    }
     if (t.id === 'ue-file' && t.files[0]) {
       const f = t.files[0];
       if (f.size > 400 * 1024) {
@@ -1128,13 +1250,24 @@ const UE = (() => {
             A('TextBox'),
             A('ImageLabel'),
             A('ScrollingFrame'),
+            A('ImageButton'),
+            A('CanvasGroup'),
             '꾸미기',
             A('UICorner'),
             A('UIStroke'),
             A('UIPadding'),
             A('UIListLayout'),
             A('UIGradient'),
+            '배치 · 크기',
+            A('UIGridLayout'),
+            A('UIPageLayout'),
+            A('UIFlexItem'),
+            A('UIAspectRatioConstraint'),
+            A('UISizeConstraint'),
+            A('UITextSizeConstraint'),
+            A('UIScale'),
             '동작',
+            A('UIDragDetector'),
             A('LocalScript', ' (Luau)'),
             A('BlockScript')
           ])

@@ -90,6 +90,9 @@ const LC = (() => {
     IsDescendantOf: ['ancestor', () => BOOL],
     GetFullName: ['', () => STR],
     GetPropertyChangedSignal: ['property', () => SIG()],
+    Next: [''],
+    Previous: [''],
+    JumpToIndex: ['index'],
     TweenPosition: ['position, direction?, style?, time?'],
     TweenSize: ['size, direction?, style?, time?']
   };

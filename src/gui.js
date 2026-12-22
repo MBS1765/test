@@ -12,10 +12,18 @@ const GUI = (() => {
     HorizontalAlignment: ['Left', 'Center', 'Right'],
     VerticalAlignment: ['Top', 'Center', 'Bottom'],
     SortOrder: ['LayoutOrder', 'Name'],
+    AutomaticSize: ['None', 'X', 'Y', 'XY'],
+    TextTruncate: ['None', 'AtEnd'],
+    ScrollingDirection: ['XY', 'X', 'Y'],
+    UIFlexAlignment: ['None', 'Fill', 'SpaceAround', 'SpaceBetween', 'SpaceEvenly'],
+    DominantAxis: ['Width', 'Height'],
+    FlexMode: ['None', 'Grow', 'Shrink', 'Fill'],
     RunOn: ['Load', 'Minute', 'Time', 'Data'],
     EasingStyle: ['Linear', 'Sine', 'Quad', 'Cubic', 'Quart', 'Quint', 'Back', 'Bounce', 'Elastic', 'Exponential'],
     EasingDirection: ['In', 'Out', 'InOut']
   };
+  // 글꼴 이름 고르기에 보여 줄 것들: 한글 윈도우 · 한컴오피스에 보통 깔려 있는 글꼴. 여기에 이름을 더하면 목록에 나온다
+  const FACES = ['맑은 고딕', '굴림', '돋움', '바탕', '궁서', '나눔고딕', '나눔명조', '나눔바른고딕', '함초롬돋움', '함초롬바탕', 'HY견고딕', 'HY헤드라인M', '휴먼명조', 'Arial', 'Consolas', 'D2Coding'];
   const FONT = {
     SourceSans: 400,
     SourceSansBold: 700,
@@ -41,18 +49,25 @@ const GUI = (() => {
     ['Position', 'udim2', [0, 0, 0, 0], '배치'],
     ['Size', 'udim2', [0, 200, 0, 100], '배치'],
     ['AnchorPoint', 'vec2', [0, 0], '배치'],
-    ['LayoutOrder', 'num', 0, '배치']
+    ['LayoutOrder', 'num', 0, '배치'],
+    ['AutomaticSize', 'enum:AutomaticSize', 'None', '배치']
   ];
   const text = [
     ['Text', 'text', '', '글자'],
     ['TextColor3', 'color', [30, 36, 28], '글자'],
     ['TextSize', 'num', 18, '글자'],
     ['Font', 'enum:Font', 'SourceSans', '글자'],
+    ['FontFace', 'str', '', '글자'],
     ['TextScaled', 'bool', false, '글자'],
     ['TextWrapped', 'bool', true, '글자'],
     ['TextXAlignment', 'enum:TextXAlignment', 'Center', '글자'],
     ['TextYAlignment', 'enum:TextYAlignment', 'Center', '글자'],
-    ['TextTransparency', 'num', 0, '글자']
+    ['TextTransparency', 'num', 0, '글자'],
+    ['LineHeight', 'num', 1, '글자'],
+    ['TextTruncate', 'enum:TextTruncate', 'None', '글자'],
+    ['RichText', 'bool', false, '글자'],
+    ['TextStrokeColor3', 'color', [0, 0, 0], '글자'],
+    ['TextStrokeTransparency', 'num', 1, '글자']
   ];
   const img = [
     ['Image', 'image', '', '그림'],
@@ -76,6 +91,7 @@ const GUI = (() => {
         ['PlaceholderText', 'str', '', '글자'],
         ['MultiLine', 'bool', false, '글자'],
         ['ClearTextOnFocus', 'bool', false, '글자'],
+        ['TextEditable', 'bool', true, '글자'],
         ...go
       ],
       ko: '입력칸'
@@ -84,9 +100,18 @@ const GUI = (() => {
     ImageButton: { go: 1, image: 1, button: 1, props: [...base, ...img, ...btn, ...go], ko: '그림 버튼' },
     ScrollingFrame: {
       go: 1,
-      props: [...base, ['CanvasSize', 'udim2', [0, 0, 2, 0], '배치'], ...go],
+      props: [
+        ...base,
+        ['CanvasSize', 'udim2', [0, 0, 2, 0], '배치'],
+        ['AutomaticCanvasSize', 'enum:AutomaticSize', 'None', '배치'],
+        ['ScrollingDirection', 'enum:ScrollingDirection', 'XY', '배치'],
+        ['ScrollBarThickness', 'num', 8, '배치'],
+        ...go
+      ],
       ko: '스크롤 상자'
     },
+    // 묶음 상자: 안에 든 것까지 통째로 투명도를 준다
+    CanvasGroup: { go: 1, props: [...base, ['GroupTransparency', 'num', 0, '모양'], ...go], ko: '묶음 상자' },
     UICorner: { mod: 1, props: [...base, ['CornerRadius', 'udim', [0, 8], '기본']], ko: '둥근 모서리' },
     UIStroke: {
       mod: 1,
@@ -117,10 +142,59 @@ const GUI = (() => {
         ['Padding', 'udim', [0, 4], '기본'],
         ['HorizontalAlignment', 'enum:HorizontalAlignment', 'Left', '기본'],
         ['VerticalAlignment', 'enum:VerticalAlignment', 'Top', '기본'],
-        ['SortOrder', 'enum:SortOrder', 'LayoutOrder', '기본']
+        ['SortOrder', 'enum:SortOrder', 'LayoutOrder', '기본'],
+        ['Wraps', 'bool', false, '기본'],
+        ['HorizontalFlex', 'enum:UIFlexAlignment', 'None', '기본'],
+        ['VerticalFlex', 'enum:UIFlexAlignment', 'None', '기본']
       ],
       ko: '줄 세우기'
     },
+    UIGridLayout: {
+      mod: 1,
+      props: [
+        ...base,
+        ['CellSize', 'udim2', [0, 100, 0, 100], '기본'],
+        ['CellPadding', 'udim2', [0, 6, 0, 6], '기본'],
+        ['FillDirection', 'enum:FillDirection', 'Horizontal', '기본'],
+        ['FillDirectionMaxCells', 'num', 0, '기본'],
+        ['HorizontalAlignment', 'enum:HorizontalAlignment', 'Left', '기본'],
+        ['VerticalAlignment', 'enum:VerticalAlignment', 'Top', '기본'],
+        ['SortOrder', 'enum:SortOrder', 'LayoutOrder', '기본']
+      ],
+      ko: '바둑판 배치'
+    },
+    UIPageLayout: {
+      mod: 1,
+      props: [...base, ['CurrentIndex', 'num', 0, '기본'], ['Circular', 'bool', true, '기본']],
+      ko: '쪽 넘기기'
+    },
+    UIFlexItem: {
+      mod: 1,
+      props: [
+        ...base,
+        ['FlexMode', 'enum:FlexMode', 'Fill', '기본'],
+        ['GrowRatio', 'num', 1, '기본'],
+        ['ShrinkRatio', 'num', 1, '기본']
+      ],
+      ko: '늘어남 설정'
+    },
+    UIAspectRatioConstraint: {
+      mod: 1,
+      props: [...base, ['AspectRatio', 'num', 1, '기본'], ['DominantAxis', 'enum:DominantAxis', 'Width', '기본']],
+      ko: '비율 고정'
+    },
+    UISizeConstraint: {
+      mod: 1,
+      props: [...base, ['MinSize', 'vec2', [0, 0], '기본'], ['MaxSize', 'vec2', [0, 0], '기본']],
+      ko: '크기 제한'
+    },
+    UITextSizeConstraint: {
+      mod: 1,
+      props: [...base, ['MinTextSize', 'num', 8, '기본'], ['MaxTextSize', 'num', 40, '기본']],
+      ko: '글자 크기 제한'
+    },
+    UIScale: { mod: 1, props: [...base, ['Scale', 'num', 1, '기본']], ko: '확대 · 축소' },
+    UIDragDetector: { mod: 1, props: [...base, ['Enabled', 'bool', true, '기본']], ko: '끌어 옮기기' },
     UIGradient: {
       mod: 1,
       props: [
@@ -178,6 +252,8 @@ const GUI = (() => {
     Activated: 'button',
     Focused: 'TextBox',
     FocusLost: 'TextBox',
+    DragStart: 'UIDragDetector',
+    DragEnd: 'UIDragDetector',
     Changed: '*'
   };
   const clone = o => JSON.parse(JSON.stringify(o));
@@ -297,6 +373,29 @@ const GUI = (() => {
     const live = () => i.M && !i.M.edit;
     el.addEventListener('mouseenter', () => live() && fire(i, 'MouseEnter'));
     el.addEventListener('mouseleave', () => live() && fire(i, 'MouseLeave'));
+    // 끌어 옮기기(UIDragDetector)가 들어 있으면 잡고 끌어서 위치를 바꿀 수 있다
+    el.addEventListener('pointerdown', e => {
+      const dd = i.kids.find(k => k.cls === 'UIDragDetector');
+      if (!live() || !dd || !gp(dd, 'Enabled') || e.button || e.target.closest('input,textarea')) return;
+      e.stopPropagation();
+      const p0 = gp(i, 'Position').slice(),
+        x0 = e.clientX,
+        y0 = e.clientY,
+        mv = ev => {
+          const P = p0.slice();
+          P[1] += ev.clientX - x0;
+          P[3] += ev.clientY - y0;
+          if (!i.dead) set(i, 'Position', P);
+        },
+        up = () => {
+          removeEventListener('pointermove', mv);
+          removeEventListener('pointerup', up);
+          fire(dd, 'DragEnd');
+        };
+      addEventListener('pointermove', mv);
+      addEventListener('pointerup', up);
+      fire(dd, 'DragStart');
+    });
     if (C.text && i.cls !== 'TextBox') {
       i.tx = document.createElement('span');
       i.tx.className = 'g-tx';
@@ -372,6 +471,20 @@ const GUI = (() => {
     const p = m && m.UIPadding;
     return p ? ['PaddingLeft', 'PaddingRight', 'PaddingTop', 'PaddingBottom'].map(k => gp(p, k)[1] || 0) : [0, 0, 0, 0];
   };
+  // RichText: <b> <i> <u> <s> <br> <font color="" size=""> 만 살리고 나머지는 글자 그대로 보여 준다
+  const rich = t =>
+    String(t)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/&lt;(\/?)(b|i|u|s)&gt;/gi, '<$1$2>')
+      .replace(/&lt;br\s*\/?&gt;/gi, '<br>')
+      .replace(/&lt;font((?:\s+(?:color|size)="[#\w(),. ]+")*)\s*&gt;/gi, (m, a) => {
+        const c = /color="([^"]+)"/i.exec(a),
+          z = /size="(\d+)"/i.exec(a);
+        return `<span style="${c ? `color:${c[1]};` : ''}${z ? `font-size:${z[1]}px` : ''}">`;
+      })
+      .replace(/&lt;\/font&gt;/gi, '</span>');
   const tplOf = (i, s) => (i.M && i.M.tpl && String(s).includes('{') ? i.M.tpl(s) : s);
   function apply(i, deep) {
     if (!i.el) {
@@ -384,7 +497,8 @@ const GUI = (() => {
     if (i.cls === 'ScreenGui') s.display = gp(i, 'Enabled') ? '' : 'none';
     else {
       const pm = (i.parent && i.parent._m) || {},
-        lay = pm.UIListLayout,
+        lay = pm.UIListLayout || pm.UIGridLayout,
+        grid = pm.UIGridLayout,
         [pl, pr, pt, pb] = pads(pm),
         P = gp(i, 'Position'),
         S = gp(i, 'Size'),
@@ -396,6 +510,22 @@ const GUI = (() => {
         s.flex = 'none';
         s.width = `calc(${S[0] * 100}% + ${S[1]}px)`;
         s.height = `calc(${S[2] * 100}% + ${S[3]}px)`;
+        if (grid) {
+          const c = gp(grid, 'CellSize');
+          s.width = `calc(${c[0] * 100}% + ${c[1]}px)`;
+          s.height = `calc(${c[2] * 100}% + ${c[3]}px)`;
+        } else {
+          // 줄 세우기의 "채우기" 와 늘어남 설정(UIFlexItem)
+          const v = gp(lay, 'FillDirection') === 'Vertical',
+            mainFill = gp(lay, v ? 'VerticalFlex' : 'HorizontalFlex') === 'Fill',
+            crossFill = gp(lay, v ? 'HorizontalFlex' : 'VerticalFlex') === 'Fill',
+            fi = m.UIFlexItem,
+            fm = fi ? gp(fi, 'FlexMode') : 'None';
+          if (fm !== 'None')
+            s.flex = `${fm === 'Shrink' ? 0 : gp(fi, 'GrowRatio')} ${fm === 'Grow' ? 0 : gp(fi, 'ShrinkRatio')} auto`;
+          else if (mainFill) s.flex = '1 1 0';
+          if (crossFill) s[v ? 'width' : 'height'] = '100%';
+        }
         s.order =
           gp(lay, 'SortOrder') === 'Name'
             ? i.parent.kids
@@ -414,7 +544,28 @@ const GUI = (() => {
         s.transform =
           (A[0] || A[1] ? `translate(${-A[0] * 100}%,${-A[1] * 100}%)` : '') + (R ? ` rotate(${R}deg)` : '');
       }
+      // 자동 크기 · 크기 제한 · 비율 고정 · 확대 · 묶음 투명도
+      const au = gp(i, 'AutomaticSize'),
+        sc = m.UISizeConstraint,
+        ar = m.UIAspectRatioConstraint,
+        px = n => (n > 0 ? n + 'px' : '');
+      if (au === 'X' || au === 'XY') s.width = 'fit-content';
+      if (au === 'Y' || au === 'XY') s.height = 'fit-content';
+      s.minWidth = sc ? px(gp(sc, 'MinSize')[0]) : '';
+      s.minHeight = sc ? px(gp(sc, 'MinSize')[1]) : '';
+      s.maxWidth = sc ? px(gp(sc, 'MaxSize')[0]) : '';
+      s.maxHeight = sc ? px(gp(sc, 'MaxSize')[1]) : '';
+      s.aspectRatio = ar && gp(ar, 'AspectRatio') > 0 ? String(gp(ar, 'AspectRatio')) : '';
+      if (s.aspectRatio) s[gp(ar, 'DominantAxis') === 'Width' ? 'height' : 'width'] = 'auto';
+      const zs = m.UIScale ? gp(m.UIScale, 'Scale') : 1;
+      if (zs > 0 && zs !== 1) {
+        s.transform += ` scale(${zs})`;
+        s.transformOrigin = `${A[0] * 100}% ${A[1] * 100}%`;
+      } else s.transformOrigin = '';
+      s.opacity = i.cls === 'CanvasGroup' ? Math.max(0, Math.min(1, 1 - gp(i, 'GroupTransparency'))) : '';
+      s.cursor = m.UIDragDetector && gp(m.UIDragDetector, 'Enabled') && !(i.M && i.M.edit) ? 'grab' : '';
       const own = m.UIListLayout,
+        og = m.UIGridLayout,
         [ol, or, ot, ob] = pads(m);
       s.padding = `${ot}px ${or}px ${ob}px ${ol}px`;
       const X = { Left: 'flex-start', Center: 'center', Right: 'flex-end', Top: 'flex-start', Bottom: 'flex-end' };
@@ -425,15 +576,38 @@ const GUI = (() => {
           g = gp(own, 'Padding');
         s.flexDirection = v ? 'column' : 'row';
         s.gap = g[1] + 'px';
-        s.justifyContent = v ? va : ha;
+        const FX = { SpaceAround: 'space-around', SpaceBetween: 'space-between', SpaceEvenly: 'space-evenly' },
+          mf = FX[gp(own, v ? 'VerticalFlex' : 'HorizontalFlex')],
+          cf = FX[gp(own, v ? 'HorizontalFlex' : 'VerticalFlex')];
+        s.justifyContent = mf || (v ? va : ha);
         s.alignItems = v ? ha : va;
+        s.flexWrap = gp(own, 'Wraps') ? 'wrap' : '';
+        s.alignContent = gp(own, 'Wraps') ? cf || (v ? ha : va) : '';
+      } else if (og) {
+        // 바둑판 배치: 칸 크기가 같은 개체를 줄을 바꿔 가며 채운다
+        const v = gp(og, 'FillDirection') === 'Vertical',
+          ha = X[gp(og, 'HorizontalAlignment')],
+          va = X[gp(og, 'VerticalAlignment')],
+          cp = gp(og, 'CellPadding');
+        s.flexDirection = v ? 'column' : 'row';
+        s.flexWrap = 'wrap';
+        s.gap = `${cp[3]}px ${cp[1]}px`;
+        s.justifyContent = v ? va : ha;
+        s.alignContent = v ? ha : va;
+        s.alignItems = 'flex-start';
       } else if (C.text) {
         s.flexDirection = 'row';
+        s.flexWrap = s.alignContent = '';
         s.gap = '';
         s.justifyContent = X[gp(i, 'TextXAlignment')];
         s.alignItems = X[gp(i, 'TextYAlignment')];
       }
-      s.display = !gp(i, 'Visible') ? 'none' : own || C.text ? 'flex' : 'block';
+      if (!own && !og && !C.text) s.flexWrap = s.alignContent = '';
+      // 쪽 넘기기(UIPageLayout): 부모 안에서 지금 쪽에 해당하는 개체만 보인다
+      const pg = pm.UIPageLayout,
+        sibs = pg ? i.parent.kids.filter(k => k.el) : null,
+        off = pg && sibs.indexOf(i) !== Math.max(0, Math.min(sibs.length - 1, Math.round(gp(pg, 'CurrentIndex')) || 0));
+      s.display = !gp(i, 'Visible') || off ? 'none' : own || og || C.text ? 'flex' : 'block';
       const G = m.UIGradient,
         bg = rgb(tc(i, gp(i, 'BackgroundColor3')), gp(i, 'BackgroundTransparency'));
       if (G) {
@@ -455,6 +629,13 @@ const GUI = (() => {
       s.boxShadow = st ? `0 0 0 ${gp(st, 'Thickness')}px ${rgb(tc(i, gp(st, 'Color')), gp(st, 'Transparency'))}` : '';
       s.zIndex = gp(i, 'ZIndex');
       s.overflow = i.cls === 'ScrollingFrame' ? 'auto' : gp(i, 'ClipsDescendants') ? 'hidden' : '';
+      if (i.cls === 'ScrollingFrame') {
+        const d = gp(i, 'ScrollingDirection'),
+          th = gp(i, 'ScrollBarThickness');
+        s.overflowX = d === 'Y' ? 'hidden' : 'auto';
+        s.overflowY = d === 'X' ? 'hidden' : 'auto';
+        s.scrollbarWidth = th <= 0 ? 'none' : th <= 6 ? 'thin' : '';
+      }
       i.el.classList.toggle('g-btn', !!C.button && !!gp(i, 'AutoButtonColor'));
       if (C.text) {
         if (i.cls === 'TextBox') box(i);
@@ -466,16 +647,30 @@ const GUI = (() => {
         if (i.cls === 'TextBox') {
           if (t.value !== raw) t.value = raw;
           t.placeholder = gp(i, 'PlaceholderText');
-          t.readOnly = !!(i.M && i.M.edit);
+          t.readOnly = !!(i.M && i.M.edit) || !gp(i, 'TextEditable');
           ts.textAlign = gp(i, 'TextXAlignment').toLowerCase();
         } else {
-          if (t.textContent !== shown) t.textContent = shown;
+          const key = (gp(i, 'RichText') ? 'r' : 't') + shown;
+          if (t.__k !== key) {
+            t.__k = key;
+            if (gp(i, 'RichText')) t.innerHTML = rich(shown);
+            else t.textContent = shown;
+          }
           ts.textAlign = gp(i, 'TextXAlignment').toLowerCase();
-          ts.whiteSpace = gp(i, 'TextWrapped') ? 'pre-wrap' : 'pre';
+          const cut = gp(i, 'TextTruncate') === 'AtEnd';
+          ts.whiteSpace = cut ? 'nowrap' : gp(i, 'TextWrapped') ? 'pre-wrap' : 'pre';
+          ts.overflow = cut ? 'hidden' : '';
+          ts.textOverflow = cut ? 'ellipsis' : '';
         }
+        ts.lineHeight = gp(i, 'LineHeight') !== 1 ? String(1.25 * gp(i, 'LineHeight')) : '';
+        const stt = gp(i, 'TextStrokeTransparency');
+        ts.webkitTextStroke = stt < 1 ? `2px ${rgb(tc(i, gp(i, 'TextStrokeColor3')), stt)}` : '';
+        ts.paintOrder = stt < 1 ? 'stroke fill' : '';
         ts.color = rgb(tc(i, gp(i, 'TextColor3')), gp(i, 'TextTransparency'));
         ts.fontWeight = FONT[f] || 400;
-        ts.fontFamily = f === 'Code' ? "Consolas,'D2Coding',monospace" : '';
+        // FontFace: 글꼴 이름 (PC 에 깔린 글꼴 또는 "글꼴 파일 추가"로 넣은 글꼴). 비우면 화면 기본 글꼴
+        const face = String(gp(i, 'FontFace') || '').replace(/["'\\;{}<>]/g, '').trim();
+        ts.fontFamily = face ? `'${face}', 'Malgun Gothic', sans-serif` : f === 'Code' ? "Consolas,'D2Coding',monospace" : '';
         if (gp(i, 'TextScaled') && i.cls !== 'TextBox') {
           const n = Math.max(
               1,
@@ -483,11 +678,16 @@ const GUI = (() => {
             ),
             ln = shown.split('\n').length;
           s.containerType = 'size';
-          ts.fontSize = `min(${78 / ln}cqh,${96 / n}cqw)`;
+          const tz = m.UITextSizeConstraint;
+          ts.fontSize = tz
+            ? `clamp(${gp(tz, 'MinTextSize')}px,min(${78 / ln}cqh,${96 / n}cqw),${Math.max(gp(tz, 'MinTextSize'), gp(tz, 'MaxTextSize'))}px)`
+            : `min(${78 / ln}cqh,${96 / n}cqw)`;
           ts.whiteSpace = 'pre';
         } else {
           s.containerType = '';
-          ts.fontSize = gp(i, 'TextSize') + 'px';
+          const tz = m.UITextSizeConstraint,
+            z = gp(i, 'TextSize');
+          ts.fontSize = (tz ? Math.max(gp(tz, 'MinTextSize'), Math.min(gp(tz, 'MaxTextSize'), z)) : z) + 'px';
         }
       }
       if (C.image) {
@@ -514,8 +714,9 @@ const GUI = (() => {
       }
       if (i.sz) {
         const c = gp(i, 'CanvasSize');
-        i.sz.style.width = `calc(${c[0] * 100}% + ${c[1]}px)`;
-        i.sz.style.height = `calc(${c[2] * 100}% + ${c[3]}px)`;
+        const ac = gp(i, 'AutomaticCanvasSize');
+        i.sz.style.width = ac === 'X' || ac === 'XY' ? '0' : `calc(${c[0] * 100}% + ${c[1]}px)`;
+        i.sz.style.height = ac === 'Y' || ac === 'XY' ? '0' : `calc(${c[2] * 100}% + ${c[3]}px)`;
       }
     }
     if (deep) i.kids.forEach(k => k.el && apply(k));
@@ -1041,6 +1242,17 @@ const GUI = (() => {
           for (let p = i; p; p = p.parent) r.unshift(p.p.Name);
           return r.join('.');
         }
+        case 'Next':
+        case 'Previous':
+        case 'JumpToIndex': {
+          if (i.cls !== 'UIPageLayout') throw new Error(`${m} 은(는) 쪽 넘기기(UIPageLayout)에서만 쓸 수 있습니다`);
+          const n = i.parent ? i.parent.kids.filter(k => k.el).length : 0,
+            cur = Math.round(gp(i, 'CurrentIndex')) || 0;
+          let to = m === 'JumpToIndex' ? Math.round(a) || 0 : cur + (m === 'Next' ? 1 : -1);
+          if (n) to = gp(i, 'Circular') && m !== 'JumpToIndex' ? ((to % n) + n) % n : Math.max(0, Math.min(n - 1, to));
+          set(i, 'CurrentIndex', to);
+          return;
+        }
         case 'CaptureFocus':
           if (i.inp) i.inp.focus();
           return;
@@ -1313,7 +1525,7 @@ end
 -- 개체
 local icache = setmetatable({}, {__mode = 'v'})
 local IM, METHODS = {}, {}
-for _, m in {'Destroy', 'ClearAllChildren', 'Clone', 'FindFirstChild', 'FindFirstChildOfClass', 'FindFirstChildWhichIsA', 'FindFirstAncestor', 'GetChildren', 'GetDescendants', 'IsA', 'IsDescendantOf', 'GetFullName', 'CaptureFocus', 'ReleaseFocus'} do
+for _, m in {'Destroy', 'ClearAllChildren', 'Clone', 'FindFirstChild', 'FindFirstChildOfClass', 'FindFirstChildWhichIsA', 'FindFirstAncestor', 'GetChildren', 'GetDescendants', 'IsA', 'IsDescendantOf', 'GetFullName', 'CaptureFocus', 'ReleaseFocus', 'Next', 'Previous', 'JumpToIndex'} do
   METHODS[m] = function(self, ...) return wrap(__call(self.id, m, ...)) end
 end
 function METHODS:WaitForChild(name, timeout)
@@ -1401,6 +1613,7 @@ function Data:Pick(a, b) if Data:IsDark() then return b end return a end
     DEF,
     TYPE,
     ENUMS,
+    FACES,
     EVENTS,
     HOST,
     mount,
