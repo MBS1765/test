@@ -286,6 +286,8 @@ const CC = (function () {
       meals: {},
       ddays: [], // D-day {id,name,date,note}
       ticker: { on: false, lines: [], speed: 2, notice: true }, // 관제 화면 맨 아래 흘러가는 한 줄 공지
+      tabs: { order: [], hide: [] }, // 관리 화면 메뉴 순서 · 접어 둘 메뉴
+      remarkAuth: '', // 'birth' = 관제 화면에서 REMARK 를 쓸 때 생년월일 6자리로 본인 확인
       oper: '', // 지금 화면을 쓰는 근무자 (변경 기록 · 인수인계서에 들어간다)
       slides: [], // 자동 슬라이드 패널 {id,name,sec,items:[위젯 id]}
       lock: null,
@@ -311,6 +313,8 @@ const CC = (function () {
     db.ticker = Object.assign({ on: false, lines: [], speed: 2, notice: true }, db.ticker || {});
     if (!Array.isArray(db.ticker.lines)) db.ticker.lines = [];
     if (typeof db.oper !== 'string') db.oper = '';
+    db.tabs = Object.assign({ order: [], hide: [] }, db.tabs || {});
+    if (typeof db.remarkAuth !== 'string') db.remarkAuth = '';
     Object.keys(WIDGETS).forEach(id => {
       if (!db.layout.find(l => l.id === id))
         db.layout.push(
@@ -504,6 +508,7 @@ const CC = (function () {
       });
       file.h = h;
       await idb('kv', 'readwrite', st => void st.put({ k: 'file', v: h }));
+      await idb('kv', 'readwrite', st => void st.delete('fileSeen'));
       return file.write();
     },
     async allow() {
@@ -515,19 +520,59 @@ const CC = (function () {
       file.h = null;
       await idb('kv', 'readwrite', st => void st.delete('file'));
     },
-    async write() {
+    conflict: null, // {fileAt, mine} — 자료 파일이 다른 곳에서 바뀌어 있어 덮어쓰지 않고 멈춘 상태
+    ok2: 0, // 마지막으로 "쓴 내용을 다시 읽어 확인"한 시각
+    // 자료 파일에 지금 들어 있는 자료의 저장 시각 (없거나 못 읽으면 0)
+    async peek() {
+      try {
+        const m = /"savedAt":(\d+)/.exec(await (await file.h.getFile()).text());
+        return m ? +m[1] : 0;
+      } catch (e) {
+        return 0;
+      }
+    },
+    seen: async () => ((await idb('kv', 'readonly', st => st.get('fileSeen')).catch(() => null)) || {}).v || 0,
+    // 다른 PC 에서 고친 파일을 가져다 놓았는지 살핀다: 우리가 마지막으로 쓴 것도 아니고 지금 자료와도 다르면 충돌
+    async probe() {
+      if (!file.h || (await file.status()) !== 'granted') return (file.conflict = null);
+      const at = await file.peek(),
+        seen = await file.seen();
+      file.conflict = at && at !== seen && at !== (db.savedAt || 0) ? { fileAt: at, mine: db.savedAt || 0 } : null;
+      return file.conflict;
+    },
+    async write(force) {
       if (!file.h || (await file.status()) !== 'granted') return false;
       try {
+        if (!force && (await file.probe())) return false;
+        const text = file.text(),
+          mine = db.savedAt || 0;
         const w = await file.h.createWritable();
-        await w.write(file.text());
+        await w.write(text);
         await w.close();
-        file.at = Date.now();
+        // 쓴 내용을 다시 읽어서 온전히 들어갔는지 확인한다
+        const back = await (await file.h.getFile()).text();
+        if (back.length !== text.length || back.slice(-200) !== text.slice(-200)) throw new Error('파일에 쓴 내용이 온전하지 않습니다');
+        await idb('kv', 'readwrite', st => void st.put({ k: 'fileSeen', v: mine }));
+        file.at = file.ok2 = Date.now();
         file.err = '';
+        file.conflict = null;
         return true;
       } catch (e) {
         file.err = e.message;
         return false;
       }
+    },
+    // 충돌 때 "파일 쪽 자료를 쓰기": 파일 내용을 읽어 지금 자료를 바꾼다
+    async take() {
+      const o = JSON.parse((await (await file.h.getFile()).text()).replace(/^[\s\S]*?window\.CC_FILE_DATA\s*=\s*/, '').replace(/;\s*$/, ''));
+      if (!o || !Array.isArray(o.people)) throw new Error('자료 파일을 읽을 수 없습니다');
+      await idb('kv', 'readwrite', st => void st.put({ k: 'fileSeen', v: +o.savedAt || 0 }));
+      update(d => {
+        Object.keys(d).forEach(k => delete d[k]);
+        Object.assign(d, o);
+      }, '자료 파일에서 불러오기');
+      file.conflict = null;
+      return file.write(true);
     },
     t: 0,
     later() {
@@ -585,6 +630,8 @@ const CC = (function () {
     ddays: 'D-day',
     ticker: '흘러가는 공지',
     oper: '근무자',
+    tabs: '관리 메뉴 순서',
+    remarkAuth: 'REMARK 본인 확인',
     kinds: '종류 목록',
     lock: '잠금 설정',
     autoDl: '자동 백업 설정',
@@ -654,6 +701,14 @@ const CC = (function () {
         last.n = (last.n || 1) + 1;
         last.ch = ch.map(c => [c[0], c[1]]);
         localStorage.setItem(LOG, JSON.stringify(log));
+        // 합쳐진 기록은 "처음 상태"는 그대로 두고 "마지막 상태"만 새로 적는다
+        const aft2 = {};
+        keys.forEach(k => {
+          if (k !== 'lock') aft2[k] = after[k] === undefined ? null : after[k];
+        });
+        idb('undo', 'readonly', st => st.get(last.id))
+          .then(r => r && idb('undo', 'readwrite', st => void st.put(Object.assign(r, { after: Object.assign(r.after || {}, aft2) }))))
+          .catch(() => {});
         return;
       }
       const e = { id: now + '-' + Math.random().toString(36).slice(2, 6), t: now, page: PAGE, sig, ch };
@@ -662,12 +717,15 @@ const CC = (function () {
       log.unshift(e);
       if (log.length > 300) log.length = 300;
       localStorage.setItem(LOG, JSON.stringify(log));
-      const und = {};
+      const und = {},
+        aft = {};
       keys.forEach(k => {
-        if (k !== 'lock') und[k] = before[k] === undefined ? null : before[k];
+        if (k === 'lock') return;
+        und[k] = before[k] === undefined ? null : before[k];
+        aft[k] = after[k] === undefined ? null : after[k];
       });
       idb('undo', 'readwrite', st => {
-        st.put({ id: e.id, t: now, data: und });
+        st.put({ id: e.id, t: now, data: und, after: aft });
       })
         .then(() =>
           idb('undo', 'readwrite', st => {
@@ -722,14 +780,49 @@ const CC = (function () {
           tx.onerror = tx.onabort = () => rej(tx.error);
         })
     );
+  /* 되돌리기 병합: cur(지금) 에서 "bef → aft 로 바뀐 부분"만 bef 쪽으로 돌린다 */
+  function undoMerge(cur, bef, aft) {
+    const J = JSON.stringify,
+      idArr = a => Array.isArray(a) && a.every(x => x && typeof x === 'object' && !Array.isArray(x) && x.id != null),
+      obj = o => o && typeof o === 'object' && !Array.isArray(o);
+    if (idArr(cur) && idArr(bef) && idArr(aft) && cur.length + bef.length + aft.length) {
+      const B = new Map(bef.map(x => [x.id, x])),
+        Af = new Map(aft.map(x => [x.id, x]));
+      // 그 변경에서 새로 생긴 항목은 빼고, 고쳐진 항목은 이전 내용으로
+      const res = cur.filter(x => !(Af.has(x.id) && !B.has(x.id))).map(x => (B.has(x.id) && Af.has(x.id) && J(B.get(x.id)) !== J(Af.get(x.id)) ? B.get(x.id) : x));
+      // 그 변경에서 지워진 항목은 원래 자리 근처에 다시 넣는다
+      bef.forEach((x, i) => {
+        if (!Af.has(x.id) && !res.some(y => y.id === x.id)) res.splice(Math.min(i, res.length), 0, x);
+      });
+      // 순서만 바꾼 변경(배치 등)이면 이전 순서로
+      if (bef.length === aft.length && bef.every(x => Af.has(x.id)) && J(bef.map(x => x.id)) !== J(aft.map(x => x.id))) {
+        const ord = new Map(bef.map((x, i) => [x.id, i]));
+        res.sort((a, b) => (ord.has(a.id) ? ord.get(a.id) : 1e9) - (ord.has(b.id) ? ord.get(b.id) : 1e9));
+      }
+      return res;
+    }
+    if (obj(cur) && obj(bef) && obj(aft)) {
+      const res = Object.assign({}, cur);
+      new Set(Object.keys(bef).concat(Object.keys(aft))).forEach(k => {
+        if (J(bef[k]) === J(aft[k])) return;
+        if (k in bef) res[k] = bef[k];
+        else delete res[k];
+      });
+      return res;
+    }
+    return bef;
+  }
   const undoIds = () => idb('undo', 'readonly', st => st.getAllKeys()).catch(() => []);
   async function undoChange(id) {
     const r = await idb('undo', 'readonly', st => st.get(id));
     if (!r) return false;
     update(d => {
       Object.keys(r.data).forEach(k => {
-        if (r.data[k] === null) delete d[k];
-        else d[k] = JSON.parse(r.data[k]);
+        const bef = r.data[k] === null ? undefined : JSON.parse(r.data[k]);
+        // 그 변경이 건드린 항목만 되돌린다. 그 뒤에 다른 사람이 더한 · 고친 다른 항목은 그대로 둔다
+        const v = r.after && k in r.after ? undoMerge(d[k], bef, r.after[k] === null ? undefined : JSON.parse(r.after[k])) : bef;
+        if (v === undefined) delete d[k];
+        else d[k] = v;
       });
     }, '되돌리기');
     return true;
@@ -2035,6 +2128,7 @@ const CC = (function () {
     view,
     getLog,
     undoIds,
+    undoMerge,
     undoChange,
     clearLog,
     KNAME,

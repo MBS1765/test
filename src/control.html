@@ -1661,7 +1661,7 @@
         'remark-add'() {
           const m = CC.modal(
             'REMARK 작성',
-            `<div class="fld"><label>분류</label><select id="rc">${CC.kinds(db, 'remark').map(c => `<option>${esc(c)}</option>`).join('')}</select></div><div class="fld"><label>내용</label><textarea id="rt" placeholder="예) 2생활관 건조대 파손 / 샤워장 온수 시간 연장 건의"></textarea></div><div class="fld"><label>작성자</label><div class="row"><input id="ra" readonly placeholder="이름 선택" style="flex:1"><button id="rp">이름 선택</button></div></div>`,
+            `<div class="fld"><label>분류</label><select id="rc">${CC.kinds(db, 'remark').map(c => `<option>${esc(c)}</option>`).join('')}</select></div><div class="fld"><label>내용</label><textarea id="rt" placeholder="예) 2생활관 건조대 파손 / 샤워장 온수 시간 연장 건의"></textarea></div><div class="fld"><label>작성자</label><div class="row"><input id="ra" readonly placeholder="이름 선택" style="flex:1"><button id="rp">이름 선택</button></div></div>${db.remarkAuth === 'birth' ? '<div class="fld"><label>본인 확인 — 생년월일 6자리 (예: 050314)</label><input id="rb" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="●●●●●●"></div>' : ''}`,
             [
               ['취소'],
               [
@@ -1673,9 +1673,27 @@
                     CC.toast('내용과 작성자를 입력하세요');
                     return false;
                   }
+                  const pid = b.querySelector('#ra').dataset.pid || '';
+                  let ok = false;
+                  if (db.remarkAuth === 'birth') {
+                    const who = CC.byId(db, pid),
+                      bd = who && who.birth ? who.birth.replace(/-/g, '').slice(2) : '';
+                    if (!bd) {
+                      CC.alert('이 이름에는 생년월일이 등록되어 있지 않아 본인 확인을 할 수 없습니다.\n당직 근무자에게 말씀해 주세요.');
+                      return false;
+                    }
+                    if (b.querySelector('#rb').value.trim() !== bd) {
+                      CC.toast('본인 확인 번호가 맞지 않습니다');
+                      b.querySelector('#rb').value = '';
+                      return false;
+                    }
+                    ok = true;
+                  }
                   CC.update(d =>
                     d.remarks.push({
                       id: CC.uid(),
+                      pid,
+                      ok,
                       cat: b.querySelector('#rc').value.trim() || '기타',
                       text,
                       author,
@@ -1693,7 +1711,11 @@
             CC.pickPerson({
               title: '작성자 선택',
               people: CC.active(db),
-              onPick: id => (m.el.querySelector('#ra').value = pl(CC.byId(db, id)))
+              onPick: id => {
+                const a = m.el.querySelector('#ra');
+                a.value = pl(CC.byId(db, id));
+                a.dataset.pid = id;
+              }
             });
         }
       };
