@@ -177,9 +177,50 @@ const CC = (function () {
     ((d.guis || []).find(g => 'gui:' + g.id === id) || {}).name ||
     ((d.slides || []).find(s => 'slide:' + s.id === id) || {}).name ||
     id;
-  const applyTheme = d => {
-    document.body.className = d.theme === 'dark' ? 'dark' : 'light';
+  /* ---------- 개인 설정 (화면 모드 · 강조 색 · 배경) ----------
+     looks = { 근무자 이름('' = 공용): { admin: {...}, control: {...} } }
+     한 화면의 설정 = { theme:'light'|'dark', light:{ac,bg}, dark:{ac,bg}, art:true|false }
+     관리 화면과 관제 화면은 따로 가진다. 근무자가 자기 설정을 만들지 않았으면 공용을 쓴다. 개발 화면은 관리 화면 설정을 따른다. */
+  const LOOKPAGE = /[?&]control\b/.test(location.search) ? 'control' : 'admin';
+  const lookWho = (d, page) => (d.oper && d.looks && d.looks[d.oper] && d.looks[d.oper][page] ? d.oper : '');
+  const look = (d, page, who) => {
+    page = page || LOOKPAGE;
+    const o = ((d.looks || {})[who === undefined ? lookWho(d, page) : who] || {})[page] || ((d.looks || {})[''] || {})[page] || {};
+    return { theme: o.theme === 'dark' ? 'dark' : 'light', light: Object.assign({}, o.light), dark: Object.assign({}, o.dark), art: o.art !== false };
   };
+  const hexOk = c => /^#[0-9a-f]{6}$/i.test(c || '');
+  // 강조 색 위에 얹을 글자색: 밝은 색이면 어두운 글자
+  const onColor = c => {
+    const n = parseInt(c.slice(1), 16),
+      l = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+    return l > 0.6 ? '#1a1305' : '#fff';
+  };
+  const lookVars = L => {
+    const m = L[L.theme] || {},
+      v = {};
+    if (hexOk(m.ac)) {
+      v['--ac'] = m.ac;
+      v['--ac-tx'] = onColor(m.ac);
+    }
+    if (hexOk(m.bg)) v['--bg'] = m.bg;
+    return v;
+  };
+  const applyTheme = d => {
+    const L = look(d),
+      b = document.body,
+      v = lookVars(L);
+    b.className = L.theme + (L.art ? '' : ' noart');
+    ['--ac', '--ac-tx', '--bg'].forEach(k => (v[k] ? b.style.setProperty(k, v[k]) : b.style.removeProperty(k)));
+  };
+  // 설정 고치기. who 를 주지 않으면 지금 적용 중인 쪽(근무자 것이 있으면 근무자, 없으면 공용)을 고친다
+  const setLook = (page, fn, who) =>
+    update(d => {
+      const w = who === undefined ? lookWho(d, page) : who;
+      d.looks[w] = d.looks[w] || {};
+      const cur = look(d, page, d.looks[w][page] ? w : '');
+      fn(cur);
+      d.looks[w][page] = cur;
+    }, '개인 설정');
   const defLayout = () =>
     [
       { id: 'calendar', x: 0, y: 0, w: 7, h: 8 },
@@ -278,7 +319,7 @@ const CC = (function () {
       checklist: ['당직 열쇠', '무전기', '당직 근무일지', 'CCTV 정상 작동', '행정반 시건'],
       layout: defLayout(),
       scripts: [],
-      theme: 'light',
+      looks: { '': { admin: { theme: 'light' }, control: { theme: 'light' } } }, // 개인 설정 (화면 모드 · 색)
       memos: [],
       rolls: {},
       widgetCode: {},
@@ -314,6 +355,14 @@ const CC = (function () {
     db.ticker = Object.assign({ on: false, lines: [], speed: 2, notice: true }, db.ticker || {});
     if (!Array.isArray(db.ticker.lines)) db.ticker.lines = [];
     if (typeof db.oper !== 'string') db.oper = '';
+    if (!db.looks || typeof db.looks !== 'object' || Array.isArray(db.looks)) db.looks = {};
+    db.looks[''] = db.looks[''] || {};
+    // 예전 자료의 theme (관리 · 관제 공통) → 공용 개인 설정으로 옮긴다
+    ['admin', 'control'].forEach(pg => {
+      if (db.theme) db.looks[''][pg] = Object.assign({}, db.looks[''][pg], { theme: db.theme === 'dark' ? 'dark' : 'light' });
+      else if (!db.looks[''][pg]) db.looks[''][pg] = { theme: 'light' };
+    });
+    delete db.theme;
     if (!db.quick || typeof db.quick !== 'object' || Array.isArray(db.quick)) db.quick = {};
     db.tabs = Object.assign({ order: [], hide: [] }, db.tabs || {});
     if (typeof db.remarkAuth !== 'string') db.remarkAuth = '';
@@ -622,6 +671,7 @@ const CC = (function () {
     checklist: '인수인계 확인 항목',
     layout: '관제 화면 배치',
     theme: '화면 테마',
+    looks: '개인 설정',
     memos: '메모',
     rolls: '연명부',
     rollTypes: '열외 내용 목록',
@@ -2148,6 +2198,11 @@ const CC = (function () {
     vars,
     tpl,
     applyTheme,
+    look,
+    lookWho,
+    lookVars,
+    setLook,
+    onColor,
     runScript,
     seedSample
   };

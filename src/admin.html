@@ -118,6 +118,54 @@
         gap: 6px;
         padding: 3px 0;
       }
+      .lk {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+        gap: 14px;
+      }
+      .lk .sw {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        margin-top: 6px;
+      }
+      .lk .sw button {
+        width: 30px;
+        height: 30px;
+        min-width: 0;
+        padding: 0;
+        border-radius: 50%;
+        border: 2px solid var(--ln);
+      }
+      .lk .sw button.on {
+        outline: 3px solid var(--tx);
+        outline-offset: 2px;
+      }
+      .lk .sw input[type='color'] {
+        width: 42px;
+        height: 30px;
+        padding: 0 2px;
+      }
+      .lk h4 {
+        margin: 14px 0 0;
+        font-size: 13px;
+      }
+      .lkpv {
+        display: flex;
+        gap: 8px;
+        height: 150px;
+        padding: 10px;
+        border: 1px solid var(--ln);
+        border-radius: 10px;
+        overflow: hidden;
+        font-size: 11px;
+      }
+      .lkpv i {
+        display: block;
+        border-radius: 6px;
+        font-style: normal;
+      }
       .tabord {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
@@ -449,6 +497,7 @@
         timetable: 'clock',
         meal: 'utensils',
         help: 'circle-help',
+        look: 'blend',
         log: 'history',
         tools: 'wrench',
         setup: 'settings'
@@ -470,6 +519,7 @@
         ['meal', '식단표'],
         ['tools', '편의 기능'],
         ['log', '변경 기록'],
+        ['look', '개인 설정'],
         ['setup', '설정 · 백업'],
         ['help', '도움말']
       ];
@@ -894,7 +944,7 @@
         setup() {
           return (
             `<h2>설정 · 백업</h2><div class="card"><div class="row"><b>부대명</b><input id="unit" value="${esc(db.unitName)}"><button class="pri" data-act="unit-save">저장</button></div></div>` +
-            `<div class="card"><div class="row"><b>화면 테마</b><button class="${db.theme === 'dark' ? '' : 'pri'}" data-act="theme" data-v="light">라이트 (기본)</button><button class="${db.theme === 'dark' ? 'pri' : ''}" data-act="theme" data-v="dark">다크</button><span class="dim">관리 · 관제 · 에디터에 함께 적용됩니다.</span></div></div>` +
+            `<div class="card"><div class="row"><b>화면 모드 · 색</b><span class="dim">밝게 · 어둡게, 강조 색, 배경은 "개인 설정" 탭에서 관리 화면과 관제 화면을 따로, 근무자별로 정합니다.</span><span class="sp"></span><button data-act="go" data-v="look">개인 설정 열기</button></div></div>` +
             `<div class="card"><b>인수인계 확인 항목</b> <span class="dim">(한 줄에 하나)</span><textarea id="chk">${esc(db.checklist.join('\n'))}</textarea><button class="pri" data-act="chk-save">저장</button></div>` +
             `<div class="card"><b>자료 파일</b> <span class="badge">${{ none: '연결 안 됨', prompt: '허용 필요', granted: '자동 저장 중' }[fileSt]}</span><p class="hint">자료는 이 PC 브라우저 안(용량 제한 없음)에 저장되고, 자료 파일을 연결해 두면 고칠 때마다 <b>${esc(CC.file.name)}</b> 에도 덮어씁니다. 이 파일을 <b>한눈에.html 과 같은 폴더</b>에 두면 화면을 열 때 자동으로 읽으므로, 두 파일만 같이 옮기면 다른 PC 에서도 그대로 이어집니다. 브라우저 기록을 지워도 자료가 남습니다.</p>` +
             (CC.file.ok()
@@ -1486,7 +1536,7 @@
           CC.toast('저장했습니다');
         },
         theme(e) {
-          CC.update(d => (d.theme = e.dataset.v));
+          CC.setLook('admin', L => (L.theme = e.dataset.v));
         },
         'unit-save'() {
           const v = $('#unit').value.trim();
@@ -1706,6 +1756,76 @@
         const all = document.querySelector('.modal-bg:last-of-type #pgall');
         if (all) all.onchange = () => document.querySelectorAll('[data-pg]').forEach(x => (x.checked = all.checked));
       };
+      /* ---------- 개인 설정 (윈도우 "개인 설정"처럼: 화면별 · 근무자별 모드 · 강조 색 · 배경) ---------- */
+      const LKAC = ['#3d5a2a', '#1f7a6d', '#2b5c8a', '#4a56a6', '#7a4a9c', '#c2588f', '#b0413e', '#c47a1c', '#e2a53c', '#58b47c', '#4a5560'],
+        LKBG = { light: ['#f3f4f1', '#ffffff', '#eef2f6', '#f6f1e7', '#eef4ee', '#f4eef2'], dark: ['#0e1317', '#000000', '#10151f', '#17130e', '#0f1712', '#1a1420'] },
+        LKBASE = { light: { bg: '#f3f4f1', pn: '#fff', ln: '#d8dcd2', tx: '#1c211a', dim: '#5f6658', ac: '#3d5a2a' }, dark: { bg: '#0e1317', pn: '#171f25', ln: '#2a3640', tx: '#e7edf1', dim: '#8d9ca8', ac: '#e2a53c' } };
+      let lkWho = null; // 지금 고치는 대상 ('' = 공용)
+      const lkCard = pg => {
+        const own = !!((db.looks[lkWho] || {})[pg]),
+          L = CC.look(db, pg, own ? lkWho : ''),
+          m = L[L.theme] || {},
+          B = Object.assign({}, LKBASE[L.theme], m.ac ? { ac: m.ac } : {}, m.bg ? { bg: m.bg } : {}),
+          at = CC.onColor(B.ac),
+          sw = (k, list, cur, def) =>
+            `<div class="sw">${list.map(c => `<button class="${(cur || def) === c ? 'on' : ''}" style="background:${c}" title="${c}" data-act="lk-c" data-pg="${pg}" data-k="${k}" data-v="${c}"></button>`).join('')}<input type="color" value="${cur || def}" data-lkc="${pg}|${k}" title="직접 고르기"><button class="sm" style="width:auto;height:auto;border-radius:8px;padding:2px 8px;border-width:1px" data-act="lk-c" data-pg="${pg}" data-k="${k}" data-v="">기본값</button></div>`;
+        return (
+          `<div class="card"><div class="row"><b style="font-size:16px">${pg === 'admin' ? '관리 화면' : '관제 화면'}</b><span class="dim">${pg === 'admin' ? '개발 화면도 함께 따릅니다' : '모니터에 띄워 두는 화면'}</span><span class="sp"></span>${lkWho && own ? `<button class="sm" data-act="lk-reset" data-pg="${pg}">공용 설정 따르기</button>` : lkWho ? '<span class="badge">공용 설정을 따르는 중</span>' : ''}</div>` +
+          `<div class="lkpv" style="margin-top:10px;background:${B.bg};color:${B.tx};border-color:${B.ln}">${
+            pg === 'admin'
+              ? `<i style="width:22%;background:${B.pn};border:1px solid ${B.ln};padding:6px"><i style="height:9px;width:70%;background:${B.ac};margin-bottom:8px"></i>${[1, 2, 3, 4].map(n => `<i style="height:7px;margin-bottom:6px;background:${n === 2 ? B.ac : B.ln};opacity:${n === 2 ? 1 : 0.9}"></i>`).join('')}</i><i style="flex:1;display:flex;flex-direction:column;gap:6px"><i style="background:${B.pn};border:1px solid ${B.ln};padding:7px;flex:1"><b>연명부</b> <span style="color:${B.dim}">예시 글자</span><br><i style="display:inline-block;margin-top:8px;padding:3px 10px;background:${B.ac};color:${at};font-weight:700">단추</i> <span style="color:${B.ac};font-weight:700">강조 글자</span></i><i style="background:${B.pn};border:1px solid ${B.ln};height:38px"></i></i>`
+              : `<i style="flex:1.4;display:flex;flex-direction:column;gap:6px"><i style="height:14px;background:${B.pn};border:1px solid ${B.ln}"></i><i style="flex:1;background:${B.pn};border:1px solid ${B.ln};padding:6px"><b>달력</b> <i style="display:inline-block;padding:1px 8px;background:${B.ac};color:${at};font-weight:700">오늘</i><br><span style="color:${B.dim}">예시 글자</span></i></i><i style="flex:1;display:flex;flex-direction:column;gap:6px"><i style="height:14px;background:${B.pn};border:1px solid ${B.ln}"></i><i style="flex:1;background:${B.pn};border:1px solid ${B.ln};padding:6px"><b style="color:${B.ac};font-size:18px">D-12</b><br>근무자</i><i style="flex:1;background:${B.pn};border:1px solid ${B.ln}"></i></i>`
+          }</div>` +
+          `<h4>화면 모드</h4><div class="row" style="margin-top:6px"><button class="${L.theme === 'light' ? 'pri' : ''}" data-act="lk-t" data-pg="${pg}" data-v="light">${CC.icon('sun')}밝게</button><button class="${L.theme === 'dark' ? 'pri' : ''}" data-act="lk-t" data-pg="${pg}" data-v="dark">${CC.icon('moon')}어둡게</button><span class="dim" style="font-size:12px">색은 밝게 · 어둡게 각각 따로 기억합니다.</span></div>` +
+          `<h4>강조 색 <span class="dim" style="font-weight:400">— 단추, 선택 표시, 강조 글자 (${L.theme === 'dark' ? '어둡게' : '밝게'}일 때)</span></h4>${sw('ac', LKAC, m.ac, LKBASE[L.theme].ac)}` +
+          `<h4>배경 색</h4>${sw('bg', LKBG[L.theme], m.bg, LKBASE[L.theme].bg)}` +
+          `<h4>배경 무늬</h4><div class="row" style="margin-top:6px"><label><input type="checkbox" data-lkart="${pg}" ${L.art ? 'checked' : ''}> 배경에 큰 아이콘 무늬 보이기</label></div></div>`
+        );
+      };
+      T.look = () => {
+        if (lkWho === null || (lkWho && !db.people.some(p => pl(p) === lkWho) && !db.looks[lkWho])) lkWho = db.oper || '';
+        const names = [''].concat(db.people.map(p => pl(p)));
+        return (
+          `<div class="row"><h2>개인 설정</h2><span class="sp"></span><label>누구의 설정 <select id="lkwho">${(names.includes(lkWho) ? names : names.concat(lkWho)).map(n => `<option value="${esc(n)}" ${n === lkWho ? 'selected' : ''}>${n ? esc(n) : '공용 (자기 설정이 없는 사람 모두)'}${n && db.looks[n] && Object.keys(db.looks[n]).length ? ' ●' : ''}</option>`).join('')}</select></label></div>` +
+          `<p class="hint">관리 화면과 관제 화면의 모드 · 색을 따로 정합니다. 근무자를 고르면 그 사람만의 설정을 만들 수 있고, "근무자"를 그 사람으로 바꾸면 두 화면이 그 설정으로 바뀝니다. 설정을 만들지 않은 사람은 공용 설정을 씁니다.${lkWho && lkWho !== db.oper ? ` <b>지금 근무자는 ${db.oper ? esc(db.oper) : '선택 안 함'}</b>이라, 여기서 고친 내용은 근무자를 ${esc(lkWho)}(으)로 바꿔야 화면에 보입니다.` : ''}</p>` +
+          `<div class="lk">${lkCard('admin')}${lkCard('control')}</div>` +
+          (lkWho ? `<div class="card"><div class="row"><b>${esc(lkWho)}</b><span class="dim">의 설정을</span><button data-act="lk-pub">공용 설정으로 복사</button><button data-act="lk-reset" data-pg="">모두 지우고 공용 따르기</button></div></div>` : '')
+        );
+      };
+      const lkSet = (pg, fn) => CC.setLook(pg, fn, lkWho);
+      A['lk-t'] = e => lkSet(e.dataset.pg, L => (L.theme = e.dataset.v));
+      A['lk-c'] = e =>
+        lkSet(e.dataset.pg, L => {
+          L[L.theme] = L[L.theme] || {};
+          if (e.dataset.v) L[L.theme][e.dataset.k] = e.dataset.v;
+          else delete L[L.theme][e.dataset.k];
+        });
+      A['lk-reset'] = e =>
+        CC.update(d => {
+          if (!d.looks[lkWho]) return;
+          if (e.dataset.pg) delete d.looks[lkWho][e.dataset.pg];
+          else delete d.looks[lkWho];
+          if (d.looks[lkWho] && !Object.keys(d.looks[lkWho]).length) delete d.looks[lkWho];
+        }, '개인 설정');
+      A['lk-pub'] = async () => {
+        if (!(await CC.confirm(`${lkWho} 의 설정을 공용 설정으로 복사할까요?\n자기 설정이 없는 모든 근무자의 화면이 바뀝니다.`))) return;
+        CC.update(d => {
+          ['admin', 'control'].forEach(pg => (d.looks[''][pg] = CC.look(d, pg, (d.looks[lkWho] || {})[pg] ? lkWho : '')));
+        }, '개인 설정');
+      };
+      document.addEventListener('change', e => {
+        const t = e.target;
+        if (t.id === 'lkwho') {
+          lkWho = t.value;
+          render();
+        } else if (t.dataset && t.dataset.lkc) {
+          const [pg, k] = t.dataset.lkc.split('|');
+          lkSet(pg, L => {
+            L[L.theme] = L[L.theme] || {};
+            L[L.theme][k] = t.value;
+          });
+        } else if (t.dataset && t.dataset.lkart) lkSet(t.dataset.lkart, L => (L.art = t.checked));
+      });
       /* ---------- 근무자별 퀵메뉴 ---------- */
       // tab: 먼저 옮겨 갈 탭 · roll: 연명부 종류 · act: 이어서 실행할 동작
       const QK = [
@@ -1905,7 +2025,7 @@
         ['공지사항 · 흘러가는 한 줄 공지', ['"긴급" 등급 공지는 관제 화면 맨 위 줄에도 항상 표시됩니다.', '같은 탭 아래 "흘러가는 한 줄 공지"를 켜면 관제 화면 맨 아래에 전달사항이 계속 흘러갑니다. 한 줄에 하나씩 적습니다.', '"게시 중인 공지 제목도 함께"를 켜면 공지 제목이 뒤에 이어서 나옵니다.']],
         ['REMARK · 인원 종합 · 인수인계서', ['REMARK 는 관제 화면에서 누구나 적을 수 있고, 관리 화면에서 처리 상태와 답변을 답니다.', '인원 종합은 종교활동·배달 등 인원을 모을 때 씁니다. 종류는 직접 적습니다.', '인수인계서는 전 근무자가 작성하고 다음 근무자가 "인수 확인"을 누릅니다. 확인 전에는 빨간 표시가 남습니다.']],
         ['관제 화면 배치 · 슬라이드 패널', ['패널을 끌어서 옮기고 모서리를 끌어 크기를 바꿉니다. 체크를 끄면 관제 화면에서 사라집니다.', '"자동 슬라이드 패널"은 여러 패널을 한 자리에서 정해 둔 초마다 넘겨 보여줍니다.', '관제 화면에서 열어 둔 창은 정해 둔 시간 동안 조작이 없으면 자동으로 닫힙니다(같은 탭에서 설정).']],
-        ['자료 저장 · 백업', ['자료는 이 PC 브라우저 안에 저장됩니다(용량 제한 없음).', '"설정 · 백업"에서 자료 파일(한눈에-자료.js)을 연결해 두면 고칠 때마다 그 파일에 자동 저장됩니다. html 과 자료 파일을 같이 옮기면 다른 PC 에서도 이어집니다.', '하루 한 번 자동 백업이 14일치 남습니다. 같은 탭에서 그날 상태로 되돌릴 수 있습니다.', '브라우저 방문 기록·사이트 자료를 지우면 자료도 지워집니다. 자료 파일 연결이나 백업 내려받기를 꼭 해 두세요.', '자료 파일이 다른 PC 에서 고쳐져 있으면 덮어쓰지 않고 멈춘 뒤, 어느 쪽 자료를 쓸지 묻습니다. 두 자료를 합치지는 못하니 한 번에 한 PC 에서만 고치세요.', '"설정 · 백업"의 "관리 메뉴 순서"에서 메뉴 순서를 바꾸고 잘 안 쓰는 메뉴를 접어 둘 수 있습니다.', '"인원 · 편제"의 "전역 · 전출자 정리"로 전역일이 지난 인원을 한 번에 지웁니다.']],
+        ['자료 저장 · 백업', ['자료는 이 PC 브라우저 안에 저장됩니다(용량 제한 없음).', '"설정 · 백업"에서 자료 파일(한눈에-자료.js)을 연결해 두면 고칠 때마다 그 파일에 자동 저장됩니다. html 과 자료 파일을 같이 옮기면 다른 PC 에서도 이어집니다.', '하루 한 번 자동 백업이 14일치 남습니다. 같은 탭에서 그날 상태로 되돌릴 수 있습니다.', '브라우저 방문 기록·사이트 자료를 지우면 자료도 지워집니다. 자료 파일 연결이나 백업 내려받기를 꼭 해 두세요.', '자료 파일이 다른 PC 에서 고쳐져 있으면 덮어쓰지 않고 멈춘 뒤, 어느 쪽 자료를 쓸지 묻습니다. 두 자료를 합치지는 못하니 한 번에 한 PC 에서만 고치세요.', '"설정 · 백업"의 "관리 메뉴 순서"에서 메뉴 순서를 바꾸고 잘 안 쓰는 메뉴를 접어 둘 수 있습니다.', '"개인 설정" 탭에서 관리 화면과 관제 화면의 밝게 · 어둡게, 강조 색, 배경 색, 배경 무늬를 따로 정합니다. 근무자별로 만들 수 있고, 만들지 않은 사람은 공용 설정을 씁니다.', '"인원 · 편제"의 "전역 · 전출자 정리"로 전역일이 지난 인원을 한 번에 지웁니다.']],
         ['관리 화면 잠금', ['"설정 · 백업"에서 비밀번호를 걸면 관리 화면과 관제 화면의 배치 변경이 잠깁니다.', '비밀번호를 잊으면 풀 수 없으니 따로 적어 두세요.']],
         ['현장에서 코드 고치기', ['개발 화면(?editor)의 "프로그램 코드"에서 이 프로그램의 원본 코드를 직접 고칠 수 있습니다. 저장 전에 문법을 검사합니다.', '고친 뒤 화면이 열리지 않으면 주소 끝에 <b>&amp;safe</b> 를 붙여 열면 고친 코드를 무시하고 원본으로 열립니다.', '개발 화면의 "문서"에 UI 요소·스크립트 API 설명이 있습니다.']]
       ];

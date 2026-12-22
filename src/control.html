@@ -1410,7 +1410,7 @@
             : []),
           hidden.length && free ? '-' : null,
           ['편의 기능', 'wand-sparkles', () => A.tools && A.tools()],
-          [db.theme === 'dark' ? '밝은 화면으로' : '어두운 화면으로', db.theme === 'dark' ? 'sun' : 'moon', () => CC.update(d => (d.theme = d.theme === 'dark' ? 'light' : 'dark'))],
+          [CC.look(db).theme === 'dark' ? '밝은 화면으로' : '어두운 화면으로', CC.look(db).theme === 'dark' ? 'sun' : 'moon', () => CC.setLook('control', L => (L.theme = L.theme === 'dark' ? 'light' : 'dark'))],
           [document.fullscreenElement ? '창 전체 화면 끄기' : '창 전체 화면', 'monitor', () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()), { key: 'F11' }],
           ['새로 고침', 'rotate-ccw', () => location.reload(), { key: 'F5' }]
         ];

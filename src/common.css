@@ -1181,3 +1181,8 @@ body * {
   color: var(--dim);
   font-weight: 700;
 }
+
+/* 개인 설정: 배경 무늬 끄기 */
+body.noart #cc-bg {
+  display: none;
+}
